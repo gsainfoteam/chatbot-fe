@@ -109,6 +109,29 @@ export default function Footer() {
         </div>
 
         <div className="max-w-5xl mx-auto mt-8 border-t border-gray-200 pt-5 text-center sm:mt-10">
+          <nav
+            aria-label="약관 및 정책"
+            className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-gray-500"
+          >
+            <a
+              href="https://terms.gistory.me/chatbot/tos/261128/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm transition-colors hover:text-[#df3326] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#df3326]"
+            >
+              이용약관
+              <span className="sr-only"> (새 탭에서 열림)</span>
+            </a>
+            <a
+              href="https://terms.gistory.me/chatbot/privacy/261128/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm font-semibold text-gray-700 transition-colors hover:text-[#df3326] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#df3326]"
+            >
+              개인정보처리방침
+              <span className="sr-only"> (새 탭에서 열림)</span>
+            </a>
+          </nav>
           <p className="text-xs text-gray-400">
             © 2026. INFOTEAM all rights reserved.
           </p>
