@@ -1,6 +1,5 @@
 import { useRef, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/common";
 import { suggestionCategories, type SuggestionCategoryId } from "../suggestions";
 import { ChildHeadIcon, GraduationCapIcon, SchoolIcon } from "./SuggestionIcons";
 
@@ -49,9 +48,8 @@ interface SuggestionCategoryTabsProps {
 }
 
 /**
- * 새내기 · 학교생활 · 진로 아이콘 전용 연결형 탭.
- * '무엇부터 물어볼지 고민된다면' 제목과 같은 y축 오른쪽에 놓이고,
- * 아래 분류 카드 우측 상단에 맞닿아 카드 상단 테두리를 자연스러운 영역 구분선으로 공유한다.
+ * 새내기 · 학교생활 · 진로 아이콘 탭 (호버 문구 없음, 이름은 aria-label로만 읽힌다).
+ * '무엇부터 물어볼지 고민된다면' 제목과 같은 줄 오른쪽에 놓이는 작은 독립 세그먼트로, 아래 카드와 떨어져 있다.
  * WAI-ARIA 탭 패턴: 좌우 화살표·Home·End로 탭 이동, 선택된 탭만 Tab 키 순서에 들어간다.
  */
 export function SuggestionCategoryTabs({
@@ -89,11 +87,11 @@ export function SuggestionCategoryTabs({
       role="tablist"
       aria-label="질문 분류"
       className={cn(
-        "relative z-10 -mb-px inline-flex shrink-0 rounded-t-[12px] border border-chat-sidebar-border bg-chat-surface p-1",
+        "inline-flex shrink-0 rounded-[10px] border border-chat-sidebar-border bg-chat-surface p-0.5",
         className,
       )}
     >
-      {/* 아이콘 3개 + 선택 시 부드럽게 미끄러지는 브랜드 틴트 필 (동심 반경: 12px - 4px = 8px) */}
+      {/* 아이콘 3개 + 선택 시 부드럽게 미끄러지는 브랜드 틴트 필 (동심 반경: 10px - 2px = 8px) */}
       <div className="relative inline-grid grid-cols-3">
         <span
           aria-hidden="true"
@@ -105,14 +103,8 @@ export function SuggestionCategoryTabs({
           const isSelected = category.id === selectedId;
           const Icon = CATEGORY_ICONS[category.id];
           return (
-            <Tooltip
-              key={category.id}
-              content={category.tabLabel}
-              side="top"
-              delayDuration={250}
-              className="px-2.5 py-1 font-chat text-[11px] leading-tight font-medium"
-            >
               <button
+                key={category.id}
                 ref={(el) => {
                   tabRefs.current[index] = el;
                 }}
@@ -126,7 +118,7 @@ export function SuggestionCategoryTabs({
                 onClick={() => onSelect(category.id)}
                 onKeyDown={handleTabKeyDown}
                 className={cn(
-                  "relative z-10 flex h-8 w-8 items-center justify-center rounded-[8px] transition-[color,background-color,transform] duration-200 active:scale-95 sm:h-7 sm:w-8",
+                  "relative z-10 flex h-7 w-8 items-center justify-center rounded-[8px] transition-[color,background-color,transform] duration-200 active:scale-95 sm:h-6 sm:w-7",
                   isSelected
                     ? "text-chat-brand-strong"
                     : "text-chat-sidebar-muted hover:bg-chat-hover/60 hover:text-chat-sidebar-ink",
@@ -141,7 +133,6 @@ export function SuggestionCategoryTabs({
                   aria-hidden="true"
                 />
               </button>
-            </Tooltip>
           );
         })}
       </div>
@@ -159,7 +150,7 @@ interface SuggestionTabsCardProps {
 
 /**
  * 선택된 분류의 안내 문구('GIST 새내기에요!' 등)와 질문 3개를 보여주는 카드.
- * 우측 상단이 위 아이콘 탭과 테두리를 공유하며 이어지고, 전환 방향에 맞춰 문구와 질문이 부드럽게 바뀐다.
+ * 전환 방향에 맞춰 문구와 질문이 부드럽게 바뀐다.
  */
 export default function SuggestionTabsCard({
   selectedId,
@@ -185,7 +176,7 @@ export default function SuggestionTabsCard({
       aria-labelledby={`suggestion-tab-${selected.id}`}
       className={cn(
         SUGGESTION_CARD_CLASS,
-        "overflow-x-clip rounded-tr-none",
+        "overflow-x-clip",
         className,
       )}
     >

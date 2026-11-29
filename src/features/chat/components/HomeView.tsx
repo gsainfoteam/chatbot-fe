@@ -102,15 +102,15 @@ export default function HomeView() {
               autoFocus
             />
 
-            <section aria-labelledby="suggested-heading" className="flex flex-col">
+            <section aria-labelledby="suggested-heading" className="flex flex-col gap-2.5">
               {/*
-                제목과 아이콘 탭을 같은 y축에 두고, 제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
-                아이콘 탭은 좌측 분류 카드 폭(320px) 오른쪽 끝에 붙어 아래 카드와 연결된다.
+                제목과 아이콘 탭을 같은 줄 세로 가운데에 두고, 제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
+                아이콘 탭은 좌측 분류 카드 폭(320px) 오른쪽 끝에 맞추되 카드와는 떨어져 있다.
               */}
-              <div className="flex w-full items-end justify-between gap-2 sm:w-[320px]">
+              <div className="flex w-full items-center justify-between gap-2 sm:w-[320px]">
                 <h2
                   id="suggested-heading"
-                  className="pb-2 pl-1 text-sm leading-normal font-medium text-chat-sidebar-muted sm:pb-[7px]"
+                  className="pl-1 text-sm leading-normal font-medium text-chat-sidebar-muted"
                 >
                   무엇부터 물어볼지 고민된다면
                 </h2>
