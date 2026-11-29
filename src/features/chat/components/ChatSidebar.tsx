@@ -127,7 +127,7 @@ export default function ChatSidebar({
             질문 기록
           </h2>
           {/*
-            도움말 (Figma '02 후 (2)' 안내 상자 모양): 마우스를 올리면 툴팁처럼 잠깐 열리고,
+            도움말 (다른 툴팁과 같은 tooltip-content 모양): 마우스를 올리면 툴팁처럼 잠깐 열리고,
             클릭하면 커서를 옮겨도 그 자리에 고정된다. 다시 누르거나 바깥을 누르거나 Esc를 누르면 닫힌다
           */}
           <Popover.Root>
@@ -143,8 +143,8 @@ export default function ChatSidebar({
               <QuestionCircleIcon className="size-4" aria-hidden="true" />
             </Popover.Trigger>
             <Popover.Portal>
-              <Popover.Positioner side="right" sideOffset={8} className="isolate z-[70]">
-                <Popover.Popup className="rounded-chat-md border border-chat-sidebar-border bg-chat-surface px-4 py-2 font-chat text-[13px] leading-normal font-medium whitespace-nowrap text-chat-sidebar-muted shadow-chat-menu outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+              <Popover.Positioner side="right" sideOffset={6} className="isolate z-[80]">
+                <Popover.Popup className="tooltip-content max-w-72 rounded-chat-md border px-3.5 py-2.5 font-chat text-xs leading-relaxed shadow-md outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
                   같은 기기에서는 대화 기록이 보존돼요.
                 </Popover.Popup>
               </Popover.Positioner>
