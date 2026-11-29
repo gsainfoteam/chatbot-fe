@@ -127,11 +127,13 @@ export default function ChatSidebar({
             질문 기록
           </h2>
           {/*
-            도움말 (Figma '02 후 (2)' 안내 상자 모양): 호버가 아니라 클릭하면 안내가 열리고, 커서를 옮겨도 그 자리에 남는다.
-            다시 누르거나 바깥을 누르거나 Esc를 누르면 닫힌다
+            도움말 (Figma '02 후 (2)' 안내 상자 모양): 마우스를 올리면 툴팁처럼 잠깐 열리고,
+            클릭하면 커서를 옮겨도 그 자리에 고정된다. 다시 누르거나 바깥을 누르거나 Esc를 누르면 닫힌다
           */}
           <Popover.Root>
             <Popover.Trigger
+              openOnHover
+              delay={250}
               aria-label="질문 기록 안내"
               className={cn(
                 "flex size-6 items-center justify-center rounded-full text-chat-sidebar-muted transition-colors hover:bg-chat-sidebar-border data-[popup-open]:bg-chat-sidebar-border",
