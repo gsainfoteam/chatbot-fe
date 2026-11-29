@@ -56,7 +56,7 @@ export default function ConsoleLayout() {
           <Dialog.Backdrop
             className={cn(
               "fixed inset-0 z-50 bg-black/30 duration-200 lg:hidden",
-              "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none",
+              "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards motion-reduce:animate-none",
             )}
           />
           <Dialog.Popup
@@ -64,7 +64,7 @@ export default function ConsoleLayout() {
             finalFocus={menuButtonRef}
             className={cn(
               "fixed inset-y-0 left-0 z-50 w-[min(288px,85vw)] font-chat shadow-xl outline-none lg:hidden",
-              "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
+              "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left data-closed:fill-mode-forwards",
               DRAWER_MOTION,
             )}
           >

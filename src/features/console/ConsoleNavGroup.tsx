@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +18,60 @@ export default function ConsoleNavGroup({
   children,
 }: ConsoleNavGroupProps) {
   const id = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const skipAnimation = useRef(true);
   const [open, setOpen] = useState(active || defaultOpen);
   const [previousActive, setPreviousActive] = useState(active);
   if (previousActive !== active) {
     setPreviousActive(active);
     if (active) setOpen(true);
   }
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const inner = panel?.firstElementChild;
+    if (!panel || !(inner instanceof HTMLElement)) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (skipAnimation.current || reduceMotion) {
+      skipAnimation.current = false;
+      panel.style.height = open ? "auto" : "0px";
+      panel.style.visibility = open ? "" : "hidden";
+      return;
+    }
+
+    if (open) {
+      panel.style.visibility = "";
+      const from = panel.getBoundingClientRect().height;
+      const target = inner.getBoundingClientRect().height;
+      panel.style.height = `${from}px`;
+      panel.getBoundingClientRect();
+      panel.style.height = `${target}px`;
+      const onEnd = (event: TransitionEvent) => {
+        if (event.target !== panel || event.propertyName !== "height") return;
+        panel.style.height = "auto";
+        panel.removeEventListener("transitionend", onEnd);
+      };
+      panel.addEventListener("transitionend", onEnd);
+      return () => panel.removeEventListener("transitionend", onEnd);
+    }
+
+    const current = panel.getBoundingClientRect().height;
+    panel.style.height = `${current}px`;
+    panel.getBoundingClientRect();
+    panel.style.height = "0px";
+    if (current === 0) {
+      panel.style.visibility = "hidden";
+      return;
+    }
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target !== panel || event.propertyName !== "height") return;
+      panel.style.visibility = "hidden";
+      panel.removeEventListener("transitionend", onEnd);
+    };
+    panel.addEventListener("transitionend", onEnd);
+    return () => panel.removeEventListener("transitionend", onEnd);
+  }, [open]);
 
   return (
     <div>
@@ -48,14 +96,12 @@ export default function ConsoleNavGroup({
       </button>
       <div
         id={id}
+        ref={panelRef}
         inert={!open}
         aria-hidden={!open}
-        className={cn(
-          "grid overflow-hidden transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
+        className="overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none"
       >
-        <div className={cn("min-h-0 overflow-hidden", !open && "pointer-events-none")}>
+        <div className={cn(!open && "pointer-events-none")}>
           <div className="py-1">
             <div className="ml-5 border-l border-chat-border pl-3">
               {children}
