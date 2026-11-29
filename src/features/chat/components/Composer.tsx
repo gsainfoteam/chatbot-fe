@@ -42,9 +42,12 @@ function fitHeight(el: HTMLTextAreaElement): void {
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
-/** 입력란에 포커스가 있으면 둥근 입력창 둘레에 2px 브랜드색 링 (예전 홈 입력창과 같음, 버튼 포커스에는 반응하지 않음) */
+/**
+ * 입력란에 포커스가 있으면 둥근 입력창 둘레에 2px 링 (예전 홈 입력창과 같은 모양, 버튼 포커스에는 반응하지 않음).
+ * 색은 브랜드색에 회색(chat-subtle)을 35% 섞어 채도를 낮췄다
+ */
 const TEXTAREA_FOCUS_RING =
-  "has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-chat-brand";
+  "has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-[color-mix(in_oklab,var(--chat-brand)_65%,var(--chat-subtle))]";
 
 /**
  * 질문 입력창. 홈과 대화 화면이 같은 모양(예전 홈 입력창 디자인 + 그림자)을 씁니다. Enter 전송 / Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시.
