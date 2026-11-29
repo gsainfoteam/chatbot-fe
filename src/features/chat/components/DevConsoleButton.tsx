@@ -1,6 +1,7 @@
+import { Link } from "react-router-dom";
+import { Code2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/common";
-import { DocumentSearchIcon } from "./SidebarIcons";
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
@@ -15,35 +16,45 @@ interface DevConsoleButtonProps {
 }
 
 /**
- * 사이드바 하단 '개발자 콘솔 바로가기' 버튼 (Figma '02 후' · '03 후' 하단 버튼, 문구만 '콘솔'로).
- * TODO: 개발자 콘솔 연결 — 로그인 안 됐으면 /login, 로그인돼 있으면 관리자 화면으로 이동 (다른 팀원 담당)
+ * 사이드바 하단 '관리자 콘솔 바로가기' 버튼.
+ * 공통 관리자 콘솔로 이동하며, 인증이 필요하면 보호 라우트에서 로그인으로 연결합니다.
  */
-export default function DevConsoleButton({ variant = "row" }: DevConsoleButtonProps) {
+export default function DevConsoleButton({
+  variant = "row",
+}: DevConsoleButtonProps) {
   if (variant === "icon") {
     return (
-      <Tooltip content="개발자 콘솔 바로가기" side="right" className="font-chat">
-        <button
-          type="button"
-          aria-label="개발자 콘솔 바로가기"
-          className={cn("flex size-9 items-center justify-center rounded-chat-md", STATE_CLASS, FOCUS_RING)}
+      <Tooltip
+        content="관리자 콘솔 바로가기"
+        side="right"
+        className="font-chat"
+      >
+        <Link
+          to="/console"
+          aria-label="관리자 콘솔 바로가기"
+          className={cn(
+            "flex size-9 items-center justify-center rounded-chat-md",
+            STATE_CLASS,
+            FOCUS_RING,
+          )}
         >
-          <DocumentSearchIcon className="size-4" aria-hidden="true" />
-        </button>
+          <Code2 className="size-4" aria-hidden="true" />
+        </Link>
       </Tooltip>
     );
   }
 
   return (
-    <button
-      type="button"
+    <Link
+      to="/console"
       className={cn(
         "flex w-full shrink-0 items-center justify-center gap-2 rounded-chat-md px-3 py-2 text-sm leading-normal font-medium",
         STATE_CLASS,
         FOCUS_RING,
       )}
     >
-      <DocumentSearchIcon className="size-4 shrink-0" aria-hidden="true" />
-      개발자 콘솔 바로가기
-    </button>
+      <Code2 className="size-4 shrink-0" aria-hidden="true" />
+      관리자 콘솔 바로가기
+    </Link>
   );
 }

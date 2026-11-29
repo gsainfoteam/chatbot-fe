@@ -27,7 +27,7 @@ const ROW_FOCUS_RING =
 
 /**
  * 좌측 사이드바(240px):
- * 로고 · 접기 / 새 질문 / 질문 검색 / 날짜별 질문 기록 / 하단 '개발자 콘솔 바로가기'.
+ * 로고 · 접기 / 새 질문 / 질문 검색 / 날짜별 질문 기록 / 하단 '관리자 콘솔 바로가기'.
  * drawer 변형은 ChatShell의 드로어 래퍼가 폭을 정하므로 w-full로 채웁니다.
  */
 export default function ChatSidebar({

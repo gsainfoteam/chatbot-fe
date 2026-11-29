@@ -23,7 +23,7 @@ const RAIL_BUTTON = cn(
 /**
  * 접힌 사이드바(64px 레일).
  * - 맨 위 로고가 "사이드바 열기" 버튼: 마우스를 올리거나 포커스하면 로고 대신 열기 아이콘이 보입니다
- * - 새 질문 · 질문 검색 바로가기, 맨 아래 '개발자 콘솔 바로가기' 아이콘 버튼
+ * - 새 질문 · 질문 검색 바로가기, 맨 아래 '관리자 콘솔 바로가기' 아이콘 버튼
  */
 export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
   const { pathname } = useLocation();
@@ -90,7 +90,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
         </div>
       </nav>
 
-      {/* 펼친 사이드바 하단의 개발자 콘솔 바로가기 버튼과 같은 세로 위치 */}
+      {/* 펼친 사이드바 하단의 관리자 콘솔 바로가기 버튼과 같은 세로 위치 */}
       <div className="mt-auto flex h-[39px] shrink-0 items-center">
         <DevConsoleButton variant="icon" />
       </div>

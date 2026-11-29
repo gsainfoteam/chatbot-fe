@@ -23,7 +23,7 @@ export function QuestionCircleIcon(props: IconProps) {
   );
 }
 
-/** 개발자 콘솔 바로가기 (fi-rr-search-alt) */
+/** 관리자 콘솔 바로가기 (fi-rr-search-alt) */
 export function DocumentSearchIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
