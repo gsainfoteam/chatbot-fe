@@ -50,11 +50,11 @@ export default function ThreadMenu({ thread }: ThreadMenuProps) {
         <Menu.Trigger
           aria-label={`"${title}" 대화 메뉴`}
           className={cn(
-            "absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-chat-sm text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink data-popup-open:bg-chat-hover lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100",
+            "absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-chat-brand transition-colors hover:bg-chat-brand-100 hover:text-chat-brand-strong data-popup-open:bg-chat-brand-100 data-popup-open:text-chat-brand-strong lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 data-popup-open:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100",
             FOCUS_RING,
           )}
         >
-          <Ellipsis className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+          <Ellipsis className="size-3.5" strokeWidth={2} aria-hidden="true" />
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner
