@@ -11,7 +11,10 @@ import SuggestionTabsCard, {
 } from "./SuggestionTabsCard";
 import TrendingQuestionsCard from "./TrendingQuestionsCard";
 import { hasActiveStream, sendMessage, useChatStore } from "../chatStore";
-import { suggestionCategories, type SuggestionCategoryId } from "../suggestions";
+import {
+  suggestionCategories,
+  type SuggestionCategoryId,
+} from "../suggestions";
 import { useSuggestedQuestions } from "../useSuggestedQuestions";
 
 /**
@@ -73,22 +76,27 @@ export default function HomeView() {
           <div className="mx-auto flex min-h-full w-full max-w-[832px] flex-col gap-8 px-5 pt-6 pb-8 [justify-content:safe_center] sm:gap-7 sm:px-6 sm:pt-10 sm:pb-10 lg:px-0 lg:py-12">
             <div className="flex flex-col items-center gap-4 text-center sm:gap-3">
               <p className="text-sm leading-normal font-medium text-chat-brand-text">
-                학교생활의 첫 질문, GIST 챗봇
+                GIST 학생을 위한 AI 챗봇
               </p>
               {/* 모바일은 짧은 문구를 크게, 그 이상은 마우스를 가져가면 글자가 밀려나는 인사말 */}
               <h1 className="text-[40px] leading-[1.25] font-bold tracking-[-0.02em] break-keep text-chat-ink sm:hidden">
-                GIST가 처음이라면,
-                <span className="block text-chat-brand-text">여기서 물어보세요.</span>
+                나만의 GIST 가이드,
+                <span className="block text-chat-brand-text">
+                  무엇이든 물어보세요
+                </span>
               </h1>
               <RepelHeading
                 className="hidden text-center text-5xl leading-[1.25] font-bold break-keep text-chat-ink sm:block"
                 lines={[
-                  { text: "처음 만나는 GIST," },
-                  { text: "궁금한 것부터 물어보세요.", className: "text-chat-brand-text" },
+                  { text: "나만의 GIST 가이드," },
+                  {
+                    text: "무엇이든 물어보세요",
+                    className: "text-chat-brand-text",
+                  },
                 ]}
               />
               <p className="max-w-[20rem] text-base leading-relaxed break-keep text-chat-muted sm:max-w-none sm:text-base">
-                학사부터 학교생활까지, 관련 자료와 함께 찾아드려요.
+                학교생활에 필요한 정보를 찾고, 관련 공지도 확인하세요.
               </p>
             </div>
 
@@ -108,7 +116,10 @@ export default function HomeView() {
               autoFocus
             />
 
-            <section aria-labelledby="suggested-heading" className="flex flex-col gap-2.5">
+            <section
+              aria-labelledby="suggested-heading"
+              className="flex flex-col gap-2.5"
+            >
               {/*
                 제목은 왼쪽, 아이콘 탭은 오른쪽 분류 카드 위 오른쪽 끝에 같은 줄 세로 가운데로 둔다.
                 제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
