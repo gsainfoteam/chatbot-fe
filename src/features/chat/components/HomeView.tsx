@@ -104,10 +104,11 @@ export default function HomeView() {
 
             <section aria-labelledby="suggested-heading" className="flex flex-col gap-2.5">
               {/*
-                제목과 아이콘 탭을 같은 줄 세로 가운데에 두고, 제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
-                아이콘 탭은 좌측 분류 카드 폭(320px) 오른쪽 끝에 맞추되 카드와는 떨어져 있다.
+                제목은 왼쪽, 아이콘 탭은 오른쪽 분류 카드 위 오른쪽 끝에 같은 줄 세로 가운데로 둔다.
+                제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
+                모바일에서는 아이콘 탭이 분류 카드 바로 위로 내려간다(아래쪽 탭).
               */}
-              <div className="flex w-full items-center justify-between gap-2 sm:w-[320px]">
+              <div className="flex w-full items-center justify-between gap-2">
                 <h2
                   id="suggested-heading"
                   className="pl-1 text-sm leading-normal font-medium text-chat-sidebar-muted"
@@ -117,27 +118,35 @@ export default function HomeView() {
                 <SuggestionCategoryTabs
                   selectedId={categorySelection.id}
                   onSelect={handleSelectCategory}
+                  className="hidden sm:inline-flex"
                 />
               </div>
               {/*
-                데스크톱: [분류별 추천 질문 카드, 320px] [요즘 뜨는 질문, 나머지 폭]
+                데스크톱: [요즘 뜨는 질문, 나머지 폭] [분류별 추천 질문 카드, 320px] — 좌우 균형을 위해 넓은 카드를 왼쪽에 둔다.
                 두 카드 모두 헤더(20px) + 질문 3줄(각 36px)로 규격을 통일해 상·하단과 각 행의 기준선이 일치한다.
-                모바일: 연결된 폴더형 분류 카드가 위, 그 아래 요즘 뜨는 질문 카드.
+                모바일: 요즘 뜨는 질문이 위, 그 아래 아이콘 탭과 분류 카드.
               */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
-                <SuggestionTabsCard
-                  selectedId={categorySelection.id}
-                  direction={categorySelection.direction}
-                  onPick={(question) => submit(question)}
-                  disabled={blocked}
-                  className="sm:w-[320px] sm:shrink-0"
-                />
                 <TrendingQuestionsCard
                   state={trending}
                   disabled={blocked}
                   onPick={(item) => submit(item.question, item.prompt)}
                   className="sm:min-w-0 sm:flex-1"
                 />
+                <div className="flex flex-col gap-2.5 sm:w-[320px] sm:shrink-0">
+                  <SuggestionCategoryTabs
+                    selectedId={categorySelection.id}
+                    onSelect={handleSelectCategory}
+                    className="self-end sm:hidden"
+                  />
+                  <SuggestionTabsCard
+                    selectedId={categorySelection.id}
+                    direction={categorySelection.direction}
+                    onPick={(question) => submit(question)}
+                    disabled={blocked}
+                    className="flex-1"
+                  />
+                </div>
               </div>
             </section>
           </div>
