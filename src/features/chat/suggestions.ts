@@ -28,7 +28,7 @@ export const suggestionCategories: SuggestionCategory[] = [
     tabLabel: "학교생활",
     label: "학교 생활이 궁금해요!",
     questions: [
-      "23학번 졸업 요건이 궁금해요",
+      "졸업 요건이 궁금해요",
       "교내 장학금은 무엇이 있나요?",
       "재학생 혜택이 궁금해요",
     ],
