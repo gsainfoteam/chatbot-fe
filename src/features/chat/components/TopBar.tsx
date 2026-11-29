@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatShell } from "../chatShellContext";
 
@@ -6,7 +7,7 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
 /**
- * 모바일 홈 상단 바 (Figma 최종 09 '홈 로고' + '메뉴'): 로고 · GIST 챗봇 / 메뉴(사이드바 드로어 열기).
+ * 모바일 홈 상단 바: 로고 · GIST 챗봇 / 햄버거 메뉴 버튼(사이드바 드로어 열기).
  * 데스크톱(lg 이상)에서는 쓰지 않습니다. 드로어가 닫히면 포커스가 메뉴 버튼으로 돌아옵니다.
  */
 export default function TopBar() {
@@ -24,14 +25,15 @@ export default function TopBar() {
         ref={menuButtonRef}
         type="button"
         onClick={() => openSidebar()}
+        aria-label="메뉴 열기"
         aria-expanded={drawerOpen}
         aria-haspopup="dialog"
         className={cn(
-          "flex h-11 w-[76px] shrink-0 items-center justify-center rounded-[14px] border border-chat-border bg-chat-surface text-sm font-medium text-chat-ink transition-colors hover:bg-chat-hover",
+          "-mr-2 flex size-11 shrink-0 items-center justify-center rounded-chat-md text-chat-ink transition-colors hover:bg-chat-hover",
           FOCUS_RING,
         )}
       >
-        메뉴
+        <Menu className="size-6" strokeWidth={1.8} aria-hidden="true" />
       </button>
     </div>
   );
