@@ -1,3 +1,5 @@
+import type { GenerationRequest, GenerationStatus, GenerationStep } from "../../api/generationProtocol";
+
 // 홈(채팅 앱) 도메인 타입
 
 export type ChatRole = "user" | "assistant";
@@ -6,6 +8,8 @@ export interface ChatSource {
   type: "url" | "image";
   url: string;
   title?: string;
+  kind?: "document" | "notice" | "web" | "image";
+  sessionFingerprint?: string;
 }
 
 export type ChatFeedback = "GOOD" | "BAD";
@@ -48,6 +52,9 @@ export interface ThreadMessage {
   followUps?: string[];
   /** 전송/응답 실패 안내 메시지 (피드백·출처 없음) */
   error?: boolean;
+  generation?: LocalGeneration;
+  generationNotice?: string;
+  generationSteps?: GenerationStep[];
 }
 
 export interface ChatThread {
@@ -63,4 +70,16 @@ export interface StreamingState {
   messageId: string;
   /** 입력창 아래·메시지 자리 안내 문구 */
   statusText: string;
+}
+
+/** Persisted before POST. The session fingerprint binds recovery without storing another token. */
+export interface LocalGeneration extends GenerationRequest {
+  generationId?: string;
+  userMessageId: string;
+  sessionFingerprint?: string;
+  phase: "active" | "paused" | "finished";
+  status?: GenerationStatus;
+  attempted?: boolean;
+  cancelRequested?: boolean;
+  original?: Omit<ThreadMessage, "generation">;
 }

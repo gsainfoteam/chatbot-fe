@@ -1,4 +1,4 @@
-import { useChatStore } from "../chatStore";
+import { hasActiveStream, useChatStore } from "../chatStore";
 import type { ChatThread, StreamingState } from "../types";
 import UserMessage from "./UserMessage";
 import AssistantMessage from "./AssistantMessage";
@@ -13,7 +13,7 @@ export default function MessageList({
   thread,
   streaming,
 }: MessageListProps) {
-  const { feedbackBusy } = useChatStore();
+  const { feedbackBusy, streaming: allStreaming } = useChatStore();
 
   return (
     <div className="mx-auto flex w-full max-w-[832px] flex-col gap-3">
@@ -26,7 +26,8 @@ export default function MessageList({
             thread={thread}
             message={message}
             isStreaming={streaming?.messageId === message.id}
-            statusText={streaming?.statusText ?? ""}
+            statusText={streaming?.messageId === message.id ? streaming.statusText : ""}
+            actionsDisabled={hasActiveStream(allStreaming)}
             feedbackBusy={!!feedbackBusy[message.id]}
           />
         ),

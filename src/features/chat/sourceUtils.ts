@@ -1,12 +1,18 @@
 import type { ChatSource } from "./types";
 
+export function isWidgetResourcePath(value: string): boolean {
+  if (!value.startsWith("/api/v1/widget/messages/resources/") || /[\\\r\n]/.test(value)) return false;
+  return new URL(value, "https://resource.invalid").pathname.startsWith("/api/v1/widget/messages/resources/");
+}
+
 /** Fragment links into the same page count as one referenced document. */
 export function sourceKey(value: string): string | null {
   try {
-    const url = new URL(value);
+    const relative = isWidgetResourcePath(value);
+    const url = new URL(value, relative ? "https://resource.invalid" : undefined);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     url.hash = "";
-    return url.href;
+    return relative ? `${url.pathname}${url.search}` : url.href;
   } catch {
     return null;
   }
@@ -42,7 +48,7 @@ export function sourceBadge(source: ChatSource): { label: string; icon: string }
 /** Try the source site's own favicon; no third-party lookup service is needed. */
 export function sourceFavicon(value: string): string | null {
   const key = sourceKey(value);
-  return key ? new URL("/favicon.ico", key).href : null;
+  return key && !isWidgetResourcePath(key) ? new URL("/favicon.ico", key).href : null;
 }
 
 export function isZiggleSource(source: ChatSource): boolean {
@@ -57,7 +63,7 @@ export function isZiggleSource(source: ChatSource): boolean {
 export function sourceTitle(source: ChatSource): string {
   if (source.title) return source.title;
   try {
-    const url = new URL(source.url);
+    const url = new URL(source.url, isWidgetResourcePath(source.url) ? "https://resource.invalid" : undefined);
     const segment = url.pathname.split("/").filter(Boolean).pop();
     return segment ? decodeURIComponent(segment) : url.hostname;
   } catch {
@@ -66,6 +72,8 @@ export function sourceTitle(source: ChatSource): string {
 }
 
 export function sourceKind(source: ChatSource): "document" | "notice" | "web" | "image" {
+  if (source.kind) return source.kind;
+  if (isWidgetResourcePath(source.url)) return source.type === "image" ? "image" : "document";
   if (source.type === "image") return "image";
   if (isZiggleSource(source)) return "notice";
   // 현재 API에는 문서 분류가 없으므로 URL과 제목의 확장자를 사용합니다.

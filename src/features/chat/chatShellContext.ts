@@ -7,6 +7,10 @@ export interface ChatShellContextValue {
   openSidebar: (options?: { focusSearch?: boolean }) => void;
   /** 상단 바 "사이드바 열기" 버튼. 드로어가 닫히면 포커스를 여기로 되돌립니다 */
   menuButtonRef: RefObject<HTMLButtonElement | null>;
+  /** 새 질문을 누를 때마다 증가. 홈 입력창이 이 값에 맞춰 포커스를 받습니다 */
+  composerFocusToken: number;
+  /** 새 질문. 모바일 드로어를 닫고 홈 입력창에 포커스를 줍니다 */
+  startNewQuestion: () => void;
 }
 
 export const ChatShellContext = createContext<ChatShellContextValue | null>(null);

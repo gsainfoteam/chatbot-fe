@@ -1,8 +1,9 @@
 import { Fragment, type Ref } from "react";
 import { useLocation } from "react-router-dom";
-import { ChevronRight, Menu } from "lucide-react";
+import { ChevronRight, Flag, Menu } from "lucide-react";
 import { Button } from "@/components/common";
 import { navItems } from "@/features/docs/navigation";
+import { csReportUrl } from "@/features/support/csReport";
 
 interface HeaderProps {
   onOpenMenu: () => void;
@@ -73,6 +74,16 @@ export default function Header({
           </Fragment>
         ))}
       </nav>
+      <a
+        href={csReportUrl("console")}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-chat-md px-2 py-1.5 text-xs font-medium text-chat-muted transition-colors hover:bg-chat-hover hover:text-chat-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
+      >
+        <Flag className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+        버그·피드백 제보
+        <span className="sr-only">(새 탭)</span>
+      </a>
     </header>
   );
 }

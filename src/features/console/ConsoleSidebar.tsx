@@ -5,12 +5,10 @@ import {
   BookOpen,
   Code2,
   Files,
-  Flag,
   PanelsTopLeft,
   Settings2,
   X,
 } from "lucide-react";
-import { csReportUrl } from "@/features/support/csReport";
 import { useDocumentManagementAccess } from "@/features/organizations";
 import DocsSidebar from "@/features/docs/DocsSidebar";
 import ConsoleNavGroup from "./ConsoleNavGroup";
@@ -123,16 +121,6 @@ export default function ConsoleSidebar({ onClose }: { onClose?: () => void }) {
         </nav>
       </div>
       <div className="shrink-0 border-t border-chat-border/80 p-4">
-        <a
-          href={csReportUrl("console")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mb-2 flex items-center justify-center gap-2 rounded-chat-md px-3 py-2 text-sm font-medium text-chat-muted transition-colors hover:bg-chat-hover hover:text-chat-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
-        >
-          <Flag className="size-4" strokeWidth={1.8} aria-hidden="true" />
-          기능 제보
-          <span className="sr-only">(새 탭)</span>
-        </a>
         <Link
           to="/"
           onClick={onClose}

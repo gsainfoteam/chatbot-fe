@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
+import { useChatShell } from "../chatShellContext";
 import { useChatStore } from "../chatStore";
 import { filterThreads, groupThreadsByDate } from "../threadGroups";
 import ThreadMenu from "./ThreadMenu";
@@ -31,6 +32,7 @@ export default function ChatSidebar({
   focusSearchToken = 0,
 }: ChatSidebarProps) {
   const { threads } = useChatStore();
+  const { startNewQuestion } = useChatShell();
   const { threadId } = useParams<{ threadId: string }>();
   const { pathname } = useLocation();
   const onHome = pathname === "/";
@@ -105,6 +107,7 @@ export default function ChatSidebar({
       <div className="flex shrink-0 flex-col">
         <Link
           to="/"
+          onClick={startNewQuestion}
           aria-current={onHome ? "page" : undefined}
           className={cn(
             "flex h-9 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",

@@ -2,7 +2,7 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import type { ChatSource } from "./types";
-import { sourceBadge, sourceKey, uniqueSources } from "./sourceUtils.ts";
+import { isWidgetResourcePath, sourceBadge, sourceKey, uniqueSources } from "./sourceUtils.ts";
 
 export const CITATION_TITLE = "chat-source-citation";
 const parser = unified().use(remarkParse).use(remarkGfm);
@@ -55,7 +55,7 @@ export function prepareAnswerCitations(text: string, sources: ChatSource[]) {
     }
     seen.add(key);
     // Titles belong in the reference cards; only the first inline citation gets a badge.
-    const href = new URL(url).href.replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll('"', "%22");
+    const href = (isWidgetResourcePath(url) ? url : new URL(url).href).replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll('"', "%22");
     edits.push({ start, end, replacement: `[${sourceBadge(source).label}](<${href}> "${CITATION_TITLE}")` });
   });
 

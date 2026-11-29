@@ -37,6 +37,8 @@ export interface ComposerProps {
   placeholder: string;
   ariaLabel: string;
   autoFocus?: boolean;
+  /** 바뀌면 입력창에 다시 포커스. 새 질문 버튼이 올립니다 */
+  focusToken?: number;
   /** 홈은 넓은 입력창, 대화 중에는 한 줄 배치에서 내용에 따라 확장합니다. */
   variant?: "home" | "inline";
   className?: string;
@@ -50,6 +52,11 @@ const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
  * 비어 있으면 rows 기본 높이로 둔다: 빈 입력란의 scrollHeight에는 placeholder 줄바꿈이 들어가서,
  * 좁은 화면에서 재면 placeholder 때문에 높이가 커진 채 남는다.
  */
+function focusComposerInput(el: HTMLTextAreaElement | null) {
+  if (!el?.isConnected || el.disabled) return;
+  el.focus({ preventScroll: true });
+}
+
 function fitHeight(el: HTMLTextAreaElement): void {
   if (!el.value) {
     el.style.height = "";
@@ -95,6 +102,7 @@ export default function Composer({
   placeholder,
   ariaLabel,
   autoFocus = false,
+  focusToken = 0,
   variant = "home",
   className,
 }: ComposerProps) {
@@ -214,9 +222,19 @@ export default function Composer({
     return () => observer.disconnect();
   }, []);
 
+  // 홈에 들어올 때, 그리고 새 질문을 눌렀을 때 입력창에 포커스.
+  // 모바일 드로어는 닫히는 효과에서 메뉴 버튼으로 포커스를 되돌리므로,
+  // 그 효과보다 뒤에 예약된 마이크로태스크에서 입력창으로 옮긴다.
   useEffect(() => {
-    if (autoFocus) textareaRef.current?.focus();
-  }, [autoFocus]);
+    if (!autoFocus) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) focusComposerInput(textareaRef.current);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [autoFocus, focusToken]);
 
   const submit = () => {
     if (!canSend) return;

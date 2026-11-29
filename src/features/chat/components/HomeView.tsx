@@ -10,6 +10,7 @@ import SuggestionTabsCard, {
   type CategoryTransitionDirection,
 } from "./SuggestionTabsCard";
 import TrendingQuestionsCard from "./TrendingQuestionsCard";
+import { useChatShell } from "../chatShellContext";
 import { hasActiveStream, sendMessage, useChatStore } from "../chatStore";
 import {
   suggestionCategories,
@@ -22,6 +23,7 @@ import { useSuggestedQuestions } from "../useSuggestedQuestions";
  */
 export default function HomeView() {
   const navigate = useNavigate();
+  const { composerFocusToken } = useChatShell();
   const { streaming } = useChatStore();
   const [value, setValue] = useState("");
   const [categorySelection, setCategorySelection] = useState<{
@@ -114,6 +116,7 @@ export default function HomeView() {
               placeholder="수강신청, 기숙사, 학교생활… 편하게 물어보세요"
               ariaLabel="질문 입력"
               autoFocus
+              focusToken={composerFocusToken}
             />
 
             <section

@@ -86,3 +86,15 @@ test("deduplication preserves distinct query URLs and enriches missing titles", 
   assert.equal(result.length, 2);
   assert.equal(result[0].title, '첫 자료');
 });
+
+test("authenticated document paths stay relative and deduplicate without a resource-center prefix", () => {
+  const url = '/api/v1/widget/messages/resources/documents/abc';
+  const result = prepareAnswerCitations(`[문서](${url}) 그리고 [다시](${url}#page=2)`, [{ type: 'url', kind: 'document', url, title: '학사 안내' }]);
+  assert.equal(badgeCount(result.markdown), 1);
+  assert.match(result.markdown, /\[문서\]/);
+  assert.equal(result.sources.length, 1);
+  assert.equal(sourceKey(url + '#page=2'), url);
+  assert.equal(sourceKey('/api/v1/widget/messages/resources/../../sessions'), null);
+  assert.equal(sourceKey('//attacker.example/file'), null);
+  assert.equal(sourceFavicon(url), null);
+});
