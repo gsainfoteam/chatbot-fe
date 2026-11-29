@@ -164,15 +164,34 @@
 }
 
 /*
- * 홈 배경 (Figma '02 후' 메인 화면): 흰 바탕 위 은은한 글로우 3개.
- * 크기·위치는 시안의 radialGradient(1512×917 기준)를 영역 대비 비율로 옮긴 값입니다.
+ * 홈 배경: 따뜻한 바탕과 은은한 글로우 위에, 빈 여백에만 48px 격자를 깐다.
+ * 격자 선은 시안(#f8f0ef)보다 브랜드를 조금 섞어 흰 바탕에서도 결이 보이게 하고,
+ * 가운데는 가려 인사말·입력창·추천 카드 위로 선이 지나가지 않게 한다.
+ * 글로우 위치는 시안의 radialGradient(1512×917 기준)를 영역 대비 비율로 옮긴 값이다.
  */
 .chat-home-bg {
-  background-color: var(--chat-surface);
+  background-color: var(--chat-bg);
   background-image:
     radial-gradient(100% 38% at 20% 30%, rgb(255 53 22 / 0.08), transparent),
     radial-gradient(100% 38% at 80% 70%, rgb(255 152 0 / 0.08), transparent),
     radial-gradient(70% 27% at 50% 50%, rgb(255 122 103 / 0.08), transparent);
+}
+
+.chat-home-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--chat-brand) 14%, var(--chat-bg)) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--chat-brand) 14%, var(--chat-bg)) 1px, transparent 1px);
+  background-size: 48px 48px;
+  /* 가운데 콘텐츠와 하단 푸터는 걷고, 넓은 여백에만 격자를 남긴다. */
+  mask-image:
+    radial-gradient(ellipse 130% 100% at 50% 46%, transparent 0%, transparent 44%, #000 74%),
+    linear-gradient(#000 0%, #000 calc(100% - 88px), transparent 100%);
+  mask-composite: intersect;
 }
 
 /* 툴팁 색상 (shadcn Tooltip 위에 프로젝트 테마 적용) */
