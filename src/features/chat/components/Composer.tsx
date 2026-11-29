@@ -24,6 +24,20 @@ export interface ComposerProps {
 
 const MAX_TEXTAREA_HEIGHT = 200;
 
+/**
+ * 내용에 맞춰 입력란 높이 조절 (최대 200px).
+ * 비어 있으면 rows 기본 높이로 둔다: 빈 입력란의 scrollHeight에는 placeholder 줄바꿈이 들어가서,
+ * 좁은 화면에서 재면 placeholder 때문에 높이가 커진 채 남는다.
+ */
+function fitHeight(el: HTMLTextAreaElement): void {
+  if (!el.value) {
+    el.style.height = "";
+    return;
+  }
+  el.style.height = "auto";
+  el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT)}px`;
+}
+
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
@@ -58,10 +72,23 @@ export default function Composer({
   // 내용에 맞춰 높이 자동 조절 (최대 200px)
   useLayoutEffect(() => {
     const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT)}px`;
+    if (el) fitHeight(el);
   }, [value]);
+
+  // 폭이 바뀌면(창 크기 조절·사이드바 여닫기) 줄바꿈이 달라지므로 높이를 다시 맞춘다.
+  // 높이를 바꿔도 관찰이 다시 불리므로, 폭이 실제로 바뀐 경우에만 계산한다
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let lastWidth = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === lastWidth) return;
+      lastWidth = el.clientWidth;
+      fitHeight(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (autoFocus) textareaRef.current?.focus();
