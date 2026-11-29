@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { useChatStore } from "../chatStore";
@@ -152,8 +152,12 @@ export default function ChatSidebar({
           </Popover.Root>
         </div>
 
-        {/* 질문 검색: 공용 검색 입력과 같은 모양 (회색 테두리, 포커스 시 브랜드 테두리 + 연한 링) */}
-        <label className="relative block shrink-0">
+        {/*
+          질문 검색: 공용 검색 입력과 같은 모양 (회색 테두리, 포커스 시 브랜드 테두리 + 연한 링).
+          브라우저 기본 지우기(X)는 숨기고, 입력이 있을 때만 디자인에 맞춘 지우기 버튼을 보여준다.
+          Esc로도 검색어를 지울 수 있다(검색어가 있을 때는 드로어가 닫히지 않게 막는다)
+        */}
+        <div className="relative shrink-0">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-chat-subtle"
             strokeWidth={1.8}
@@ -164,11 +168,36 @@ export default function ChatSidebar({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !query) return;
+              e.preventDefault();
+              e.stopPropagation();
+              setQuery("");
+            }}
             aria-label="질문 검색"
             placeholder="질문 검색"
-            className="h-9 w-full rounded-chat-md border border-chat-border bg-chat-surface pr-3 pl-9 text-sm text-chat-ink outline-none transition-colors placeholder:text-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20 pointer-coarse:min-h-11"
+            className={cn(
+              "h-9 w-full rounded-chat-md border border-chat-border bg-chat-surface pl-9 text-sm text-chat-ink outline-none transition-colors placeholder:text-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20 pointer-coarse:min-h-11 [&::-webkit-search-cancel-button]:appearance-none",
+              query ? "pr-9" : "pr-3",
+            )}
           />
-        </label>
+          {query && (
+            <button
+              type="button"
+              aria-label="검색어 지우기"
+              onClick={() => {
+                setQuery("");
+                searchInputRef.current?.focus();
+              }}
+              className={cn(
+                "absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-chat-subtle transition-colors hover:bg-chat-hover hover:text-chat-ink pointer-coarse:size-8",
+                ROW_FOCUS_RING,
+              )}
+            >
+              <X className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]">
           {emptyText ? (
             <p className="text-[13px] leading-normal text-chat-sidebar-muted">{emptyText}</p>
