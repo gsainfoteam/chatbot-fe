@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/common";
 import DevConsoleButton from "./DevConsoleButton";
 import { SidebarToggleIcon } from "./SidebarIcons";
-import { PRIMARY_BORDER_CLASS } from "./borderStyles";
 
 interface ChatSidebarRailProps {
   /** 사이드바 펼치기. focusSearch면 펼친 뒤 질문 검색에 포커스 */
@@ -66,8 +65,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
               aria-current={onHome ? "page" : undefined}
               className={cn(
                 RAIL_BUTTON,
-                PRIMARY_BORDER_CLASS,
-                // 펼친 사이드바의 새 질문과 같이 기본은 배경 없이, 호버하면 연한 브랜드 바탕
+                // 펼친 사이드바의 새 질문과 같이 기본은 배경·테두리 없이, 호버하면 연한 브랜드 바탕
                 "hover:bg-chat-brand-50 hover:text-chat-brand-strong",
               )}
             >

@@ -9,7 +9,6 @@ import type { ChatThread } from "../types";
 import DeleteThreadDialog from "./DeleteThreadDialog";
 import DevConsoleButton from "./DevConsoleButton";
 import { QuestionCircleIcon, SidebarToggleIcon } from "./SidebarIcons";
-import { PRIMARY_BORDER_CLASS } from "./borderStyles";
 
 interface ChatSidebarProps {
   /** desktop: 사이드바 접기 / drawer: 드로어 닫기 */
@@ -106,17 +105,15 @@ export default function ChatSidebar({
       </div>
 
       {/*
-        새 질문 + 질문 검색: 아이콘과 글자를 왼쪽 정렬해 두 행의 시작점을 맞춘다.
-        새 질문은 1px 테두리가 있어 안쪽 여백을 11px로 줄여 아이콘이 검색 아이콘(12px)과 같은 x에 오게 한다
+        새 질문 + 질문 검색: 아이콘과 글자를 왼쪽 정렬하고 같은 안쪽 여백(12px)으로 두 행의 시작점을 맞춘다
       */}
       <div className="flex shrink-0 flex-col gap-1.5">
         <Link
           to="/"
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            // 기본은 배경 없이 테두리만, 호버하면 연한 브랜드 바탕
-            "flex h-10 items-center gap-2 rounded-chat-md px-[11px] text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
-            PRIMARY_BORDER_CLASS,
+            // 기본은 배경·테두리 없이, 호버하면 연한 브랜드 바탕
+            "flex h-10 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
             FOCUS_RING,
           )}
         >
