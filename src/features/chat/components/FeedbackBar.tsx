@@ -3,6 +3,7 @@ import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hasActiveStream, regenerateAnswer, submitFeedback, useChatStore } from "../chatStore";
 import type { ChatFeedback, ChatThread, ThreadMessage } from "../types";
+import AnswerReportLink from "./AnswerReportLink";
 
 interface FeedbackBarProps {
   thread: ChatThread;
@@ -84,6 +85,7 @@ export default function FeedbackBar({ thread, message, disabled = false }: Feedb
         <button type="button" aria-label="도움이 안 됐어요" aria-pressed={message.feedback === "BAD"} aria-expanded={askRegeneration && canRegenerate} disabled={isDisabled} onClick={() => void handleFeedback("BAD")} className={thumbClass("BAD")}>
           <img src="/chat-icons/thumb-down.svg" alt="" className="scale-80" />
         </button>
+        <AnswerReportLink className="ml-0.5" />
       </div>
 
       {accepted && (

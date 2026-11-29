@@ -1,5 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { Button, Dialog } from "@/components/common";
+import { csReportUrl } from "@/features/support/csReport";
 
 interface UsageGuideDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ export default function UsageGuideDialog({ open, onOpenChange }: UsageGuideDialo
       <p className="mt-4 text-sm leading-6 text-chat-muted">
         문제가 있나요?{" "}
         <a
-          href="https://cs.gistory.me?service=chatbot"
+          href={csReportUrl("answer")}
           target="_blank"
           rel="noopener noreferrer"
           className={LINK_CLASS}

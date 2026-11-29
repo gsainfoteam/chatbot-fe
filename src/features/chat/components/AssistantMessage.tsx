@@ -7,6 +7,7 @@ import SourceCards from "./SourceCards";
 import SourceIcon from "./SourceIcon";
 import { CITATION_TITLE, prepareAnswerCitations } from "../answerCitations";
 import FeedbackBar from "./FeedbackBar";
+import AnswerReportLink from "./AnswerReportLink";
 import FollowUpChips from "./FollowUpChips";
 
 interface AssistantMessageProps {
@@ -82,6 +83,7 @@ export default function AssistantMessage({ thread, message, isStreaming, statusT
       </article>
 
       {isComplete && <FeedbackBar thread={thread} message={message} disabled={feedbackBusy} />}
+      {!isStreaming && !isComplete && (message.error || stopped) && <AnswerReportLink className="pl-1" />}
       {isComplete && <FollowUpChips questions={message.followUps} onPick={(question) => sendMessage(thread.id, question)} disabled={hasActiveStream(streaming)} />}
     </div>
   );

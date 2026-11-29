@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { csReportUrl } from "@/features/support/csReport";
 import PartnersDialog from "./PartnersDialog";
 import {
   FOOTNOTE_TEXT,
@@ -23,7 +24,10 @@ const FOOTER_LINK_CLASS =
  * 홈에서는 .chat-home-bg 내부에 놓여 상단 배경과 끊김 없이 이어지고,
  * 입력창 아래에 안내 문구와 기술 파트너 크레딧을 함께 표시한다.
  */
-export default function ChatFooter({ showCredit = false, className }: ChatFooterProps) {
+export default function ChatFooter({
+  showCredit = false,
+  className,
+}: ChatFooterProps) {
   return (
     <footer
       className={cn(
@@ -68,20 +72,40 @@ export default function ChatFooter({ showCredit = false, className }: ChatFooter
             <span aria-hidden="true" className="opacity-45">
               ·
             </span>
+            <a
+              href={csReportUrl("answer")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={FOOTER_LINK_CLASS}
+            >
+              답변 제보
+              <span className="sr-only"> (새 탭)</span>
+            </a>
+            <span aria-hidden="true" className="opacity-45">
+              ·
+            </span>
             <span>
-              문의하기 :{" "}
+              문의 :{" "}
               <a href="mailto:chatbot@gistory.me" className={FOOTER_LINK_CLASS}>
                 chatbot@gistory.me
               </a>
             </span>
           </div>
         )}
-        {showCredit && <span aria-hidden="true" className="hidden opacity-45 xl:inline">|</span>}
+        {showCredit && (
+          <span aria-hidden="true" className="hidden opacity-45 xl:inline">
+            |
+          </span>
+        )}
         <div className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
           {showCredit && (
             <>
-              <span className="font-medium text-chat-sidebar-muted">© 2026. INFOTEAM</span>
-              <span aria-hidden="true" className="opacity-45">|</span>
+              <span className="font-medium text-chat-sidebar-muted">
+                © 2026. INFOTEAM
+              </span>
+              <span aria-hidden="true" className="opacity-45">
+                |
+              </span>
             </>
           )}
           <span className="inline-flex items-center gap-1.5 text-[10px] leading-5 text-chat-subtle">
@@ -93,7 +117,13 @@ export default function ChatFooter({ showCredit = false, className }: ChatFooter
               aria-label="LETSUR 웹사이트 (새 탭)"
               className={cn("inline-flex items-center py-1", FOOTER_LINK_CLASS)}
             >
-              <img src="/letsur-logo.svg" alt="LETSUR" width={78} height={10} className="h-2.5 w-auto" />
+              <img
+                src="/letsur-logo.svg"
+                alt="LETSUR"
+                width={78}
+                height={10}
+                className="h-2.5 w-auto"
+              />
             </a>
           </span>
         </div>
