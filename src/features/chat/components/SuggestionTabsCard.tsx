@@ -1,5 +1,6 @@
-import { useRef, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
+import type { ComponentType, SVGProps } from "react";
 import { cn } from "@/lib/utils";
+import { SegmentedControl, type SegmentedControlOption } from "@/components/common";
 import { suggestionCategories, type SuggestionCategoryId } from "../suggestions";
 import { ChildHeadIcon, GraduationCapIcon, SchoolIcon } from "./SuggestionIcons";
 
@@ -47,96 +48,40 @@ interface SuggestionCategoryTabsProps {
   className?: string;
 }
 
+/** 공용 SegmentedControl에 넘길 아이콘 옵션. 아이콘만 보이고 이름은 화면 읽기 프로그램용으로 숨겨 둔다 */
+const CATEGORY_OPTIONS: SegmentedControlOption<SuggestionCategoryId>[] = suggestionCategories.map(
+  (category) => {
+    const Icon = CATEGORY_ICONS[category.id];
+    return {
+      value: category.id,
+      label: (
+        <>
+          <Icon className="size-[17px] shrink-0" aria-hidden="true" />
+          <span className="sr-only">{category.tabLabel}</span>
+        </>
+      ),
+    };
+  },
+);
+
 /**
- * 새내기 · 학교생활 · 진로 아이콘 탭 (호버 문구 없음, 이름은 aria-label로만 읽힌다).
- * '무엇부터 물어볼지 고민된다면' 제목과 같은 줄 오른쪽에 놓이는 작은 독립 세그먼트로, 아래 카드와 떨어져 있다.
- * WAI-ARIA 탭 패턴: 좌우 화살표·Home·End로 탭 이동, 선택된 탭만 Tab 키 순서에 들어간다.
+ * 새내기 · 학교생활 · 진로 아이콘 세그먼트 (공용 SegmentedControl 사용, 호버 문구 없음).
+ * '무엇부터 물어볼지 고민된다면' 제목과 같은 줄 오른쪽에 놓이고, 아래 카드와는 떨어져 있다.
  */
 export function SuggestionCategoryTabs({
   selectedId,
   onSelect,
   className,
 }: SuggestionCategoryTabsProps) {
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const selectedIndex = Math.max(
-    0,
-    suggestionCategories.findIndex((c) => c.id === selectedId),
-  );
-
-  const selectAt = (index: number) => {
-    const count = suggestionCategories.length;
-    const next = (index + count) % count;
-    onSelect(suggestionCategories[next].id);
-    tabRefs.current[next]?.focus();
-  };
-
-  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const keyMap: Record<string, number> = {
-      ArrowRight: selectedIndex + 1,
-      ArrowLeft: selectedIndex - 1,
-      Home: 0,
-      End: suggestionCategories.length - 1,
-    };
-    if (!(e.key in keyMap)) return;
-    e.preventDefault();
-    selectAt(keyMap[e.key]);
-  };
-
   return (
-    <div
-      role="tablist"
-      aria-label="질문 분류"
-      className={cn(
-        "inline-flex shrink-0 rounded-[10px] border border-chat-sidebar-border bg-chat-surface p-0.5",
-        className,
-      )}
-    >
-      {/* 아이콘 3개 + 선택 시 부드럽게 미끄러지는 브랜드 틴트 필 (동심 반경: 10px - 2px = 8px) */}
-      <div className="relative inline-grid grid-cols-3">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 rounded-[8px] bg-chat-brand-50 shadow-[0_1px_2px_rgba(217,61,42,0.1)] ring-1 ring-chat-brand-100/90 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-          style={{ transform: `translateX(${selectedIndex * 100}%)` }}
-        />
-
-        {suggestionCategories.map((category, index) => {
-          const isSelected = category.id === selectedId;
-          const Icon = CATEGORY_ICONS[category.id];
-          return (
-              <button
-                key={category.id}
-                ref={(el) => {
-                  tabRefs.current[index] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`suggestion-tab-${category.id}`}
-                aria-label={category.tabLabel}
-                aria-selected={isSelected}
-                aria-controls="suggestion-tabpanel"
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => onSelect(category.id)}
-                onKeyDown={handleTabKeyDown}
-                className={cn(
-                  "relative z-10 flex h-7 w-8 items-center justify-center rounded-[8px] transition-[color,background-color,transform] duration-200 active:scale-95 sm:h-6 sm:w-7",
-                  isSelected
-                    ? "text-chat-brand-strong"
-                    : "text-chat-sidebar-muted hover:bg-chat-hover/60 hover:text-chat-sidebar-ink",
-                  FOCUS_RING,
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "size-[17px] shrink-0 transition-transform duration-200",
-                    isSelected && "scale-105",
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-          );
-        })}
-      </div>
-    </div>
+    <SegmentedControl
+      size="sm"
+      ariaLabel="질문 분류"
+      value={selectedId}
+      onValueChange={onSelect}
+      options={CATEGORY_OPTIONS}
+      className={cn("shrink-0", className)}
+    />
   );
 }
 
@@ -171,9 +116,9 @@ export default function SuggestionTabsCard({
 
   return (
     <div
-      role="tabpanel"
-      id="suggestion-tabpanel"
-      aria-labelledby={`suggestion-tab-${selected.id}`}
+      role="region"
+      aria-label={`${selected.tabLabel} 추천 질문`}
+      aria-live="polite"
       className={cn(
         SUGGESTION_CARD_CLASS,
         "overflow-x-clip",
