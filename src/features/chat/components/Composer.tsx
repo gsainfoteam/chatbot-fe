@@ -11,7 +11,6 @@ import {
 } from "react";
 import { ArrowUp, Paperclip, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/common";
 import {
   MAX_IMAGE_ATTACHMENTS,
   imageValidationErrorMessage,
@@ -118,11 +117,6 @@ export default function Composer({
     !picking;
   const attachDisabled =
     streaming || disabled || picking || attachments.length >= MAX_IMAGE_ATTACHMENTS;
-  const attachHint = attachDisabled
-    ? attachments.length >= MAX_IMAGE_ATTACHMENTS
-      ? imageValidationErrorMessage("maxCount")
-      : "지금은 이미지를 첨부할 수 없습니다"
-    : "이미지 첨부 (JPEG, PNG, WebP · 최대 3장 · 장당 10MB)";
 
   // 보내지 않고 입력창이 사라지면 미리보기 URL을 정리한다.
   // 전송에 성공한 첨부는 ref를 비운 뒤라 여기서 해제되지 않는다.
@@ -291,22 +285,18 @@ export default function Composer({
   );
 
   const attachButton = (
-    <Tooltip content={attachHint} className="font-chat">
-      <span className="inline-flex shrink-0">
-        <button
-          type="button"
-          aria-label="이미지 첨부"
-          disabled={attachDisabled}
-          onClick={() => fileInputRef.current?.click()}
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full text-chat-muted transition-colors hover:bg-chat-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
-            FOCUS_RING,
-          )}
-        >
-          <Paperclip className="size-5" strokeWidth={1.8} aria-hidden="true" />
-        </button>
-      </span>
-    </Tooltip>
+    <button
+      type="button"
+      aria-label="이미지 첨부"
+      disabled={attachDisabled}
+      onClick={() => fileInputRef.current?.click()}
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-full text-chat-muted transition-colors hover:bg-chat-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
+        FOCUS_RING,
+      )}
+    >
+      <Paperclip className="size-5" strokeWidth={1.8} aria-hidden="true" />
+    </button>
   );
 
   const actionButton = streaming ? (

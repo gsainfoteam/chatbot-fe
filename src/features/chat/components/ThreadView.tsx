@@ -70,7 +70,6 @@ export default function ThreadView() {
             type="button"
             onClick={scrollToLatest}
             aria-label="최신 답변으로 이동"
-            title="최신 답변으로 이동"
             className={cn(
               "absolute bottom-3 left-1/2 z-10 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-chat-border bg-chat-surface text-chat-muted shadow-md transition-colors hover:bg-chat-hover active:scale-95",
               FOCUS_RING,

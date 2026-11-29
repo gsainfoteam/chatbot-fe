@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/common";
 import {
   submitFeedback,
   submitFeedbackComment,
@@ -81,56 +80,50 @@ export default function FeedbackBar({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-1 pl-1">
-        <Tooltip content="도움이 됐어요" className="font-chat">
-          <button
-            type="button"
-            aria-label="도움이 됐어요"
-            aria-pressed={message.feedback === "GOOD"}
-            aria-expanded={panelRating === "GOOD"}
-            disabled={isDisabled}
-            onClick={() => handleFeedback("GOOD")}
-            className={thumbClass("GOOD")}
-          >
-            <img src="/chat-icons/thumb-up.svg" alt="" className="scale-80" />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          aria-label="도움이 됐어요"
+          aria-pressed={message.feedback === "GOOD"}
+          aria-expanded={panelRating === "GOOD"}
+          disabled={isDisabled}
+          onClick={() => handleFeedback("GOOD")}
+          className={thumbClass("GOOD")}
+        >
+          <img src="/chat-icons/thumb-up.svg" alt="" className="scale-80" />
+        </button>
 
-        <Tooltip content="도움이 안 됐어요" className="font-chat">
-          <button
-            type="button"
-            aria-label="도움이 안 됐어요"
-            aria-pressed={message.feedback === "BAD"}
-            aria-expanded={panelRating === "BAD"}
-            disabled={isDisabled}
-            onClick={() => handleFeedback("BAD")}
-            className={thumbClass("BAD")}
-          >
-            <img src="/chat-icons/thumb-down.svg" alt="" className="scale-80" />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          aria-label="도움이 안 됐어요"
+          aria-pressed={message.feedback === "BAD"}
+          aria-expanded={panelRating === "BAD"}
+          disabled={isDisabled}
+          onClick={() => handleFeedback("BAD")}
+          className={thumbClass("BAD")}
+        >
+          <img src="/chat-icons/thumb-down.svg" alt="" className="scale-80" />
+        </button>
         <span className="ml-1 text-xs leading-[18px] text-chat-sidebar-muted">답변이 도움이 되었나요?</span>
-        <Tooltip content="답변 복사" className="font-chat">
-          <button
-            type="button"
-            aria-label="답변 복사"
-            onClick={() => void handleCopy()}
-            className={iconButtonClass}
-          >
-            {copied ? (
-              <Check
-                className="size-[17px]"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            ) : (
-              <Copy
-                className="size-[17px]"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          aria-label="답변 복사"
+          onClick={() => void handleCopy()}
+          className={iconButtonClass}
+        >
+          {copied ? (
+            <Check
+              className="size-[17px]"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+          ) : (
+            <Copy
+              className="size-[17px]"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+          )}
+        </button>
       </div>
 
       {panelRating && (
