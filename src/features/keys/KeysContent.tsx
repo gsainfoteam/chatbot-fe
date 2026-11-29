@@ -469,7 +469,7 @@ function KeyDetails({
   const editable = !shared && active;
   const connectionCount =
     widget.allowedDomains.length + (widget.allowedAppIds?.length ?? 0);
-  const code = `<script\n  src="https://chatbot.gistory.me/loader.js"\n  data-widget-key="${widget.secretKey.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}"\n></script>`;
+  const code = `<script\n  src="${window.location.origin}/loader.js"\n  data-widget-key="${widget.secretKey.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}"\n></script>`;
 
   const copy = async (value: string, target: "secret" | "code") => {
     setCopyError(null);

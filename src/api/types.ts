@@ -1,5 +1,7 @@
 // API 응답 타입 정의
 
+import type { ExternalSource, WebSource } from "./widgetStreamEvents";
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
@@ -183,7 +185,16 @@ export interface SendChatResponse {
     type: "url" | "image";
     url: string;
     title?: string;
+    resourcePath?: string;
   }>;
+  // Ziggle 공지 (SSE sources 이벤트)
+  externalSources?: ExternalSource[];
+  // 웹 검색 출처 (SSE web_sources 이벤트)
+  webSources?: WebSource[];
+  // SSE message_metadata 이벤트가 전달한 서버 ID 및 이미지 요약
+  userMessageId?: string | null;
+  answerMessageId?: string;
+  imageSummary?: string | null;
 }
 
 /** 질문을 만든 주체. 목록은 ADMIN이 먼저이고, 출처(source)와는 별개다. */

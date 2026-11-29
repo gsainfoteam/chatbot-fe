@@ -2,19 +2,34 @@
 
 import axios from "axios";
 import type {
+  ChatImageUpload,
   CreateSessionRequest,
   CreateSessionResponse,
   FeedbackRating,
   MessageFeedbackResponse,
   PaginatedWidgetMessagesResponse,
-  ChatImageUpload,
   SendChatRequest,
   SendChatResponse,
   SuggestedQuestionResponse,
   WidgetMessageResponse,
 } from "./types";
+import {
+  consumeWidgetStream,
+  parseHistoryMetadata,
+  type AgentStep,
+  type RawResource,
+} from "./widgetStreamEvents";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
+
+// 배포 모드 대신 실제 연결된 API로 staging 테스트 기능을 구분한다.
+export const isStagingWidgetApi = (() => {
+  try {
+    return new URL(API_BASE_URL).origin === "https://api.stg.chatbot.gistory.me";
+  } catch {
+    return false;
+  }
+})();
 
 // 위젯용 axios 인스턴스 (세션 토큰을 헤더에 추가)
 const widgetApiClient = axios.create({
@@ -36,33 +51,98 @@ widgetApiClient.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
+
+const RESOURCE_CENTER_BASE = import.meta.env.VITE_RESOURCE_CENTER_URL?.replace(
+  /\/$/,
+  "",
+);
+
+export function mapResources(
+  rawResources: RawResource[],
+): NonNullable<SendChatResponse["sources"]> {
+  return rawResources.map((resource) => ({
+    type: resource.url.toLowerCase().endsWith(".png") ? "image" : "url",
+    title: resource.path,
+    // 서버가 인코딩한 경로를 재인코딩하거나 확장자를 덧붙이지 않는다.
+    url: RESOURCE_CENTER_BASE
+      ? `${RESOURCE_CENTER_BASE}/resource/${resource.url}`
+      : "",
+    ...(!RESOURCE_CENTER_BASE ? { resourcePath: resource.url } : {}),
+  }));
+}
+
+export function mapWidgetHistory(message: WidgetMessageResponse) {
+  const metadata = parseHistoryMetadata(message.metadata);
+  return {
+    id: message.id,
+    serverId: message.id,
+    role: message.role,
+    text: message.content,
+    ...(metadata.imageCount > 0 ? { imageCount: metadata.imageCount } : {}),
+    feedback: message.feedback,
+    status: "completed" as const,
+    steps: metadata.steps,
+    sources: mapResources(metadata.resources),
+    externalSources: metadata.externalSources,
+    webSources: metadata.webSources,
+    regeneratedAnswer: !!metadata.regeneratedFromMessageId,
+    regeneratedFromMessageId: metadata.regeneratedFromMessageId,
+  };
+}
+
+export async function openWidgetResource(path: string): Promise<string> {
+  const response = await widgetApiClient.get<Blob>(
+    `/v1/widget/messages/resources/${path}`,
+    { responseType: "blob" },
+  );
+  return URL.createObjectURL(response.data);
+}
+
+export interface WidgetChatStreamOptions {
+  signal?: AbortSignal; // 중지 시 사용할 AbortSignal (중지 버튼 등)
+  onStep?: (step: AgentStep) => void; // 에이전트 진행 단계 (같은 id로 상태가 갱신되어 다시 옴)
+  images?: ChatImageUpload[]; // BAD 재생성 시 원래 첨부 이미지 재전송용
+}
+
+function buildMultipartChatBody(
+  payload: Record<string, unknown>,
+  images: ChatImageUpload[],
+): FormData {
+  const formData = new FormData();
+  formData.append("payload", JSON.stringify(payload));
+  for (const image of images) {
+    formData.append(`image_${image.id}`, image.file, image.name?.trim() || `${image.id}.jpg`);
+  }
+  return formData;
+}
 
 /**
  * 위젯 SSE 채팅 스트림 공통 처리
  * @param path API 경로 (API_BASE_URL 기준 상대 경로)
- * @param body 요청 본문 (undefined면 본문 없이 전송)
+ * @param body 요청 본문 (FormData면 multipart, 일반 객체면 JSON, undefined면 본문 없음)
  * @param onChunk 스트림 청크를 받을 때마다 호출되는 콜백 (텍스트, 완료 여부)
  * @param onComplete 전체 응답이 완료되었을 때 호출되는 콜백 (최종 응답)
  * @param options.signal 중지 시 사용할 AbortSignal (중지 버튼 등)
+ * @param options.onStep 진행 단계(step 이벤트)를 받을 때마다 호출되는 콜백
  */
 async function streamWidgetChatResponse(
   path: string,
   body: unknown,
   onChunk?: (text: string, isComplete: boolean) => void,
   onComplete?: (response: SendChatResponse) => void,
-  options?: { signal?: AbortSignal }
+  options?: WidgetChatStreamOptions,
 ): Promise<void> {
   const sessionToken = getSessionToken();
-
-  // 이미지가 있으면 FormData. Content-Type을 직접 넣으면 boundary가 빠져 Fastify가 거절한다.
-  const isMultipart = typeof FormData !== "undefined" && body instanceof FormData;
+  const isMultipart = body instanceof FormData;
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
-      // 본문 없이 Content-Type: application/json을 보내면 Fastify가 400을 반환함
+      Accept: "text/event-stream",
+      // FormData는 브라우저가 boundary 포함 Content-Type을 자동 설정해야 한다.
+      // 본문 없이 Content-Type: application/json을 보내면 Fastify가 400을 반환한다.
       ...(!isMultipart && body !== undefined
         ? { "Content-Type": "application/json" }
         : {}),
@@ -74,245 +154,74 @@ async function streamWidgetChatResponse(
     signal: options?.signal,
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    if (response.status === 429) {
-      const err = new Error(
-        `HTTP error! status: ${response.status}, error: ${errorText}`
-      ) as Error & { status: number };
-      err.status = 429;
-      throw err;
-    }
-    throw new Error(
-      `HTTP error! status: ${response.status}, error: ${errorText}`
-    );
-  }
-
-  const reader = response.body?.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
   let fullText = "";
   let resources: SendChatResponse["sources"] = [];
-
-  if (!reader) {
-    throw new Error("Response body is not readable");
-  }
-
-  // 중지 시 스트림 읽기 취소 (응답 수신 중일 때 즉시 반응)
-  if (options?.signal) {
-    options.signal.addEventListener(
-      "abort",
-      () => {
-        reader.cancel().catch(() => {});
-      },
-      { once: true }
-    );
-  }
-
-  try {
-    // 타임아웃 설정 (5분)
-    const timeout = 5 * 60 * 1000;
-    const startTime = Date.now();
-
-    // EventSource 스타일로 SSE 스트림 읽기
-    while (true) {
-      // 타임아웃 체크
-      if (Date.now() - startTime > timeout) {
-        throw new Error("Stream timeout: 응답 시간이 초과되었습니다.");
+  let externalSources: SendChatResponse["externalSources"] = [];
+  let webSources: SendChatResponse["webSources"] = [];
+  let userMessageId: string | null | undefined;
+  let answerMessageId: string | undefined;
+  let imageSummary: string | null | undefined;
+  await consumeWidgetStream(
+    response,
+    (event) => {
+      switch (event.type) {
+        case "done":
+          onComplete?.({
+            answer: fullText,
+            sources: resources,
+            externalSources,
+            webSources,
+            userMessageId,
+            answerMessageId,
+            imageSummary,
+          });
+          break;
+        case "content":
+          fullText += event.content;
+          onChunk?.(fullText, false);
+          break;
+        case "step":
+          options?.onStep?.(event.step);
+          break;
+        case "resources":
+          resources = mapResources(event.resources);
+          break;
+        case "sources":
+          externalSources = event.sources;
+          break;
+        case "web_sources":
+          webSources = event.sources;
+          break;
+        case "message_metadata":
+          userMessageId = event.metadata.userMessageId;
+          answerMessageId = event.metadata.answerMessageId;
+          imageSummary = event.metadata.imageSummary;
+          break;
       }
-
-      const { done, value } = await reader.read();
-
-      if (done) {
-        break;
-      }
-
-      if (!value) {
-        continue;
-      }
-
-      const chunk = decoder.decode(value, { stream: true });
-      buffer += chunk;
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || ""; // 마지막 불완전한 라인은 버퍼에 보관
-
-      for (const line of lines) {
-        if (line.trim() === "") continue; // 빈 줄 무시
-
-        if (line.startsWith("data: ")) {
-          const data = line.slice(6).trim(); // "data: " 제거 및 공백 제거
-
-          // 종료 신호 처리
-          if (data === "[DONE]") {
-            const finalResponse = { answer: fullText, sources: resources };
-            if (onComplete) {
-              onComplete(finalResponse);
-            }
-            return;
-          }
-
-          try {
-            const parsed = JSON.parse(data);
-
-            // 에러 처리
-            if (parsed.error) {
-              throw new Error(`Stream error: ${String(parsed.error)}`);
-            }
-
-            // 일반 콘텐츠 처리
-            if (parsed.content) {
-              fullText += parsed.content;
-              if (onChunk) {
-                onChunk(fullText, false);
-              }
-            }
-
-            // 리소스 정보 처리
-            if (parsed.type === "resources") {
-              const rawResources = parsed.resources || [];
-              const RESOURCE_CENTER_BASE = `${
-                import.meta.env.VITE_RESOURCE_CENTER_URL
-              }/resource`;
-
-              resources = rawResources.map(
-                (resource: {
-                  formats: string[];
-                  path: string;
-                  url: string;
-                }) => {
-                  const url = resource.url || "";
-
-                  let path = url;
-                  try {
-                    const urlObj = new URL(url);
-                    path = urlObj.pathname;
-                  } catch {
-                    path = url;
-                  }
-
-                  let cleanPath = path.startsWith("/") ? path.slice(1) : path;
-
-                  // formats 기반 확장자: ['pdf'] | ['png'] 만 존재
-                  const formats = (resource.formats || []).map((f) =>
-                    String(f).toLowerCase()
-                  );
-                  const hasExt =
-                    cleanPath.toLowerCase().endsWith(".pdf") ||
-                    cleanPath.toLowerCase().endsWith(".png");
-
-                  if (!hasExt) {
-                    if (formats.includes("png")) {
-                      cleanPath = `${cleanPath}.png`;
-                    } else if (formats.includes("pdf")) {
-                      cleanPath = `${cleanPath}.pdf`;
-                    } else {
-                      cleanPath = `${cleanPath}.pdf`;
-                    }
-                  }
-
-                  const finalUrl = `${RESOURCE_CENTER_BASE}/${cleanPath}`;
-                  const isImage = cleanPath.toLowerCase().endsWith(".png");
-
-                  let title = resource.path;
-                  if (!title) {
-                    const pathParts = cleanPath.split("/");
-                    let fileName =
-                      pathParts[pathParts.length - 1] || "참고자료";
-                    try {
-                      fileName = decodeURIComponent(fileName);
-                    } catch {
-                      void 0;
-                    }
-                    fileName = fileName.replace(/\.(pdf|png|jpg|jpeg)$/i, "");
-                    title =
-                      fileName.length > 20
-                        ? fileName.slice(0, 20) + "..."
-                        : fileName;
-                  }
-
-                  return {
-                    type: isImage ? ("image" as const) : ("url" as const),
-                    url: finalUrl,
-                    title: title,
-                  };
-                }
-              );
-            }
-          } catch (e) {
-            // JSON 파싱 실패 시 무시 (불완전한 데이터일 수 있음)
-            // 단, 에러 객체인 경우는 위에서 처리됨
-            if (e instanceof Error) {
-              // 스트림 에러인 경우 다시 throw
-              if (e.message && e.message.includes("Stream error")) {
-                throw e;
-              }
-              // JSON 파싱 에러인 경우 무시 (불완전한 데이터일 수 있음)
-            } else {
-              throw e;
-            }
-          }
-        }
-      }
-    }
-
-    // 스트리밍이 정상적으로 종료되지 않은 경우
-    const finalResponse = { answer: fullText, sources: resources };
-    if (onComplete) {
-      onComplete(finalResponse);
-    }
-  } catch (error) {
-    // 에러 발생 시 리더 정리
-    try {
-      reader.cancel();
-    } catch {
-      // 리더 정리 실패는 무시
-    }
-    throw error;
-  } finally {
-    // 리더 정리
-    try {
-      reader.releaseLock();
-    } catch {
-      // 리더 해제 실패는 무시
-    }
-  }
-}
-
-/**
- * 이미지가 있을 때만 multipart.
- * payload = { question?, images: [{ id }] }, 파일 필드 = image_<id>.
- * 질문만 있으면 기존 JSON { question }을 유지한다.
- */
-function buildMultipartChatBody(
-  payload: { question?: string; images: Array<{ id: string }> },
-  images: ChatImageUpload[],
-): FormData {
-  const body = new FormData();
-  body.append("payload", JSON.stringify(payload));
-  for (const image of images) {
-    const filename = image.name?.trim() || `${image.id}.jpg`;
-    body.append(`image_${image.id}`, image.file, filename);
-  }
-  return body;
+    },
+    options?.signal,
+  );
 }
 
 /**
  * 채팅 메시지 전송 (스트리밍)
  * POST /api/v1/widget/messages/chat/stream
+ * 이미지가 없으면 JSON, 있으면 multipart/form-data(payload + image_<UUID>)로 전송한다.
  */
 export async function sendWidgetChatMessage(
   request: SendChatRequest,
   onChunk?: (text: string, isComplete: boolean) => void,
   onComplete?: (response: SendChatResponse) => void,
-  options?: { signal?: AbortSignal }
+  options?: WidgetChatStreamOptions,
 ): Promise<void> {
   const images = request.images ?? [];
-  const question = request.question.trim();
   const body =
     images.length > 0
       ? buildMultipartChatBody(
           {
-            ...(question ? { question } : {}),
+            ...(request.question.trim()
+              ? { question: request.question.trim() }
+              : {}),
             images: images.map((image) => ({ id: image.id })),
           },
           images,
@@ -324,27 +233,38 @@ export async function sendWidgetChatMessage(
     body,
     onChunk,
     onComplete,
-    options
+    options,
   );
 }
 
 /**
  * BAD 피드백 답변 1회 재생성 (스트리밍)
  * POST /api/v1/widget/messages/:messageId/regenerate/stream
+ * 원본 질문에 이미지가 있었다면 같은 UUID로 multipart 전송한다(question 생략).
  */
 export async function regenerateWidgetAnswer(
   messageId: string,
   onChunk?: (text: string, isComplete: boolean) => void,
   onComplete?: (response: SendChatResponse) => void,
-  options?: { signal?: AbortSignal; images?: ChatImageUpload[] }
+  options?: WidgetChatStreamOptions,
 ): Promise<void> {
   const images = options?.images ?? [];
+  const body =
+    images.length > 0
+      ? buildMultipartChatBody(
+          {
+            images: images.map((image) => ({ id: image.id })),
+          },
+          images,
+        )
+      : undefined;
+
   return streamWidgetChatResponse(
     `/v1/widget/messages/${encodeURIComponent(messageId)}/regenerate/stream`,
-    images.length ? buildMultipartChatBody({ images: images.map(({ id }) => ({ id })) }, images) : undefined,
+    body,
     onChunk,
     onComplete,
-    options
+    options,
   );
 }
 
@@ -354,13 +274,31 @@ export async function regenerateWidgetAnswer(
  */
 export async function submitMessageFeedback(
   messageId: string,
-  rating: FeedbackRating
+  rating: FeedbackRating,
 ): Promise<MessageFeedbackResponse> {
   const response = await widgetApiClient.put<MessageFeedbackResponse>(
     `/v1/widget/messages/${encodeURIComponent(messageId)}/feedback`,
-    { rating }
+    { rating },
   );
   return response.data;
+}
+
+/** 세션 전체를 최신순으로 읽는다. 페이지는 nextCursor로만 이어간다. */
+export async function fetchWidgetHistory(): Promise<WidgetMessageResponse[]> {
+  const messages: WidgetMessageResponse[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const { data } = await widgetApiClient.get<PaginatedWidgetMessagesResponse>(
+      "/v1/widget/messages",
+      { params: { limit: 20, ...(cursor ? { cursor } : {}) } },
+    );
+    messages.push(...data.messages);
+    cursor = data.nextCursor ?? undefined;
+    if (cursor && seen.has(cursor)) throw new Error("Repeated history cursor");
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return messages;
 }
 
 /**
@@ -395,11 +333,13 @@ export async function fetchSuggestedQuestions(): Promise<SuggestedQuestionRespon
  * POST /api/v1/widget/auth/session
  */
 export async function createWidgetSession(
-  request: CreateSessionRequest
+  request: CreateSessionRequest,
+  signal?: AbortSignal,
 ): Promise<CreateSessionResponse> {
   const response = await widgetApiClient.post<CreateSessionResponse>(
     "/v1/widget/auth/session",
-    request
+    request,
+    { signal },
   );
   return response.data;
 }
