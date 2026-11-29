@@ -1,4 +1,19 @@
-import { useRef, useState, useEffect } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Check,
+  Code2,
+  Copy,
+  Globe,
+  KeyRound,
+  Plus,
+  Smartphone,
+  Trash2,
+  Users,
+} from "lucide-react";
 import {
   getWidgetKeys,
   createWidgetKey,
@@ -11,1772 +26,852 @@ import {
   getCollaborators,
   removeCollaborator,
 } from "@/api/widgetKeys";
-import type { CollaboratorResponse } from "@/api/types";
-import { ConfirmDialog, Select } from "@/components/common";
+import type { CollaboratorResponse, WidgetKeyResponse } from "@/api/types";
+import { adminErrorMessage } from "@/api/adminError";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Input,
+  Select,
+} from "@/components/common";
+import { ConsolePage, ConsolePageHeader } from "@/features/console/ConsolePage";
+import { cn } from "@/lib/utils";
+import { validateAppId, validateDomain } from "./validation";
 
-type WidgetKey = {
-  id: string;
-  name: string;
-  widgetKey: string;
-  createdAt: string;
-  domains: string[];
-  appIds: string[];
-  status?: "ACTIVE" | "REVOKED";
-  /** secretKey === "***" 이면 공유받은 키 */
-  isShared?: boolean;
-};
-
-type ColorSettings = {
-  primary: string;
-  button: string;
-  background: string;
-  text: string;
-  textSecondary: string;
-  border: string;
-  userMessageBg: string;
-  assistantMessageBg: string;
-};
-
-type LayoutSettings = {
-  position: "right" | "left";
-  offset: number;
-  width: number;
-  height: number;
-  theme: "light" | "dark";
-};
-
-function validateEmail(email: string): { isValid: boolean; error?: string } {
-  const trimmed = email.trim().toLowerCase();
-  if (!trimmed) {
-    return { isValid: false, error: "이메일을 입력해주세요." };
-  }
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(trimmed)) {
-    return { isValid: false, error: "유효한 이메일 형식이 아닙니다." };
-  }
-  return { isValid: true };
-}
-
-function validateDomain(domain: string): { isValid: boolean; error?: string } {
-  const trimmed = domain.trim();
-
-  if (!trimmed) {
-    return { isValid: false, error: "도메인을 입력해주세요." };
-  }
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return {
-      isValid: false,
-      error: "프로토콜(http://, https://)은 포함하지 마세요.",
-    };
-  }
-  if (trimmed.includes(":")) {
-    return {
-      isValid: false,
-      error: "포트 번호는 포함하지 마세요.",
-    };
-  }
-  if (trimmed.includes("/")) {
-    return {
-      isValid: false,
-      error: "경로는 포함하지 마세요.",
-    };
-  }
-  if (trimmed === "localhost") {
-    return { isValid: true };
-  }
-
-  // 와일드카드 도메인 패턴: *.example.com
-  const wildcardPattern =
-    /^\*\.([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
-  if (wildcardPattern.test(trimmed)) {
-    return { isValid: true };
-  }
-
-  // 일반 도메인 패턴: example.com, sub.example.com 등
-  const domainPattern =
-    /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
-  if (domainPattern.test(trimmed)) {
-    return { isValid: true };
-  }
-
-  return {
-    isValid: false,
-    error: "유효한 도메인 형식이 아닙니다. (예: example.com, *.example.com)",
-  };
-}
-
-function validateAppId(appId: string): { isValid: boolean; error?: string } {
-  const trimmed = appId.trim();
-  if (!trimmed) {
-    return { isValid: false, error: "앱 ID를 입력해주세요." };
-  }
-  // Android applicationId / iOS bundle identifier: at least one dot (e.g. com.company.myapp)
-  const segment = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
-  if (!segment.test(trimmed)) {
-    return {
-      isValid: false,
-      error:
-        "유효한 앱 ID 형식이 아닙니다. (예: com.company.myapp, io.example.app)",
-    };
-  }
-  return { isValid: true };
-}
-
-export default function KeysContent() {
-  const [widgetKeys, setWidgetKeys] = useState<WidgetKey[]>([]);
-  const [newKeyName, setNewKeyName] = useState("");
-  const [selectedKey, setSelectedKey] = useState<WidgetKey | null>(null);
-  const [newDomain, setNewDomain] = useState("");
-  const [newAppId, setNewAppId] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const isComposingKeyNameRef = useRef(false);
-  const isComposingDomainRef = useRef(false);
-  const isComposingAppIdRef = useRef(false);
-
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [collaborators, setCollaborators] = useState<CollaboratorResponse[]>(
-    [],
+function Panel({
+  title,
+  count,
+  description,
+  icon,
+  actions,
+  children,
+}: {
+  title: string;
+  count?: number;
+  description?: string;
+  icon: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0 rounded-chat-lg border border-chat-border bg-chat-surface">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-chat-border px-4 py-3.5">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-chat-ink">
+            <span className="text-chat-subtle">{icon}</span>
+            <span>{title}</span>
+            {count !== undefined && (
+              <span className="rounded-full bg-chat-hover px-1.5 py-0.5 text-[11px] font-medium text-chat-muted">
+                {count}
+              </span>
+            )}
+          </h2>
+          {description && (
+            <p className="mt-1 text-xs leading-5 text-chat-muted">
+              {description}
+            </p>
+          )}
+        </div>
+        {actions}
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
   );
-  const [collaboratorsLoading, setCollaboratorsLoading] = useState(false);
-  const [inviteLoading, setInviteLoading] = useState(false);
-  const [keyToRevoke, setKeyToRevoke] = useState<WidgetKey | null>(null);
-  const [collaboratorToRemove, setCollaboratorToRemove] =
-    useState<CollaboratorResponse | null>(null);
+}
+function ErrorMessage({ error }: { error: unknown }) {
+  return error ? (
+    <p
+      role="alert"
+      className="rounded-chat-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+    >
+      {adminErrorMessage(error)}
+    </p>
+  ) : null;
+}
 
-  const [colorSettings, setColorSettings] = useState<ColorSettings>({
-    primary: "#df3326",
-    button: "#df3326",
-    background: "#ffffff",
-    text: "#1e293b",
-    textSecondary: "#64748b",
-    border: "#e2e8f0",
-    userMessageBg: "#df3326",
-    assistantMessageBg: "#ffffff",
+function CreateKeyDialog({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (key: WidgetKeyResponse) => void;
+}) {
+  const [name, setName] = useState("");
+  const composing = useRef(false);
+  const formId = useId();
+  const mutation = useMutation({
+    mutationFn: () => {
+      if (!name.trim()) throw new Error("위젯 이름을 입력해주세요.");
+      return createWidgetKey({ name: name.trim() });
+    },
+    onSuccess: onCreated,
   });
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      closeDisabled={mutation.isPending}
+      title="위젯 키 발급"
+      description="연결할 서비스나 앱을 구분할 수 있는 이름을 입력하세요."
+      icon={<KeyRound className="size-5" />}
+      size="sm"
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={mutation.isPending}
+          >
+            취소
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            loading={mutation.isPending}
+            loadingText="발급 중…"
+          >
+            키 발급
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!composing.current && !mutation.isPending) mutation.mutate();
+        }}
+      >
+        <label className="block text-sm font-medium text-chat-ink">
+          위젯 이름
+          <Input
+            autoFocus
+            className="mt-2"
+            value={name}
+            required
+            disabled={mutation.isPending}
+            placeholder="예: GIST 홈페이지 챗봇"
+            onChange={(event) => setName(event.target.value)}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                (event.nativeEvent.isComposing || composing.current)
+              )
+                event.preventDefault();
+            }}
+          />
+        </label>
+        <ErrorMessage error={mutation.error} />
+      </form>
+    </Dialog>
+  );
+}
 
-  const [layoutSettings, setLayoutSettings] = useState<LayoutSettings>({
-    position: "right",
-    offset: 18,
-    width: 360,
-    height: 520,
-    theme: "light",
+function ConnectionList({
+  widget,
+  kind,
+  refresh,
+}: {
+  widget: WidgetKeyResponse;
+  kind: "domain" | "app";
+  refresh: () => Promise<void>;
+}) {
+  const [value, setValue] = useState("");
+  const [removing, setRemoving] = useState<string | null>(null);
+  const composing = useRef(false);
+  const isDomain = kind === "domain";
+  const title = isDomain ? "허용 도메인" : "허용 앱 ID";
+  const values = isDomain
+    ? widget.allowedDomains
+    : (widget.allowedAppIds ?? []);
+  const editable = widget.secretKey !== "***" && widget.status === "ACTIVE";
+  const add = useMutation({
+    mutationFn: async () => {
+      const next = value.trim();
+      const validation = isDomain ? validateDomain(next) : validateAppId(next);
+      if (!validation.isValid) throw new Error(validation.error);
+      if (values.includes(next))
+        throw new Error(`이미 등록된 ${isDomain ? "도메인" : "앱 ID"}입니다.`);
+      if (isDomain) await addDomainToWidgetKey(widget.id, { domain: next });
+      else await addAppIdToWidgetKey(widget.id, { appId: next });
+    },
+    onSuccess: async () => {
+      setValue("");
+      await refresh();
+    },
   });
-
-  const previewIframeRef = useRef<HTMLIFrameElement>(null);
-  const [isCreating, setIsCreating] = useState(false);
-
-  const handleGenerateKey = async () => {
-    const name = newKeyName.trim() || `위젯 키 ${widgetKeys.length + 1}`;
-
-    try {
-      setIsCreating(true);
-      const response = await createWidgetKey({ name });
-
-      // API 응답을 WidgetKey 타입으로 변환
-      const newKey: WidgetKey = {
-        id: response.id,
-        name: response.name,
-        widgetKey: response.secretKey,
-        createdAt: response.createdAt,
-        domains: response.allowedDomains,
-        appIds: response.allowedAppIds ?? [],
-        status: response.status,
-        isShared: response.secretKey === "***",
-      };
-
-      setWidgetKeys([...widgetKeys, newKey]);
-      setNewKeyName("");
-      setSelectedKey(newKey);
-    } catch (err) {
-      alert(
-        err instanceof Error ? err.message : "위젯 키 생성에 실패했습니다.",
-      );
-      console.error("Failed to create widget key:", err);
-    } finally {
-      setIsCreating(false);
-    }
+  const remove = async () => {
+    if (!removing) return;
+    if (isDomain) await removeDomainFromWidgetKey(widget.id, removing);
+    else await removeAppIdFromWidgetKey(widget.id, removing);
+    await refresh();
   };
-
-  const handleAddDomain = async () => {
-    if (!selectedKey || !newDomain.trim()) return;
-
-    const domain = newDomain.trim();
-
-    // 도메인 형식 검증
-    const validation = validateDomain(domain);
-    if (!validation.isValid) {
-      alert(validation.error || "유효하지 않은 도메인입니다.");
-      return;
-    }
-
-    // 중복 체크
-    if (selectedKey.domains.includes(domain)) {
-      alert("이미 등록된 도메인입니다.");
-      return;
-    }
-
-    try {
-      const response = await addDomainToWidgetKey(selectedKey.id, { domain });
-
-      // API 응답을 WidgetKey 타입으로 변환
-      const updatedKey: WidgetKey = {
-        id: response.id,
-        name: response.name,
-        widgetKey: response.secretKey,
-        createdAt: response.createdAt,
-        domains: response.allowedDomains,
-        appIds: response.allowedAppIds ?? [],
-        status: response.status,
-        isShared: response.secretKey === "***",
-      };
-
-      // 위젯 키 목록 업데이트
-      setWidgetKeys(
-        widgetKeys.map((key) => (key.id === selectedKey.id ? updatedKey : key)),
-      );
-      setNewDomain("");
-      setSelectedKey(updatedKey);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "도메인 추가에 실패했습니다.");
-      console.error("Failed to add domain:", err);
-    }
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (editable && !composing.current && !add.isPending) add.mutate();
   };
-
-  const handleRemoveDomain = async (domain: string) => {
-    if (!selectedKey) return;
-
-    try {
-      await removeDomainFromWidgetKey(selectedKey.id, domain);
-
-      // 삭제 성공 후 목록 다시 불러오기
-      const response = await getWidgetKeys();
-      const convertedKeys: WidgetKey[] = response.map((key) => ({
-        id: key.id,
-        name: key.name,
-        widgetKey: key.secretKey,
-        createdAt: key.createdAt,
-        domains: key.allowedDomains,
-        appIds: key.allowedAppIds ?? [],
-        status: key.status,
-        isShared: key.secretKey === "***",
-      }));
-
-      setWidgetKeys(convertedKeys);
-
-      // 선택된 키 업데이트
-      const updatedKey = convertedKeys.find((key) => key.id === selectedKey.id);
-      if (updatedKey) {
-        setSelectedKey(updatedKey);
+  return (
+    <Panel
+      title={title}
+      count={values.length}
+      description={
+        isDomain
+          ? "위젯을 사용할 웹사이트 주소입니다."
+          : "Android applicationId 또는 iOS Bundle ID입니다."
       }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "도메인 삭제에 실패했습니다.");
-      console.error("Failed to remove domain:", err);
-    }
-  };
-
-  const handleAddAppId = async () => {
-    if (!selectedKey || !newAppId.trim()) return;
-
-    const appId = newAppId.trim();
-    const validation = validateAppId(appId);
-    if (!validation.isValid) {
-      alert(validation.error || "유효하지 않은 앱 ID입니다.");
-      return;
-    }
-    if (selectedKey.appIds.includes(appId)) {
-      alert("이미 등록된 앱 ID입니다.");
-      return;
-    }
-
-    try {
-      const response = await addAppIdToWidgetKey(selectedKey.id, { appId });
-      const updatedKey: WidgetKey = {
-        id: response.id,
-        name: response.name,
-        widgetKey: response.secretKey,
-        createdAt: response.createdAt,
-        domains: response.allowedDomains,
-        appIds: response.allowedAppIds ?? [],
-        status: response.status,
-        isShared: response.secretKey === "***",
-      };
-      setWidgetKeys(
-        widgetKeys.map((key) => (key.id === selectedKey.id ? updatedKey : key)),
-      );
-      setNewAppId("");
-      setSelectedKey(updatedKey);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "앱 ID 추가에 실패했습니다.");
-      console.error("Failed to add app ID:", err);
-    }
-  };
-
-  const handleRemoveAppId = async (appId: string) => {
-    if (!selectedKey) return;
-    try {
-      await removeAppIdFromWidgetKey(selectedKey.id, appId);
-      const response = await getWidgetKeys();
-      const convertedKeys: WidgetKey[] = response.map((key) => ({
-        id: key.id,
-        name: key.name,
-        widgetKey: key.secretKey,
-        createdAt: key.createdAt,
-        domains: key.allowedDomains,
-        appIds: key.allowedAppIds ?? [],
-        status: key.status,
-        isShared: key.secretKey === "***",
-      }));
-      setWidgetKeys(convertedKeys);
-      const updatedKey = convertedKeys.find((key) => key.id === selectedKey.id);
-      if (updatedKey) setSelectedKey(updatedKey);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "앱 ID 삭제에 실패했습니다.");
-      console.error("Failed to remove app ID:", err);
-    }
-  };
-
-  const handleDeleteKey = async (keyId: string) => {
-    await revokeWidgetKey(keyId);
-
-    // 목록에서 삭제하여 화면에서 제거
-    const nextKeys = widgetKeys.filter((key) => key.id !== keyId);
-    setWidgetKeys(nextKeys);
-
-    // 선택된 키가 폐기된 키였다면 선택 해제 또는 다른 키 선택
-    if (selectedKey?.id === keyId) {
-      setSelectedKey(nextKeys.length > 0 ? nextKeys[0] : null);
-    }
-  };
-
-  const handleCopyWidgetKey = (widgetKey: string) => {
-    navigator.clipboard.writeText(widgetKey);
-    alert("Widget Key가 클립보드에 복사되었습니다.");
-  };
-
-  const handleColorChange = (key: keyof ColorSettings, value: string) => {
-    const newColors = { ...colorSettings, [key]: value };
-    setColorSettings(newColors);
-
-    // 미리보기 iframe에 색상 업데이트 전달
-    if (previewIframeRef.current?.contentWindow) {
-      previewIframeRef.current.contentWindow.postMessage(
-        {
-          type: "WM_UPDATE_COLORS",
-          colors: {
-            primary: newColors.primary.replace("#", ""),
-            button: newColors.button.replace("#", ""),
-            background: newColors.background.replace("#", ""),
-            text: newColors.text.replace("#", ""),
-            textSecondary: newColors.textSecondary.replace("#", ""),
-            border: newColors.border.replace("#", ""),
-            userMessageBg: newColors.userMessageBg.replace("#", ""),
-            assistantMessageBg: newColors.assistantMessageBg.replace("#", ""),
-          },
-        },
-        "*",
-      );
-    }
-  };
-
-  const handleLayoutChange = (
-    key: keyof LayoutSettings,
-    value: string | number,
-  ) => {
-    const newLayout = { ...layoutSettings, [key]: value };
-    setLayoutSettings(newLayout);
-
-    // 미리보기 iframe에 레이아웃 업데이트 전달
-    if (previewIframeRef.current?.contentWindow) {
-      previewIframeRef.current.contentWindow.postMessage(
-        {
-          type: "WM_UPDATE_LAYOUT",
-          layout: newLayout,
-        },
-        "*",
-      );
-    }
-  };
-
-  // 위젯 키 목록 조회
-  useEffect(() => {
-    const fetchWidgetKeys = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const response = await getWidgetKeys();
-
-        // API 응답을 WidgetKey 타입으로 변환
-        const convertedKeys: WidgetKey[] = response.map((key) => ({
-          id: key.id,
-          name: key.name,
-          widgetKey: key.secretKey,
-          createdAt: key.createdAt,
-          domains: key.allowedDomains,
-          appIds: key.allowedAppIds ?? [],
-          status: key.status,
-          isShared: key.secretKey === "***",
-        }));
-
-        setWidgetKeys(convertedKeys);
-
-        // 첫 번째 키를 자동으로 선택 (초기 로드 시에만)
-        if (convertedKeys.length > 0) {
-          setSelectedKey(convertedKeys[0]);
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "위젯 키 목록을 불러오는데 실패했습니다.",
-        );
-        console.error("Failed to fetch widget keys:", err);
-      } finally {
-        setIsLoading(false);
+      icon={
+        isDomain ? (
+          <Globe className="size-4" />
+        ) : (
+          <Smartphone className="size-4" />
+        )
       }
-    };
+    >
+      <div className="space-y-3.5">
+        {editable && (
+          <form className="flex items-start gap-2" onSubmit={submit}>
+            <Input
+              aria-label={`${title} 추가`}
+              placeholder={isDomain ? "example.com" : "com.company.app"}
+              value={value}
+              required
+              disabled={add.isPending}
+              onChange={(event) => setValue(event.target.value)}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={() => {
+                composing.current = false;
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.nativeEvent.isComposing || composing.current)
+                )
+                  event.preventDefault();
+              }}
+            />
+            <Button type="submit" variant="secondary" loading={add.isPending}>
+              추가
+            </Button>
+          </form>
+        )}
+        <ErrorMessage error={add.error} />
+        {values.length ? (
+          <ul className="divide-y divide-chat-border rounded-chat-md border border-chat-border">
+            {values.map((value) => (
+              <li
+                key={value}
+                className="flex items-center justify-between gap-3 px-3 py-2"
+              >
+                <span className="min-w-0 break-all font-mono text-xs text-chat-ink-2">
+                  {value}
+                </span>
+                {editable && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`${value} 삭제`}
+                    onClick={() => setRemoving(value)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-chat-md bg-chat-sidebar px-3.5 py-3 text-sm text-chat-subtle">
+            등록된 {isDomain ? "도메인이" : "앱 ID가"} 없습니다.
+          </p>
+        )}
+        <p className="text-xs leading-5 text-chat-subtle">
+          {isDomain
+            ? "프로토콜·포트·경로 없이 입력하세요. 모든 하위 도메인은 *.example.com 형식으로 등록할 수 있습니다."
+            : "앱에서 사용하는 식별자를 정확히 등록하세요. 웹사이트만 연결한다면 비워두어도 됩니다."}
+        </p>
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={`${title}${isDomain ? "을" : "를"} 삭제할까요?`}
+        description={`${removing ?? ""}의 위젯 연결 허용을 해제합니다.`}
+        confirmLabel="삭제"
+        variant="danger"
+        onConfirm={remove}
+      />
+    </Panel>
+  );
+}
 
-    fetchWidgetKeys();
-  }, []);
+function Collaborators({ widgetId }: { widgetId: string }) {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [removing, setRemoving] = useState<CollaboratorResponse | null>(null);
+  const [notice, setNotice] = useState("");
+  const key = ["widgetCollaborators", widgetId];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => getCollaborators(widgetId),
+  });
+  const invite = useMutation({
+    mutationFn: () =>
+      inviteCollaborator(widgetId, {
+        inviteeEmail: email.trim().toLowerCase(),
+      }),
+    onSuccess: async () => {
+      setEmail("");
+      setNotice("협업자를 초대했습니다.");
+      await queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+  return (
+    <Panel
+      title="협업자"
+      count={query.data?.length}
+      description="협업자는 키와 사용량을 조회할 수 있습니다. 키 설정은 소유자만 변경할 수 있습니다."
+      icon={<Users className="size-4" />}
+    >
+      <div className="space-y-4">
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!invite.isPending) {
+              setNotice("");
+              invite.mutate();
+            }
+          }}
+        >
+          <label className="min-w-0 flex-1 basis-60 text-sm font-medium text-chat-ink">
+            이메일
+            <Input
+              className="mt-1.5"
+              type="email"
+              required
+              placeholder="name@gist.ac.kr"
+              disabled={invite.isPending}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <Button
+            type="submit"
+            variant="secondary"
+            loading={invite.isPending}
+            leftIcon={<Plus className="size-4" />}
+          >
+            협업자 초대
+          </Button>
+        </form>
+        <ErrorMessage error={invite.error} />
+        {notice && (
+          <p role="status" className="text-sm text-chat-muted">
+            {notice}
+          </p>
+        )}
+        {query.isPending ? (
+          <p role="status" className="text-sm text-chat-subtle">
+            협업자를 불러오는 중…
+          </p>
+        ) : query.isError ? (
+          <div className="space-y-3">
+            <ErrorMessage error={query.error} />
+            <Button variant="secondary" onClick={() => void query.refetch()}>
+              다시 시도
+            </Button>
+          </div>
+        ) : query.data.length ? (
+          <ul className="divide-y divide-chat-border rounded-chat-md border border-chat-border">
+            {query.data.map((person) => (
+              <li
+                key={person.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="break-all text-sm font-medium text-chat-ink">
+                    {person.inviteeEmail}
+                  </p>
+                  <p className="mt-0.5 text-xs text-chat-subtle">
+                    조회 권한 ·{" "}
+                    {person.status === "ACCEPTED" ? "참여 중" : "초대 대기"}
+                  </p>
+                </div>
+                <Button
+                  variant="dangerLink"
+                  size="sm"
+                  onClick={() => setRemoving(person)}
+                >
+                  제거
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-chat-md bg-chat-sidebar px-3.5 py-3 text-sm text-chat-subtle">
+            초대된 협업자가 없습니다.
+          </p>
+        )}
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title="협업자를 제거할까요?"
+        description={`${removing?.inviteeEmail ?? ""}의 위젯 키 접근 권한을 제거합니다.`}
+        confirmLabel="협업자 제거"
+        variant="danger"
+        onConfirm={async () => {
+          if (removing) {
+            await removeCollaborator(widgetId, removing.id);
+            await queryClient.invalidateQueries({ queryKey: key });
+          }
+        }}
+      />
+    </Panel>
+  );
+}
 
-  // 소유 키(공유받은 키 아님)이고 REVOKED가 아닐 때만 협업자 목록 조회
-  const canManageCollaborators =
-    selectedKey && !selectedKey.isShared && selectedKey.status !== "REVOKED";
+type KeyDetailTab = "connection" | "install" | "collaborators";
 
-  useEffect(() => {
-    if (!canManageCollaborators) {
-      setCollaborators([]);
-      return;
-    }
-    const fetchCollaborators = async () => {
-      try {
-        setCollaboratorsLoading(true);
-        const list = await getCollaborators(selectedKey!.id);
-        setCollaborators(list);
-      } catch {
-        setCollaborators([]);
-      } finally {
-        setCollaboratorsLoading(false);
-      }
-    };
-    fetchCollaborators();
-  }, [selectedKey, canManageCollaborators]);
+function KeyDetails({
+  keys,
+  widget,
+  onSelectKey,
+  refresh,
+}: {
+  keys: WidgetKeyResponse[];
+  widget: WidgetKeyResponse;
+  onSelectKey: (id: string) => void;
+  refresh: () => Promise<void>;
+}) {
+  const [tab, setTab] = useState<KeyDetailTab>("connection");
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<"secret" | "code" | null>(
+    null,
+  );
+  const [copyError, setCopyError] = useState<unknown>(null);
+  const shared = widget.secretKey === "***";
+  const active = widget.status === "ACTIVE";
+  const editable = !shared && active;
+  const connectionCount =
+    widget.allowedDomains.length + (widget.allowedAppIds?.length ?? 0);
+  const code = `<script\n  src="https://chatbot.gistory.me/loader.js"\n  data-widget-key="${widget.secretKey.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}"\n></script>`;
 
-  const handleInviteCollaborator = async () => {
-    if (!selectedKey || !inviteEmail.trim()) return;
-
-    const validation = validateEmail(inviteEmail.trim());
-    if (!validation.isValid) {
-      alert(validation.error || "유효하지 않은 이메일입니다.");
-      return;
-    }
-
+  const copy = async (value: string, target: "secret" | "code") => {
+    setCopyError(null);
     try {
-      setInviteLoading(true);
-      await inviteCollaborator(selectedKey.id, {
-        inviteeEmail: inviteEmail.trim().toLowerCase(),
-      });
-      setInviteEmail("");
-      const list = await getCollaborators(selectedKey.id);
-      setCollaborators(list);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "협업자 초대에 실패했습니다.");
-    } finally {
-      setInviteLoading(false);
+      await navigator.clipboard.writeText(value);
+      setCopiedTarget(target);
+    } catch {
+      setCopiedTarget(null);
+      setCopyError(
+        new Error("복사하지 못했습니다. 내용을 선택해 직접 복사해주세요."),
+      );
     }
   };
 
-  const handleRemoveCollaborator = async (inviteeId: string) => {
-    if (!selectedKey) return;
-    await removeCollaborator(selectedKey.id, inviteeId);
-    const list = await getCollaborators(selectedKey.id);
-    setCollaborators(list);
-  };
+  const tabs: Array<{
+    id: KeyDetailTab;
+    label: string;
+    icon: ReactNode;
+    badge?: number;
+  }> = [
+    {
+      id: "connection",
+      label: "연결 설정",
+      icon: <Globe className="size-4" />,
+      badge: connectionCount,
+    },
+    {
+      id: "install",
+      label: "설치 코드",
+      icon: <Code2 className="size-4" />,
+    },
+    {
+      id: "collaborators",
+      label: "협업자",
+      icon: <Users className="size-4" />,
+    },
+  ];
 
-  useEffect(() => {
-    // 미리보기 iframe이 로드되면 초기 색상 및 레이아웃 설정
-    const iframe = previewIframeRef.current;
-    if (iframe) {
-      const handleLoad = () => {
-        iframe.contentWindow?.postMessage(
-          {
-            type: "WM_INIT",
-            widgetKey: selectedKey?.widgetKey || "preview",
-            pageUrl: window.location.href,
-            colors: {
-              primary: colorSettings.primary.replace("#", ""),
-              button: colorSettings.button.replace("#", ""),
-              background: colorSettings.background.replace("#", ""),
-              text: colorSettings.text.replace("#", ""),
-              textSecondary: colorSettings.textSecondary.replace("#", ""),
-              border: colorSettings.border.replace("#", ""),
-              userMessageBg: colorSettings.userMessageBg.replace("#", ""),
-              assistantMessageBg: colorSettings.assistantMessageBg.replace(
-                "#",
-                "",
-              ),
-            },
-            layout: layoutSettings,
-          },
-          "*",
-        );
-      };
-      iframe.addEventListener("load", handleLoad);
-      return () => iframe.removeEventListener("load", handleLoad);
-    }
-  }, [selectedKey, colorSettings, layoutSettings]);
+  const activeTab: KeyDetailTab = editable ? tab : "connection";
 
   return (
-    <div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">위젯 키 발급</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            위젯 키를 발급받고 도메인을 등록하여 챗봇 위젯을 설치하세요.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left Panel - Widget Key List */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-6 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900">
-                내 위젯 키
-              </h2>
+    <div className="space-y-4">
+      <section className="rounded-chat-lg border border-chat-border bg-chat-surface p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <Select
+            ariaLabel={`위젯 선택 (${keys.length}개)`}
+            value={widget.id}
+            onValueChange={onSelectKey}
+            variant="form"
+            size="md"
+            width="auto"
+            className="w-full sm:w-auto sm:min-w-[240px] sm:max-w-[340px]"
+            options={keys.map((key) => ({
+              value: key.id,
+              label: `${key.name}${key.status === "REVOKED" ? " (폐기됨)" : key.secretKey === "***" ? " (공유받음)" : ""}`,
+            }))}
+          />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-xs text-chat-subtle">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "rounded-chat-sm px-2 py-0.5 font-medium",
+                  !active
+                    ? "bg-red-50 text-red-700"
+                    : shared
+                      ? "bg-sky-50 text-sky-700"
+                      : "bg-chat-hover text-chat-muted",
+                )}
+              >
+                {active ? (shared ? "공유받음" : "내 소유") : "폐기됨"}
+              </span>
+              <span>
+                발급일 {new Date(widget.createdAt).toLocaleDateString("ko-KR")}
+              </span>
+              <span className="text-chat-border" aria-hidden="true">
+                ·
+              </span>
+              <span>전체 {keys.length}개</span>
             </div>
-
-            {/* Generate Key Form */}
-            <div className="p-6 border-b border-gray-200">
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  placeholder="프로젝트 이름 (선택사항)"
-                  value={newKeyName}
-                  onChange={(e) => setNewKeyName(e.target.value)}
-                  onCompositionStart={() => {
-                    isComposingKeyNameRef.current = true;
-                  }}
-                  onCompositionEnd={() => {
-                    setTimeout(() => {
-                      isComposingKeyNameRef.current = false;
-                    }, 0);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      if (
-                        isComposingKeyNameRef.current ||
-                        (e.nativeEvent as KeyboardEvent).isComposing
-                      ) {
-                        return;
-                      }
-                      handleGenerateKey();
-                    }
-                  }}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#df3326] focus:border-transparent transition-all duration-150"
-                />
-                <button
-                  onClick={handleGenerateKey}
-                  disabled={isCreating}
-                  className="w-full px-6 py-2.5 bg-[#df3326] text-white font-medium rounded-md hover:bg-[#c72a1f] active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isCreating ? "생성 중..." : "위젯 키 발급"}
-                </button>
-              </div>
-            </div>
-
-            {/* Widget Key List */}
-            <div className="divide-y divide-gray-200">
-              {isLoading ? (
-                <div className="p-6 text-center text-gray-500">
-                  위젯 키 목록을 불러오는 중...
-                </div>
-              ) : error ? (
-                <div className="p-6 text-center">
-                  <p className="text-red-500 mb-2">{error}</p>
-                  <button
-                    onClick={() => {
-                      setError(null);
-                      setIsLoading(true);
-                      getWidgetKeys()
-                        .then((response) => {
-                          const convertedKeys: WidgetKey[] = response.map(
-                            (key) => ({
-                              id: key.id,
-                              name: key.name,
-                              widgetKey: key.secretKey,
-                              createdAt: key.createdAt,
-                              domains: key.allowedDomains,
-                              appIds: key.allowedAppIds ?? [],
-                              status: key.status,
-                              isShared: key.secretKey === "***",
-                            }),
-                          );
-                          setWidgetKeys(convertedKeys);
-                          if (convertedKeys.length > 0 && !selectedKey) {
-                            setSelectedKey(convertedKeys[0]);
-                          }
-                        })
-                        .catch((err) => {
-                          setError(
-                            err instanceof Error
-                              ? err.message
-                              : "위젯 키 목록을 불러오는데 실패했습니다.",
-                          );
-                        })
-                        .finally(() => {
-                          setIsLoading(false);
-                        });
-                    }}
-                    className="text-sm text-[#df3326] hover:underline"
-                  >
-                    다시 시도
-                  </button>
-                </div>
-              ) : widgetKeys.length === 0 ? (
-                <div className="p-6 text-center text-gray-500">
-                  발급된 위젯 키가 없습니다.
-                  <br />
-                  위에서 위젯 키를 발급받으세요.
-                </div>
-              ) : (
-                widgetKeys.map((key) => (
-                  <div
-                    key={key.id}
-                    className={`p-4 cursor-pointer transition-colors duration-150 ${
-                      selectedKey?.id === key.id
-                        ? "bg-red-50 border-l-4 border-[#df3326]"
-                        : "hover:bg-gray-50"
-                    }`}
-                    onClick={() => setSelectedKey(key)}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-gray-900">
-                            {key.name}
-                          </h3>
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
-                              key.isShared
-                                ? "bg-blue-100 text-blue-800"
-                                : "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {key.isShared ? "공유받음" : "소유"}
-                          </span>
-                          {key.status === "REVOKED" && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-                              폐기됨
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-500 mt-1 font-mono">
-                          {key.widgetKey}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-1">
-                          {new Date(key.createdAt).toLocaleDateString("ko-KR")}
-                        </p>
-                      </div>
-                      {!key.isShared && key.status !== "REVOKED" && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setKeyToRevoke(key);
-                          }}
-                          className="ml-4 text-red-500 hover:text-red-700 text-sm"
-                        >
-                          삭제
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Right Panel - Key Details */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            {selectedKey ? (
-              <>
-                <div className="p-6 border-b border-gray-200">
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    {selectedKey.name}
-                  </h2>
-                </div>
-
-                <div className="p-6 space-y-6">
-                  {/* Widget Key Section */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      위젯 키
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={selectedKey.widgetKey}
-                        readOnly
-                        className="flex-1 px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-md font-mono text-sm"
-                      />
-                      {!selectedKey.isShared && (
-                        <button
-                          onClick={() =>
-                            handleCopyWidgetKey(selectedKey.widgetKey)
-                          }
-                          className="px-4 py-2.5 bg-gray-100 text-gray-700 font-medium rounded-md hover:bg-gray-200 active:scale-[0.98] transition-all duration-150"
-                        >
-                          복사
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      {selectedKey.isShared
-                        ? "공유받은 키는 실제 키 값을 확인할 수 없습니다. 사용량은 대시보드에서 확인할 수 있습니다."
-                        : "이 키를 웹사이트에 위젯을 설치할 때 사용하세요."}
-                    </p>
-                  </div>
-
-                  {/* Domains Section - 소유 키만 추가/삭제 가능 */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      허용 도메인
-                    </label>
-                    {!selectedKey.isShared && (
-                      <div className="flex gap-2 mb-3">
-                        <input
-                          type="text"
-                          placeholder="example.com"
-                          value={newDomain}
-                          onChange={(e) => setNewDomain(e.target.value)}
-                          onCompositionStart={() => {
-                            isComposingDomainRef.current = true;
-                          }}
-                          onCompositionEnd={() => {
-                            setTimeout(() => {
-                              isComposingDomainRef.current = false;
-                            }, 0);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              if (
-                                isComposingDomainRef.current ||
-                                (e.nativeEvent as KeyboardEvent).isComposing
-                              ) {
-                                return;
-                              }
-                              handleAddDomain();
-                            }
-                          }}
-                          className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#de3624] focus:border-transparent transition-all duration-150"
-                        />
-                        <button
-                          onClick={handleAddDomain}
-                          className="px-4 py-2.5 bg-[#df3326] text-white font-medium rounded-md hover:bg-[#c72a1f] active:scale-[0.98] transition-all duration-150"
-                        >
-                          추가
-                        </button>
-                      </div>
-                    )}
-
-                    {selectedKey.domains.length === 0 ? (
-                      <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg text-center">
-                        등록된 도메인이 없습니다.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {selectedKey.domains.map(
-                          (domain: string, index: number) => (
-                            <div
-                              key={index}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                            >
-                              <span className="text-sm font-mono text-gray-900">
-                                {domain}
-                              </span>
-                              {!selectedKey.isShared && (
-                                <button
-                                  onClick={() => handleRemoveDomain(domain)}
-                                  className="text-red-500 hover:text-red-700 text-sm font-medium"
-                                >
-                                  삭제
-                                </button>
-                              )}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    )}
-                    <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                      <p className="text-xs font-medium text-blue-900 mb-2">
-                        💡 도메인 등록 가이드
-                      </p>
-                      <ul className="text-xs text-blue-800 space-y-1 list-disc list-inside">
-                        <li>
-                          <strong>루트 도메인 등록:</strong>{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            example.com
-                          </code>
-                          을 등록하면 루트 도메인과{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            www.example.com
-                          </code>
-                          이 자동으로 허용됩니다.
-                        </li>
-                        <li>
-                          <strong>모든 서브도메인 허용:</strong>{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            *.example.com
-                          </code>
-                          을 등록하면 모든 서브도메인(
-                          <code className="bg-blue-100 px-1 rounded">
-                            app.example.com
-                          </code>
-                          ,
-                          <code className="bg-blue-100 px-1 rounded">
-                            api.example.com
-                          </code>{" "}
-                          등)이 허용됩니다.
-                        </li>
-                        <li>
-                          <strong>특정 서브도메인만 허용:</strong>{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            app.example.com
-                          </code>
-                          처럼 서브도메인을 직접 등록할 수 있습니다.
-                        </li>
-                        <li>
-                          <strong>프로토콜 제외:</strong>{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            https://
-                          </code>
-                          나{" "}
-                          <code className="bg-blue-100 px-1 rounded">
-                            http://
-                          </code>
-                          는 입력하지 마세요.
-                        </li>
-                      </ul>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      이 Widget Key가 사용될 수 있는 도메인 목록입니다.
-                    </p>
-                  </div>
-
-                  {/* 허용 앱 ID - 모바일 앱(Flutter 등)용 */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      허용 앱 ID
-                    </label>
-                    {!selectedKey.isShared && (
-                      <div className="flex gap-2 mb-3">
-                        <input
-                          type="text"
-                          placeholder="com.company.myapp"
-                          value={newAppId}
-                          onChange={(e) => setNewAppId(e.target.value)}
-                          onCompositionStart={() => {
-                            isComposingAppIdRef.current = true;
-                          }}
-                          onCompositionEnd={() => {
-                            setTimeout(() => {
-                              isComposingAppIdRef.current = false;
-                            }, 0);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              if (
-                                isComposingAppIdRef.current ||
-                                (e.nativeEvent as KeyboardEvent).isComposing
-                              ) {
-                                return;
-                              }
-                              handleAddAppId();
-                            }
-                          }}
-                          className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#de3624] focus:border-transparent transition-all duration-150"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleAddAppId}
-                          className="px-4 py-2.5 bg-[#df3326] text-white font-medium rounded-md hover:bg-[#c72a1f] active:scale-[0.98] transition-all duration-150"
-                        >
-                          추가
-                        </button>
-                      </div>
-                    )}
-
-                    {selectedKey.appIds.length === 0 ? (
-                      <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg text-center">
-                        등록된 앱 ID가 없습니다.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {selectedKey.appIds.map((appId: string) => (
-                            <div
-                              key={appId}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                            >
-                              <span className="text-sm font-mono text-gray-900">
-                                {appId}
-                              </span>
-                              {!selectedKey.isShared && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveAppId(appId)}
-                                  className="text-red-500 hover:text-red-700 text-sm font-medium"
-                                >
-                                  삭제
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                    <div className="mt-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
-                      <p className="text-xs font-medium text-amber-900 mb-2">
-                        📱 앱 ID 등록 가이드
-                      </p>
-                      <ul className="text-xs text-amber-800 space-y-1 list-disc list-inside">
-                        <li>
-                          <strong>Android:</strong>{" "}
-                          <code className="bg-amber-100 px-1 rounded">
-                            applicationId
-                          </code>
-                          (build.gradle)와 동일하게 입력하세요.
-                        </li>
-                        <li>
-                          <strong>iOS:</strong>{" "}
-                          <code className="bg-amber-100 px-1 rounded">
-                            Bundle Identifier
-                          </code>
-                          와 동일하게 입력하세요.
-                        </li>
-                        <li>
-                          <strong>형식:</strong> 프로토콜 없이 앱 ID만 입력 (예:{" "}
-                          <code className="bg-amber-100 px-1 rounded">
-                            com.company.myapp
-                          </code>
-                          ).
-                        </li>
-                      </ul>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      모바일 앱(Flutter 등)에서 이 위젯 키를 사용할 때 허용할 앱
-                      ID 목록입니다. 세션 발급 시 <code className="bg-gray-100 px-1 rounded">clientType: &quot;app&quot;</code>, <code className="bg-gray-100 px-1 rounded">appId</code>를 전달해야 합니다.
-                    </p>
-                  </div>
-
-                  {/* 협업자 관리 - 소유 키이고 REVOKED가 아닐 때만 표시 */}
-                  {canManageCollaborators && (
-                    <div className="pt-4 border-t border-gray-200">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        협업자 관리
-                      </label>
-                      <p className="text-xs text-gray-500 mb-3">
-                        이메일로 Admin을 초대하여 사용량을 함께 볼 수 있습니다.
-                      </p>
-                      <div className="flex gap-2 mb-4">
-                        <input
-                          type="email"
-                          placeholder="collaborator@example.com"
-                          value={inviteEmail}
-                          onChange={(e) => setInviteEmail(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleInviteCollaborator();
-                            }
-                          }}
-                          className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#de3624] focus:border-transparent"
-                        />
-                        <button
-                          onClick={handleInviteCollaborator}
-                          disabled={inviteLoading || !inviteEmail.trim()}
-                          className="px-4 py-2.5 bg-[#df3326] text-white font-medium rounded-md hover:bg-[#c72a1f] active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {inviteLoading ? "초대 중..." : "초대"}
-                        </button>
-                      </div>
-                      {collaboratorsLoading ? (
-                        <p className="text-sm text-gray-500">
-                          협업자 목록 불러오는 중...
-                        </p>
-                      ) : collaborators.length === 0 ? (
-                        <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg text-center">
-                          초대된 협업자가 없습니다.
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {collaborators.map((c) => (
-                            <div
-                              key={c.id}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                            >
-                              <div>
-                                <span className="text-sm font-medium text-gray-900">
-                                  {c.inviteeEmail}
-                                </span>
-                                <span className="ml-2 text-xs text-gray-500">
-                                  {c.status === "ACCEPTED"
-                                    ? "수락됨"
-                                    : "대기 중"}
-                                </span>
-                              </div>
-                              <button
-                                onClick={() => setCollaboratorToRemove(c)}
-                                className="text-red-500 hover:text-red-700 text-sm font-medium"
-                              >
-                                제거
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Usage Example - 공유받은 키는 설치 코드 비표시 */}
-                  <div className="pt-4 border-t border-gray-200">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      설치 코드
-                    </label>
-                    {selectedKey.isShared ? (
-                      <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                        <p className="text-sm text-gray-600">
-                          공유받은 키는 설치 코드를 확인할 수 없습니다. 위젯
-                          설치가 필요한 경우 소유자에게 문의하세요.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="p-4 bg-gray-900 rounded-lg">
-                        <pre className="text-xs text-gray-100 overflow-x-auto">
-                          {`<script
-  src="https://chatbot.gistory.me/loader.js"
-  data-widget-key="${selectedKey.widgetKey}"
-  data-position="${layoutSettings.position}"
-  data-offset="${layoutSettings.offset}"
-  data-width="${layoutSettings.width}"
-  data-height="${layoutSettings.height}"
-  data-theme="${layoutSettings.theme}"
-  data-primary-color="${colorSettings.primary.replace("#", "")}"
-  data-button-color="${colorSettings.button.replace("#", "")}"
-  data-background-color="${colorSettings.background.replace("#", "")}"
-  data-text-color="${colorSettings.text.replace("#", "")}"
-  data-text-secondary-color="${colorSettings.textSecondary.replace("#", "")}"
-  data-border-color="${colorSettings.border.replace("#", "")}"
-  data-user-message-bg="${colorSettings.userMessageBg.replace("#", "")}"
-  data-assistant-message-bg="${colorSettings.assistantMessageBg.replace(
-    "#",
-    "",
-  )}"
-></script>`}
-                        </pre>
-                      </div>
-                    )}
-                    <p className="mt-2 text-xs text-gray-500">
-                      {selectedKey.isShared
-                        ? "사용량은 대시보드에서 확인할 수 있습니다."
-                        : "이 코드를 웹사이트의 &lt;body&gt; 태그 하단에 추가하세요."}
-                    </p>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="p-12 text-center text-gray-500">
-                <svg
-                  className="mx-auto h-12 w-12 text-gray-400 mb-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-                <p>왼쪽에서 위젯 키를 선택하세요</p>
-              </div>
+            {editable && (
+              <Button
+                variant="dangerLink"
+                size="sm"
+                leftIcon={<Trash2 className="size-4" />}
+                onClick={() => setRevokeOpen(true)}
+              >
+                키 폐기
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Customization Section - 공통 섹션 */}
-        <div className="mt-8 w-full">
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6">
-                위젯 커스터마이징
-              </h2>
-
-              {/* 설정 가능한 옵션 표 */}
-              <div>
-                <h3 className="text-sm font-medium text-gray-700 mb-3">
-                  설정 가능한 옵션
-                </h3>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* 레이아웃 옵션 */}
-                  <div>
-                    <h4 className="text-xs font-semibold text-gray-600 mb-2">
-                      레이아웃 옵션
-                    </h4>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs border border-gray-200 rounded-lg">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              옵션
-                            </th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              설명
-                            </th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              기본값
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-widget-key
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              위젯 식별 키
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">(필수)</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-position
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              버튼 위치 (right / left)
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">right</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-offset
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              화면 가장자리 여백(px)
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">18</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-width
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              위젯 패널 너비(px)
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">360</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-height
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              위젯 패널 높이(px)
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">520</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-theme
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              테마 식별자
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">light</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* 색상 옵션 */}
-                  <div>
-                    <h4 className="text-xs font-semibold text-gray-600 mb-2">
-                      색상 커스터마이징 옵션
-                    </h4>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs border border-gray-200 rounded-lg">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              옵션
-                            </th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              설명
-                            </th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-700 border-b">
-                              기본값
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-primary-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              주요 색상 (아이콘, 전송 버튼 등)
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">df3326</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-button-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              런처 버튼 배경색
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">primary</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-background-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              위젯 배경색
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">ffffff</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-text-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              기본 텍스트 색상
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">1e293b</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-text-secondary-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              보조 텍스트 색상
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">64748b</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-border-color
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              테두리 색상
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">e2e8f0</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-user-message-bg
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              사용자 메시지 배경색
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">primary</td>
-                          </tr>
-                          <tr>
-                            <td className="px-3 py-2 font-mono text-gray-900">
-                              data-assistant-message-bg
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">
-                              어시스턴트 메시지 배경색
-                            </td>
-                            <td className="px-3 py-2 text-gray-500">ffffff</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      💡 색상 값은{" "}
-                      <code className="bg-gray-100 px-1 rounded">#</code> 없이
-                      6자리 hex 코드로 입력하세요. (예:{" "}
-                      <code className="bg-gray-100 px-1 rounded">df3326</code>,{" "}
-                      <code className="bg-gray-100 px-1 rounded">3b82f6</code>)
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Settings & Preview - 가로 배치 */}
-              <div className="mt-8 pt-6 border-t border-gray-200">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Settings */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Layout Settings */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-4">
-                        레이아웃 설정
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label
-                            htmlFor="layout-position"
-                            className="block text-xs text-gray-600 mb-1"
-                          >
-                            Position
-                          </label>
-                          <Select
-                            id="layout-position"
-                            value={layoutSettings.position}
-                            onValueChange={(value) =>
-                              handleLayoutChange(
-                                "position",
-                                value as "right" | "left",
-                              )
-                            }
-                            options={[
-                              { value: "right", label: "Right" },
-                              { value: "left", label: "Left" },
-                            ]}
-                            variant="form"
-                            size="sm"
-                            width="full"
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="layout-theme"
-                            className="block text-xs text-gray-600 mb-1"
-                          >
-                            Theme
-                          </label>
-                          <Select
-                            id="layout-theme"
-                            value={layoutSettings.theme}
-                            onValueChange={(value) =>
-                              handleLayoutChange(
-                                "theme",
-                                value as "light" | "dark",
-                              )
-                            }
-                            options={[
-                              { value: "light", label: "Light" },
-                              { value: "dark", label: "Dark" },
-                            ]}
-                            variant="form"
-                            size="sm"
-                            width="full"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Width (px)
-                          </label>
-                          <input
-                            type="number"
-                            value={layoutSettings.width}
-                            onChange={(e) =>
-                              handleLayoutChange(
-                                "width",
-                                parseInt(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md"
-                            min="200"
-                            max="800"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Height (px)
-                          </label>
-                          <input
-                            type="number"
-                            value={layoutSettings.height}
-                            onChange={(e) =>
-                              handleLayoutChange(
-                                "height",
-                                parseInt(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md"
-                            min="300"
-                            max="800"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Offset (px)
-                          </label>
-                          <input
-                            type="number"
-                            value={layoutSettings.offset}
-                            onChange={(e) =>
-                              handleLayoutChange(
-                                "offset",
-                                parseInt(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-md"
-                            min="0"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Color Settings */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-4">
-                        색상 설정
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Primary
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.primary}
-                              onChange={(e) =>
-                                handleColorChange("primary", e.target.value)
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.primary}
-                              onChange={(e) =>
-                                handleColorChange("primary", e.target.value)
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#df3326"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Button
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.button}
-                              onChange={(e) =>
-                                handleColorChange("button", e.target.value)
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.button}
-                              onChange={(e) =>
-                                handleColorChange("button", e.target.value)
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#df3326"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Background
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.background}
-                              onChange={(e) =>
-                                handleColorChange("background", e.target.value)
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.background}
-                              onChange={(e) =>
-                                handleColorChange("background", e.target.value)
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#ffffff"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Text
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.text}
-                              onChange={(e) =>
-                                handleColorChange("text", e.target.value)
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.text}
-                              onChange={(e) =>
-                                handleColorChange("text", e.target.value)
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#1e293b"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Text Secondary
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.textSecondary}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "textSecondary",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.textSecondary}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "textSecondary",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#64748b"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Border
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.border}
-                              onChange={(e) =>
-                                handleColorChange("border", e.target.value)
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.border}
-                              onChange={(e) =>
-                                handleColorChange("border", e.target.value)
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#e2e8f0"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            User Msg BG
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.userMessageBg}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "userMessageBg",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.userMessageBg}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "userMessageBg",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#df3326"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 mb-1">
-                            Assistant Msg BG
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={colorSettings.assistantMessageBg}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "assistantMessageBg",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-10 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={colorSettings.assistantMessageBg}
-                              onChange={(e) =>
-                                handleColorChange(
-                                  "assistantMessageBg",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-20 px-2 py-1.5 text-xs border border-gray-300 rounded-md font-mono"
-                              placeholder="#ffffff"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Preview */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-4">
-                      미리보기
-                    </label>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Floating Button Preview */}
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-2">
-                          플로팅 버튼
-                        </label>
-                        <div
-                          className="border border-gray-200 rounded-lg bg-white relative"
-                          style={{ height: "400px", overflow: "hidden" }}
-                        >
-                          {/* Skeleton UI - 웹페이지 예시 */}
-                          <div className="absolute inset-0 p-4">
-                            <div className="h-4 bg-gray-200 rounded mb-3 w-3/4 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mb-3 w-full animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mb-3 w-5/6 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mb-3 w-4/5 animate-pulse"></div>
-                            <div className="h-48 bg-gray-100 rounded mt-4 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mt-4 w-2/3 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mt-2 w-4/5 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mt-2 w-3/4 animate-pulse"></div>
-                            <div className="h-32 bg-gray-100 rounded mt-4 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mt-4 w-2/3 animate-pulse"></div>
-                            <div className="h-4 bg-gray-200 rounded mt-2 w-4/5 animate-pulse"></div>
-                          </div>
-                          <div
-                            className={`absolute bottom-4 ${
-                              layoutSettings.position === "right"
-                                ? "right-4"
-                                : "left-4"
-                            }`}
-                            style={{
-                              bottom: `${layoutSettings.offset}px`,
-                              [layoutSettings.position === "right"
-                                ? "right"
-                                : "left"]: `${layoutSettings.offset}px`,
-                            }}
-                          >
-                            <button
-                              className="w-14 h-14 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-                              style={{
-                                backgroundColor: colorSettings.button,
-                                boxShadow: "0 12px 30px rgba(0,0,0,.18)",
-                              }}
-                            >
-                              <svg
-                                viewBox="0 0 173 150"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                                style={{ width: "28px", height: "auto" }}
-                              >
-                                <path
-                                  d="M83.7427 87.1014L109.873 87.108V114.663H78.4867C56.3773 114.663 38.456 96.74 38.456 74.632C38.456 52.524 56.3773 34.6014 78.4867 34.6014H137.464L172.871 4.57764e-05H74.632C33.4147 4.57764e-05 0 33.4134 0 74.632C0 115.849 33.4147 149.264 74.632 149.264H112.308H147.541H147.544V58.7254H147.541H112.779L83.7427 87.1014Z"
-                                  fill="white"
-                                />
-                              </svg>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Chat UI Preview */}
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-2">
-                          채팅 UI
-                        </label>
-                        <div
-                          className="border border-gray-200 rounded-lg overflow-hidden"
-                          style={{ height: "400px" }}
-                        >
-                          <iframe
-                            ref={previewIframeRef}
-                            src={`${window.location.origin}/widget/?preview=true`}
-                            className="w-full h-full border-0"
-                            title="채팅 UI 미리보기"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      색상 변경 시 실시간으로 미리보기가 업데이트됩니다.
-                    </p>
-                  </div>
-                </div>
+        <div className="mt-3.5 border-t border-chat-border/80 pt-3.5">
+          {shared ? (
+            <p className="text-sm leading-6 text-chat-muted">
+              공유받은 위젯은 연결 설정과 사용량을 조회할 수 있습니다. 키 값과
+              설치 코드는 소유자에게 문의하세요.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label
+                className="shrink-0 text-xs font-medium text-chat-muted sm:w-14"
+                htmlFor="widget-secret"
+              >
+                위젯 키
+              </label>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Input
+                  id="widget-secret"
+                  className="h-9 bg-chat-sidebar font-mono text-xs"
+                  readOnly
+                  value={widget.secretKey}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={
+                    copiedTarget === "secret" ? (
+                      <Check className="size-3.5 text-chat-brand-strong" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )
+                  }
+                  onClick={() => void copy(widget.secretKey, "secret")}
+                >
+                  {copiedTarget === "secret" ? "복사됨" : "복사"}
+                </Button>
               </div>
             </div>
-          </div>
+          )}
+          {!active && (
+            <p className="mt-2.5 text-sm text-chat-muted">
+              폐기된 키는 사용할 수 없습니다. 새 키를 발급해 연결해주세요.
+            </p>
+          )}
+          {copyError != null && (
+            <div className="mt-2.5">
+              <ErrorMessage error={copyError} />
+            </div>
+          )}
         </div>
-      </div>
+      </section>
+
+      {editable && (
+        <div
+          role="tablist"
+          aria-label="키 관리 보기"
+          className="scrollbar-hide flex items-center gap-1 overflow-x-auto shadow-[inset_0_-1px_0_0_var(--chat-border)]"
+        >
+          {tabs.map((item) => {
+            const selected = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`keys-tab-${item.id}`}
+                aria-selected={selected}
+                aria-controls={`keys-tabpanel-${item.id}`}
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-chat-brand",
+                  selected
+                    ? "border-chat-brand font-semibold text-chat-brand-strong"
+                    : "border-transparent font-medium text-chat-muted hover:text-chat-ink",
+                )}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {item.badge !== undefined && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[11px] leading-none font-medium",
+                      selected
+                        ? "bg-chat-brand-50 text-chat-brand-strong"
+                        : "bg-chat-hover text-chat-subtle",
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {activeTab === "connection" && (
+        <div
+          role={editable ? "tabpanel" : undefined}
+          id={editable ? "keys-tabpanel-connection" : undefined}
+          aria-labelledby={editable ? "keys-tab-connection" : undefined}
+          className="grid items-start gap-4 md:grid-cols-2"
+        >
+          <ConnectionList widget={widget} kind="domain" refresh={refresh} />
+          <ConnectionList widget={widget} kind="app" refresh={refresh} />
+        </div>
+      )}
+
+      {activeTab === "install" && editable && (
+        <div
+          role="tabpanel"
+          id="keys-tabpanel-install"
+          aria-labelledby="keys-tab-install"
+          className="space-y-4"
+        >
+          {widget.allowedDomains.length === 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-chat-md border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0 text-amber-600" />
+                <span>
+                  아직 허용 도메인이 등록되지 않았습니다. 웹사이트에 설치하기
+                  전에 도메인을 등록하세요.
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setTab("connection")}
+              >
+                도메인 등록하기
+              </Button>
+            </div>
+          )}
+          <Panel
+            title="웹사이트 설치"
+            description="허용 도메인을 등록한 뒤 웹사이트의 <body> 태그 하단에 코드를 추가하세요."
+            icon={<Code2 className="size-4" />}
+            actions={
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={
+                  copiedTarget === "code" ? (
+                    <Check className="size-3.5 text-chat-brand-strong" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )
+                }
+                onClick={() => void copy(code, "code")}
+              >
+                {copiedTarget === "code" ? "복사됨" : "코드 복사"}
+              </Button>
+            }
+          >
+            <pre className="overflow-x-auto rounded-chat-md bg-chat-code-bg p-4 text-xs leading-6 text-chat-on-brand">
+              <code>{code}</code>
+            </pre>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Link
+                to="/docs/installation"
+                className="group flex items-center justify-between gap-3 rounded-chat-md border border-chat-border bg-chat-sidebar/60 px-3.5 py-3 transition-colors hover:border-chat-brand-100 hover:bg-chat-brand-50/50"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-chat-ink group-hover:text-chat-brand-strong">
+                    웹 설치 가이드
+                  </p>
+                  <p className="mt-0.5 text-xs text-chat-subtle">
+                    HTML·React 연동과 위젯 옵션 안내
+                  </p>
+                </div>
+                <ArrowUpRight className="size-4 shrink-0 text-chat-subtle transition-colors group-hover:text-chat-brand-strong" />
+              </Link>
+              <Link
+                to="/docs/flutter/quick-start"
+                className="group flex items-center justify-between gap-3 rounded-chat-md border border-chat-border bg-chat-sidebar/60 px-3.5 py-3 transition-colors hover:border-chat-brand-100 hover:bg-chat-brand-50/50"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-chat-ink group-hover:text-chat-brand-strong">
+                    Flutter 연동 가이드
+                  </p>
+                  <p className="mt-0.5 text-xs text-chat-subtle">
+                    iOS·Android 앱에 챗봇 위젯 연결
+                  </p>
+                </div>
+                <ArrowUpRight className="size-4 shrink-0 text-chat-subtle transition-colors group-hover:text-chat-brand-strong" />
+              </Link>
+            </div>
+          </Panel>
+        </div>
+      )}
+
+      {activeTab === "collaborators" && editable && (
+        <div
+          role="tabpanel"
+          id="keys-tabpanel-collaborators"
+          aria-labelledby="keys-tab-collaborators"
+        >
+          <Collaborators widgetId={widget.id} />
+        </div>
+      )}
 
       <ConfirmDialog
-        open={keyToRevoke !== null}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setKeyToRevoke(null);
-        }}
+        open={revokeOpen}
+        onOpenChange={setRevokeOpen}
         title="위젯 키를 폐기할까요?"
-        description={
-          keyToRevoke
-            ? `“${keyToRevoke.name}” 키를 폐기합니다. 이 키를 사용하는 위젯은 더 이상 연결할 수 없습니다.`
-            : ""
-        }
+        description={`‘${widget.name}’ 키를 사용하는 위젯은 더 이상 연결할 수 없습니다.`}
         confirmLabel="키 폐기"
-        loadingLabel="폐기 중..."
         variant="danger"
-        fallbackErrorMessage="위젯 키 폐기에 실패했습니다."
-        onConfirm={() =>
-          keyToRevoke ? handleDeleteKey(keyToRevoke.id) : Promise.resolve()
-        }
-      />
-
-      <ConfirmDialog
-        open={collaboratorToRemove !== null}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setCollaboratorToRemove(null);
+        onConfirm={async () => {
+          await revokeWidgetKey(widget.id);
+          await refresh();
         }}
-        title="협업자를 제거할까요?"
-        description={
-          collaboratorToRemove
-            ? `${collaboratorToRemove.inviteeEmail}의 위젯 키 접근 권한을 제거합니다.`
-            : ""
-        }
-        confirmLabel="협업자 제거"
-        loadingLabel="제거 중..."
-        variant="danger"
-        fallbackErrorMessage="협업자 제거에 실패했습니다."
-        onConfirm={() =>
-          collaboratorToRemove
-            ? handleRemoveCollaborator(collaboratorToRemove.id)
-            : Promise.resolve()
-        }
       />
     </div>
+  );
+}
+
+export default function KeysContent() {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
+  const query = useQuery({
+    queryKey: ["widgetKeys"],
+    queryFn: getWidgetKeys,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  const keys = query.data ?? [];
+  const selected = keys.find((key) => key.id === selectedId) ?? keys[0];
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["widgetKeys"] });
+  };
+  return (
+    <ConsolePage>
+      <ConsolePageHeader
+        title="키·설치 관리"
+        description="위젯 키를 발급하고 웹사이트·앱 연결과 협업자 권한을 관리하세요."
+        actions={
+          <Button
+            leftIcon={<Plus className="size-4" />}
+            onClick={() => {
+              setNotice("");
+              setCreating(true);
+            }}
+          >
+            위젯 키 발급
+          </Button>
+        }
+      />
+      {notice && (
+        <p
+          role="status"
+          className="mb-4 rounded-chat-md border border-chat-brand-100 bg-chat-brand-50 px-4 py-3 text-sm text-chat-brand-strong"
+        >
+          {notice}
+        </p>
+      )}
+      {query.isPending ? (
+        <p role="status" className="py-12 text-center text-sm text-chat-subtle">
+          위젯 키를 불러오는 중…
+        </p>
+      ) : query.isError ? (
+        <div className="space-y-4">
+          <ErrorMessage error={query.error} />
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            다시 시도
+          </Button>
+        </div>
+      ) : !selected ? (
+        <div className="rounded-chat-lg border border-dashed border-chat-border p-10 text-center">
+          <KeyRound className="mx-auto mb-4 size-8 text-chat-subtle" />
+          <h2 className="text-base font-semibold text-chat-ink">
+            아직 위젯 키가 없습니다
+          </h2>
+          <p className="mt-2 mb-5 text-sm text-chat-muted">
+            키를 발급하면 웹사이트나 앱에 챗봇을 연결할 수 있습니다.
+          </p>
+          <Button variant="secondary" onClick={() => setCreating(true)}>
+            첫 위젯 키 발급
+          </Button>
+        </div>
+      ) : (
+        <KeyDetails
+          key={selected.id}
+          keys={keys}
+          widget={selected}
+          onSelectKey={(id) => {
+            setSelectedId(id);
+            setNotice("");
+          }}
+          refresh={refresh}
+        />
+      )}
+      {creating && (
+        <CreateKeyDialog
+          onClose={() => setCreating(false)}
+          onCreated={(key) => {
+            queryClient.setQueryData<WidgetKeyResponse[]>(
+              ["widgetKeys"],
+              (previous) => [...(previous ?? []), key],
+            );
+            void refresh();
+            setSelectedId(key.id);
+            setCreating(false);
+            setNotice(
+              `‘${key.name}’ 위젯 키를 발급했습니다. 허용 도메인 또는 앱 ID를 등록해주세요.`,
+            );
+          }}
+        />
+      )}
+    </ConsolePage>
   );
 }
