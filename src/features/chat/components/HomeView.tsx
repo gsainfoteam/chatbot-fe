@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import TopBar from "./TopBar";
 import Composer from "./Composer";
 import ChatFooter from "./ChatFooter";
+import CursorGlow from "./CursorGlow";
 import RepelHeading from "./RepelHeading";
 import SuggestionTabsCard from "./SuggestionTabsCard";
 import TrendingQuestionsCard from "./TrendingQuestionsCard";
@@ -58,7 +59,9 @@ export default function HomeView() {
 
   return (
     <>
-      <div className="chat-home-bg flex min-h-0 flex-1 flex-col">
+      {/* isolate: 커서 글로우(-z-10)를 이 영역 배경 위·내용 아래에 가둔다 */}
+      <div className="chat-home-bg relative isolate flex min-h-0 flex-1 flex-col">
+        <CursorGlow />
         {/* 데스크톱은 상단 바 없이 사이드바만, 모바일은 로고 + 메뉴(드로어 열기) (Figma 최종 09) */}
         <div className="lg:hidden">
           <TopBar />
