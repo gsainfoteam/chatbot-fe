@@ -7,6 +7,7 @@ import {
 import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/common";
+import { PRIMARY_BORDER_CLASS } from "./borderStyles";
 
 export interface ComposerProps {
   value: string;
@@ -41,12 +42,9 @@ function fitHeight(el: HTMLTextAreaElement): void {
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
-/**
- * 입력 중 표시: 예전 굵은 브랜드색 링(2px)과 옅은 테두리의 중간 정도.
- * 테두리를 브랜드색 70%로 바꾸고 바깥에 3px 반투명 브랜드 링을 둔다 (버튼 포커스에는 반응하지 않음)
- */
+/** 입력란에 포커스가 있으면 둥근 입력창 둘레에 2px 브랜드색 링 (예전 홈 입력창과 같음, 버튼 포커스에는 반응하지 않음) */
 const TEXTAREA_FOCUS_RING =
-  "transition-[border-color,box-shadow] has-[textarea:focus]:border-chat-brand/70 has-[textarea:focus]:ring-[3px] has-[textarea:focus]:ring-chat-brand/15";
+  "has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-chat-brand";
 
 /**
  * 질문 입력창. 홈과 대화 화면이 같은 모양(예전 홈 입력창 디자인 + 그림자)을 씁니다. Enter 전송 / Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시.
@@ -175,8 +173,9 @@ export default function Composer({
     <form
       onSubmit={handleSubmit}
       className={cn(
-        // 예전 홈 입력창(f86537a) 모양: radius 26, 브랜드 그림자, 아래 줄 [첨부 … 전송]
-        "flex w-full max-w-[832px] flex-col gap-2.5 rounded-chat-xl border border-chat-border bg-chat-surface px-[22px] pt-[18px] pr-[18px] pb-3 shadow-chat-composer",
+        // 예전 홈 입력창(f86537a) 모양: radius 26, 1px 회색 테두리, 브랜드 그림자, 포커스 시 2px 링
+        "flex w-full max-w-[832px] flex-col gap-2.5 rounded-chat-xl bg-chat-surface px-[22px] pt-[18px] pr-[18px] pb-3 shadow-chat-composer",
+        PRIMARY_BORDER_CLASS,
         TEXTAREA_FOCUS_RING,
         className,
       )}

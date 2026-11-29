@@ -20,7 +20,7 @@ export default function FollowUpChips({
           type="button"
           disabled={disabled}
           onClick={() => onPick(question)}
-          className="h-11 max-w-full truncate rounded-chat-md border border-chat-border bg-chat-surface px-[18px] text-sm font-medium text-chat-ink transition-colors hover:border-chat-brand-100 hover:bg-chat-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 max-w-full truncate rounded-chat-md border border-chat-border bg-chat-surface px-[18px] text-sm font-medium text-chat-ink transition-colors hover:bg-chat-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand disabled:cursor-not-allowed disabled:opacity-50"
         >
           {question}
         </button>

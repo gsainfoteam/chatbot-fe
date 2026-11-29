@@ -9,6 +9,7 @@ import type { ChatThread } from "../types";
 import DeleteThreadDialog from "./DeleteThreadDialog";
 import DevConsoleButton from "./DevConsoleButton";
 import { QuestionCircleIcon, SidebarToggleIcon } from "./SidebarIcons";
+import { PRIMARY_BORDER_CLASS } from "./borderStyles";
 
 interface ChatSidebarProps {
   /** desktop: 사이드바 접기 / drawer: 드로어 닫기 */
@@ -111,7 +112,10 @@ export default function ChatSidebar({
           to="/"
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-chat-md border border-chat-sidebar-border bg-chat-surface text-sm font-medium transition-colors hover:bg-chat-hover pointer-coarse:min-h-11",
+            "flex h-10 items-center justify-center gap-1.5 rounded-chat-md text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink pointer-coarse:min-h-11",
+            PRIMARY_BORDER_CLASS,
+            onHome &&
+              "bg-chat-brand-50 text-chat-brand-strong hover:bg-chat-brand-100/70 hover:text-chat-brand-strong",
             FOCUS_RING,
           )}
         >

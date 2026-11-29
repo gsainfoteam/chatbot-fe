@@ -5,9 +5,9 @@ import { DocumentSearchIcon } from "./SidebarIcons";
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
-/** 기본: 흰 바탕 + 회색 글자 / 호버·누름: 브랜드 테두리 + 옅은 브랜드 바탕 (Figma '02 후 (2)') */
+/** 테두리는 유지하고 호버·누름 상태는 배경색과 글자색으로 표시한다 */
 const STATE_CLASS =
-  "border border-chat-sidebar-border bg-chat-surface text-chat-sidebar-muted transition-colors hover:border-chat-brand hover:bg-chat-brand-50 hover:text-chat-brand-strong active:border-chat-brand active:bg-chat-brand-50 active:text-chat-brand-strong";
+  "border border-chat-sidebar-border bg-chat-surface text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong active:bg-chat-brand-50 active:text-chat-brand-strong";
 
 interface DevConsoleButtonProps {
   /** row: 사이드바 하단 전체 폭 버튼 / icon: 접힌 레일의 아이콘 버튼 */
