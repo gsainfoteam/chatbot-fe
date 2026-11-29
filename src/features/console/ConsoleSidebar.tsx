@@ -66,7 +66,7 @@ export default function ConsoleSidebar({ onClose }: { onClose?: () => void }) {
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-anchor-none px-4 py-4">
         <nav aria-label="관리자 콘솔 메뉴" className="space-y-3">
           <ConsoleNavGroup
             label="위젯 관리"

@@ -41,17 +41,27 @@ export default function ConsoleNavGroup({
         <span className="flex-1 text-left">{label}</span>
         <ChevronDown
           className={cn(
-            "size-3.5 text-chat-subtle transition-transform motion-reduce:transition-none",
+            "size-3.5 text-chat-subtle transition-transform duration-200 ease-out motion-reduce:transition-none",
             !open && "-rotate-90",
           )}
         />
       </button>
       <div
         id={id}
-        hidden={!open}
-        className="my-1 ml-5 border-l border-chat-border pl-3"
+        inert={!open}
+        aria-hidden={!open}
+        className={cn(
+          "grid overflow-hidden transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
       >
-        {children}
+        <div className={cn("min-h-0 overflow-hidden", !open && "pointer-events-none")}>
+          <div className="py-1">
+            <div className="ml-5 border-l border-chat-border pl-3">
+              {children}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

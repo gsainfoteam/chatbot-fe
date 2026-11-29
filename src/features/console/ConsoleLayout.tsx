@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Dialog } from "@base-ui/react/dialog";
+import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import ConsoleSidebar from "./ConsoleSidebar";
 import {
   hideWidgetLauncher,
   showWidgetLauncher,
 } from "@/features/chat/widgetLauncher";
+
+const DRAWER_MOTION =
+  "duration-300 ease-out motion-reduce:transition-none motion-reduce:animate-none";
 
 export default function ConsoleLayout() {
   const { pathname } = useLocation();
@@ -49,11 +53,20 @@ export default function ConsoleLayout() {
       </aside>
       <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 lg:hidden" />
+          <Dialog.Backdrop
+            className={cn(
+              "fixed inset-0 z-50 bg-black/30 duration-200 lg:hidden",
+              "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none",
+            )}
+          />
           <Dialog.Popup
             aria-label="관리자 콘솔 메뉴"
             finalFocus={menuButtonRef}
-            className="fixed inset-y-0 left-0 z-50 w-[min(288px,85vw)] font-chat shadow-xl outline-none lg:hidden"
+            className={cn(
+              "fixed inset-y-0 left-0 z-50 w-[min(288px,85vw)] font-chat shadow-xl outline-none lg:hidden",
+              "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
+              DRAWER_MOTION,
+            )}
           >
             <ConsoleSidebar onClose={() => setDrawerOpen(false)} />
           </Dialog.Popup>
