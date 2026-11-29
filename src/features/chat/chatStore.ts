@@ -22,7 +22,7 @@ import {
   submitMessageFeedback,
 } from "@/api/widgetChat";
 import type { SendChatResponse, SuggestedQuestionResponse } from "@/api/types";
-import { getWidgetKey } from "./widgetKey";
+import { getWidgetKey, getWidgetPageUrl } from "./widgetKey";
 import { revokeAttachmentUrls, type ChatImageAttachment } from "./imageAttachments";
 import { deleteChatImages, loadChatImages, resumeImageDeletions, saveChatImages } from "./imageStorage";
 import type {
@@ -446,7 +446,7 @@ async function ensureSession(widgetKey: string): Promise<void> {
   if (getSessionToken()) return;
   const session = await createWidgetSession({
     widgetKey,
-    pageUrl: window.location.href,
+    pageUrl: getWidgetPageUrl(),
   });
   saveSessionToken(session.sessionToken, session.expiresIn);
 }

@@ -20,3 +20,19 @@ export function getWidgetKey(): string | null {
   cachedKey = fromMeta || null;
   return cachedKey;
 }
+
+/**
+ * 위젯 세션에 넘길 페이지 주소.
+ * 세션 API는 이 주소의 도메인이 위젯 키 허용 목록에 있어야 발급된다.
+ * 로컬 개발 주소(localhost)는 목록에 없으므로, 이 서비스의 공개 주소로 발급받는다.
+ */
+const SERVICE_PAGE_URL = "https://chatbot.gistory.me/";
+
+export function getWidgetPageUrl(): string {
+  const configured = import.meta.env.VITE_WIDGET_PAGE_URL as string | undefined;
+  if (configured?.trim()) return configured.trim();
+  if (typeof window === "undefined") return SERVICE_PAGE_URL;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return SERVICE_PAGE_URL;
+  return window.location.href;
+}
