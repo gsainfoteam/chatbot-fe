@@ -156,7 +156,7 @@ async function streamWidgetChatResponse(
 
             // 에러 처리
             if (parsed.error) {
-              throw new Error(parsed.error);
+              throw new Error(`Stream error: ${String(parsed.error)}`);
             }
 
             // 일반 콘텐츠 처리
@@ -336,11 +336,12 @@ export async function regenerateWidgetAnswer(
   messageId: string,
   onChunk?: (text: string, isComplete: boolean) => void,
   onComplete?: (response: SendChatResponse) => void,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal; images?: ChatImageUpload[] }
 ): Promise<void> {
+  const images = options?.images ?? [];
   return streamWidgetChatResponse(
     `/v1/widget/messages/${encodeURIComponent(messageId)}/regenerate/stream`,
-    undefined,
+    images.length ? buildMultipartChatBody({ images: images.map(({ id }) => ({ id })) }, images) : undefined,
     onChunk,
     onComplete,
     options

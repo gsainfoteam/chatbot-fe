@@ -17,11 +17,12 @@ import {
   fetchLatestAssistantMessage,
   fetchSuggestedQuestions,
   getSessionToken,
+  regenerateWidgetAnswer,
   saveSessionToken,
   sendWidgetChatMessage,
   submitMessageFeedback,
 } from "@/api/widgetChat";
-import type { SendChatResponse, SuggestedQuestionResponse } from "@/api/types";
+import type { ChatImageUpload, SendChatResponse, SuggestedQuestionResponse } from "@/api/types";
 import { getWidgetKey, getWidgetPageUrl } from "./widgetKey";
 import { revokeAttachmentUrls, type ChatImageAttachment } from "./imageAttachments";
 import { deleteChatImages, loadChatImages, resumeImageDeletions, saveChatImages } from "./imageStorage";
@@ -78,7 +79,12 @@ function isThread(value: unknown): value is ChatThread {
 function persistedThreads(threads: ChatThread[]): ChatThread[] {
   return threads.map((thread) => ({
     ...thread,
-    messages: thread.messages.map((message) => {
+    messages: thread.messages.map((current) => {
+      const regeneration = regenerationOriginals.get(thread.id);
+      // A reload during regeneration must not discard the original answer.
+      const message = regeneration?.messageId === current.id
+        ? { ...regeneration.original, regenerationAttempted: current.regenerationAttempted }
+        : current;
       if (!message.images?.length) return message;
       return {
         ...message,
@@ -375,6 +381,7 @@ async function persistMessageImages(threadId: string, messageId: string, images:
 
 const abortControllers = new Map<string, AbortController>();
 const statusTimers = new Map<string, number[]>();
+const regenerationOriginals = new Map<string, { messageId: string; original: ThreadMessage }>();
 
 function setStreaming(threadId: string, value: StreamingState | null): void {
   const next = { ...state.streaming };
@@ -631,10 +638,20 @@ export function stopStreaming(threadId: string): void {
   const streaming = state.streaming[threadId];
   if (!streaming) return;
   const controller = abortControllers.get(threadId);
-  updateMessage(threadId, streaming.messageId, (message) => ({
-    ...message,
-    text: message.text.trim() ? `${message.text}${STOPPED_SUFFIX}` : STOPPED_TEXT,
-  }));
+  const regeneration = regenerationOriginals.get(threadId);
+  if (regeneration) {
+    updateMessage(threadId, regeneration.messageId, (current) => ({
+      ...regeneration.original,
+      regenerationAttempted: current.regenerationAttempted,
+      regenerationError: "재생성을 중지했어요. 기존 답변을 유지했어요.",
+    }));
+    regenerationOriginals.delete(threadId);
+  } else {
+    updateMessage(threadId, streaming.messageId, (message) => ({
+      ...message,
+      text: message.text.trim() ? `${message.text}${STOPPED_SUFFIX}` : STOPPED_TEXT,
+    }));
+  }
   finishStreaming(threadId);
   controller?.abort();
 }
@@ -644,19 +661,100 @@ export async function submitFeedback(
   threadId: string,
   messageId: string,
   rating: ChatFeedback,
-): Promise<void> {
+): Promise<boolean> {
   const message = getMessage(threadId, messageId);
-  if (!message?.serverId || message.feedback === rating) return;
-  if (state.feedbackBusy[messageId] || state.streaming[threadId]) return;
+  if (!message?.serverId) return false;
+  if (state.feedbackBusy[messageId] || hasActiveStream()) return false;
+  if (message.feedback === rating) return true;
 
   setFeedbackBusy(messageId, true);
   try {
     await submitMessageFeedback(message.serverId, rating);
     updateMessage(threadId, messageId, (m) => ({ ...m, feedback: rating }));
+    return !!getMessage(threadId, messageId);
   } catch (error) {
     console.error("Failed to submit feedback:", error);
+    return false;
   } finally {
     setFeedbackBusy(messageId, false);
+  }
+}
+
+/** Regenerate only after the user confirms; keep the original answer on failure or cancellation. */
+export async function regenerateAnswer(threadId: string, messageId: string): Promise<void> {
+  const thread = state.threads.find((item) => item.id === threadId);
+  const original = getMessage(threadId, messageId);
+  if (!thread || !original?.serverId || original.feedback !== "BAD" ||
+      original.regeneratedAnswer || original.regenerationAttempted ||
+      state.feedbackBusy[messageId] || hasActiveStream()) return;
+
+  const index = thread.messages.findIndex((message) => message.id === messageId);
+  const question = thread.messages.slice(0, index).reverse().find((message) => message.role === "user");
+  const controller = startStreaming(threadId, messageId);
+  const isCurrent = () => abortControllers.get(threadId) === controller && !controller.signal.aborted;
+  regenerationOriginals.set(threadId, { messageId, original });
+  patchStatus(threadId, "답변을 다시 생성하는 중");
+  let requestStarted = false;
+
+  try {
+    const images: ChatImageUpload[] = [];
+    if (question?.images?.length) {
+      const stored = await loadChatImages(threadId).catch(() => []);
+      for (const image of question.images) {
+        let blob = stored.find((record) => record.id === image.id)?.blob;
+        if (!blob && image.previewUrl?.startsWith("blob:")) {
+          blob = await fetch(image.previewUrl, { signal: controller.signal }).then((response) => response.blob());
+        }
+        if (!blob?.size) throw new Error("MISSING_REGENERATION_IMAGE");
+        images.push({ id: image.id, name: image.name, file: blob });
+      }
+    }
+    if (!isCurrent() || !getMessage(threadId, messageId)) return;
+    requestStarted = true;
+    updateMessage(threadId, messageId, () => ({
+      ...original,
+      text: "",
+      sources: [],
+      serverId: undefined,
+      feedback: undefined,
+      feedbackComment: undefined,
+      regenerationAttempted: true,
+      regeneratedAnswer: true,
+      regenerationError: undefined,
+    }));
+    persistNow();
+    let finalResponse: SendChatResponse | undefined;
+    await regenerateWidgetAnswer(original.serverId,
+      (text) => {
+        if (isCurrent()) updateMessage(threadId, messageId, (message) => ({ ...message, text }));
+      },
+      (response) => { finalResponse = response; },
+      { signal: controller.signal, images },
+    );
+    if (!isCurrent()) return;
+    if (!finalResponse?.answer.trim()) throw new Error("EMPTY_REGENERATION");
+    applyFinalResponse(threadId, messageId, finalResponse);
+    // Keep the stream lock until the new answer ID is attached to avoid mixing sessions' latest answers.
+    const latest = await fetchLatestAssistantMessage().catch(() => null);
+    if (isCurrent() && latest && latest.id !== original.serverId) {
+      updateMessage(threadId, messageId, (message) => ({ ...message, serverId: latest.id, feedback: latest.feedback }));
+    }
+  } catch (error) {
+    if (!isCurrent()) return;
+    console.error("Failed to regenerate answer:", error);
+    updateMessage(threadId, messageId, () => ({
+      ...original,
+      regenerationAttempted: requestStarted,
+      regenerationError: error instanceof Error && error.message === "MISSING_REGENERATION_IMAGE"
+        ? "첨부 이미지를 찾을 수 없어 다시 생성하지 못했어요. 기존 답변을 유지했어요."
+        : "답변을 다시 생성하지 못했어요. 기존 답변을 유지했어요.",
+    }));
+  } finally {
+    if (abortControllers.get(threadId) === controller) {
+      regenerationOriginals.delete(threadId);
+      finishStreaming(threadId);
+      persistNow();
+    }
   }
 }
 
@@ -682,6 +780,7 @@ export function deleteThread(threadId: string): void {
     abortControllers.get(threadId)?.abort();
     finishStreaming(threadId);
   }
+  regenerationOriginals.delete(threadId);
   const thread = state.threads.find((item) => item.id === threadId);
   updateThreads((threads) => threads.filter((thread) => thread.id !== threadId));
   persistNow();

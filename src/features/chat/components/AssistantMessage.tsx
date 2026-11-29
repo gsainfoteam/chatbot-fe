@@ -86,7 +86,7 @@ export default function AssistantMessage({ thread, message, isStreaming, statusT
         )}
       </article>
 
-      {!!message.serverId && isComplete && <FeedbackBar thread={thread} message={message} disabled={feedbackBusy} />}
+      {isComplete && <FeedbackBar thread={thread} message={message} disabled={feedbackBusy} />}
       {isComplete && <FollowUpChips questions={message.followUps} onPick={(question) => sendMessage(thread.id, question)} disabled={hasActiveStream(streaming)} />}
     </div>
   );
