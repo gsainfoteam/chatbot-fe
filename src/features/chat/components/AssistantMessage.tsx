@@ -1,14 +1,16 @@
-import { useMemo, type ComponentProps, type ReactNode } from "react";
+import { memo, useLayoutEffect, useMemo, type ComponentProps, type ReactNode } from "react";
 import { Streamdown, type Components } from "streamdown";
 import { code } from "@streamdown/code";
-import { hasActiveStream, sendMessage, STOPPED_SUFFIX, STOPPED_TEXT, useChatStore } from "../chatStore";
+import { resumeGeneration, sendMessage, STOPPED_SUFFIX, STOPPED_TEXT } from "../chatStore";
 import type { ChatThread, ThreadMessage } from "../types";
+import SourceLink from "./SourceLink";
 import SourceCards from "./SourceCards";
 import SourceIcon from "./SourceIcon";
 import { CITATION_TITLE, prepareAnswerCitations } from "../answerCitations";
 import FeedbackBar from "./FeedbackBar";
 import AnswerReportLink from "./AnswerReportLink";
 import FollowUpChips from "./FollowUpChips";
+import { recordGenerationCommit } from "../generationTiming";
 
 interface AssistantMessageProps {
   thread: ChatThread;
@@ -16,17 +18,19 @@ interface AssistantMessageProps {
   isStreaming: boolean;
   statusText: string;
   feedbackBusy: boolean;
+  actionsDisabled: boolean;
 }
 
 /** Only links annotated by the full-answer citation parser become inline badges. */
-function AnswerLink(props: ComponentProps<"a"> | Record<string, unknown>) {
+function AnswerLink(props: (ComponentProps<"a"> | Record<string, unknown>) & { session?: string }) {
   const href = typeof props.href === "string" ? props.href : undefined;
   const title = typeof props.title === "string" ? props.title : undefined;
   const children = props.children as ReactNode;
   if (title === CITATION_TITLE) {
     const icon = children === "Ziggle" ? "ziggle" : children === "문서" || children === "이미지" ? "link" : "globe";
     return (
-      <a
+      <SourceLink
+        session={props.session}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
@@ -35,22 +39,23 @@ function AnswerLink(props: ComponentProps<"a"> | Record<string, unknown>) {
       >
         <SourceIcon url={href ?? ""} icon={icon} />
         <span className="min-w-0 truncate">{children}</span><span className="sr-only"> 원문 (새 탭에서 열림)</span>
-      </a>
+      </SourceLink>
     );
   }
-  return <a href={href} title={title} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{children}</a>;
+  return <SourceLink session={props.session} href={href} title={title} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{children}</SourceLink>;
 }
 
-const ANSWER_COMPONENTS: Components = { a: AnswerLink };
 
 /** 웹 채팅 v2: 답변 카드 안에 본문·출처, 카드 밖에 피드백을 배치합니다. */
-export default function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBusy }: AssistantMessageProps) {
-  const { streaming } = useChatStore();
+function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBusy, actionsDisabled }: AssistantMessageProps) {
+  useLayoutEffect(() => { recordGenerationCommit(message.generation?.generationId); }, [message]);
+  const session = message.generation?.sessionFingerprint;
+  const components = useMemo<Components>(() => ({ a: (props) => <AnswerLink {...props} session={session} /> }), [session]);
   const stopped = message.text === STOPPED_TEXT || message.text.endsWith(STOPPED_SUFFIX);
   const text = stopped
     ? message.text === STOPPED_TEXT ? "" : message.text.slice(0, -STOPPED_SUFFIX.length)
     : message.text;
-  const isComplete = !isStreaming && !message.error && !stopped;
+  const isComplete = !isStreaming && !message.error && !stopped && (!message.generation || message.generation.status === "completed" || (message.generation.kind === "regenerate" && !!message.serverId));
   const citation = useMemo(() => prepareAnswerCitations(text, message.sources ?? []), [text, message.sources]);
   const showSources = citation.sources.length > 0 && !isStreaming;
 
@@ -69,7 +74,7 @@ export default function AssistantMessage({ thread, message, isStreaming, statusT
         ) : text ? (
           <Streamdown
             plugins={{ code }}
-            components={ANSWER_COMPONENTS}
+            components={components}
             isAnimating={isStreaming}
             className="min-w-0 space-y-3 text-sm leading-relaxed wrap-anywhere sm:text-base [&_li]:py-0 [&_a]:text-chat-brand-text [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_pre]:text-[13px] [&_table]:text-sm"
           >
@@ -77,6 +82,8 @@ export default function AssistantMessage({ thread, message, isStreaming, statusT
           </Streamdown>
         ) : null}
 
+        {message.generationNotice && <p role="status" className="text-xs leading-relaxed text-chat-sidebar-muted">{message.generationNotice}</p>}
+        {message.generation?.phase === "paused" && <button type="button" disabled={actionsDisabled} onClick={() => resumeGeneration(thread.id, message.id)} className="self-start rounded-full border border-chat-border px-3 py-1 text-xs text-chat-muted disabled:opacity-50">답변 다시 연결</button>}
         {stopped && <p role="status" className="pt-2 text-xs leading-[18px] text-chat-sidebar-muted">응답이 중지되었습니다.</p>}
 
         {showSources && <SourceCards sources={citation.sources} />}
@@ -84,7 +91,13 @@ export default function AssistantMessage({ thread, message, isStreaming, statusT
 
       {isComplete && <FeedbackBar thread={thread} message={message} disabled={feedbackBusy} />}
       {!isStreaming && !isComplete && (message.error || stopped) && <AnswerReportLink className="pl-1" />}
-      {isComplete && <FollowUpChips questions={message.followUps} onPick={(question) => sendMessage(thread.id, question)} disabled={hasActiveStream(streaming)} />}
+      {isComplete && <FollowUpChips questions={message.followUps} onPick={(question) => sendMessage(thread.id, question)} disabled={actionsDisabled} />}
     </div>
   );
 }
+
+// A changing thread array must not reparse every historical answer on each token batch.
+export default memo(AssistantMessage, (previous, next) =>
+  previous.thread.id === next.thread.id && previous.message === next.message &&
+  previous.isStreaming === next.isStreaming && previous.statusText === next.statusText &&
+  previous.feedbackBusy === next.feedbackBusy && previous.actionsDisabled === next.actionsDisabled);

@@ -1,5 +1,6 @@
 import type { ChatSource } from "../types";
 import { sourceBadge, sourceTitle, uniqueSources } from "../sourceUtils";
+import SourceLink from "./SourceLink";
 import SourceIcon from "./SourceIcon";
 
 /** 본문 첫 인용에는 배지, 답변 하단에는 중복 없는 원문 목록을 표시합니다. */
@@ -13,7 +14,8 @@ export default function SourceCards({ sources }: { sources: ChatSource[] }) {
       <ul className="flex max-w-full flex-wrap gap-2">
         {items.map((source) => (
           <li key={source.url} className="min-w-0 max-w-full">
-            <a
+            <SourceLink
+              session={source.sessionFingerprint}
               href={source.url}
               target="_blank"
               rel="noopener noreferrer"
@@ -23,7 +25,7 @@ export default function SourceCards({ sources }: { sources: ChatSource[] }) {
               <span className="min-w-0 max-w-[184px] truncate">{sourceTitle(source)}</span>
               <img src="/chat-icons/external.svg" alt="" className="size-3.5 shrink-0" />
               <span className="sr-only"> (새 탭에서 열림)</span>
-            </a>
+            </SourceLink>
           </li>
         ))}
       </ul>

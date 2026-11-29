@@ -158,6 +158,35 @@ API 주소의 origin이 `https://api.stg.chatbot.gistory.me`인 경우에만 5�
 
 ---
 
+## 홈 채팅의 재접속 가능한 답변 생성
+
+홈과 `/c/:threadId` 화면은 `/api/v1/widget/generations`를 사용합니다. 임베디드 위젯의 기존 스트리밍 API는 유지합니다. 신규 API 오류 시 기존 API로 질문을 자동 재전송하지 않습니다. 이 프런트엔드를 서비스에 반영하기 전에 백엔드 `0023_durable_chat_generations` 마이그레이션과 신규 API를 배포해야 합니다.
+
+- 접수 전에 요청 UUID·말풍선·세션 fingerprint를 localStorage에 저장합니다. 이미지 원본은 IndexedDB 커밋 후 전송합니다.
+- 새로고침 시 작업 ID(접수 응답 유실 시 요청 UUID)로 스냅샷을 조회하고, 해당 커서 이후 SSE만 이어받습니다. 빈 생성 중 말풍선도 복구하며 EOF는 완료로 취급하지 않습니다.
+- 복구는 동일한 유효 위젯 세션에서만 가능합니다. 401 또는 세션 변경 시 자동 연결을 멈추고 부분 답변을 유지합니다. 세션 유효기간 30분과 작업 보관기간 24시간은 서로 다른 제한입니다.
+- 중지는 cancel API로 처리합니다. 연결 해제·새로고침 자체는 생성을 중지하지 않습니다. 재생성 실패·취소 시 원래 답변과 이미 사용한 재생성 제한을 유지합니다.
+- 429는 Retry-After를 따릅니다. 이벤트 만료는 스냅샷으로 복구하고, 작업 만료는 정확한 답변 ID로 기록을 조회합니다. 서버가 확정한 실패에는 자동으로 새 작업을 만들지 않습니다.
+- 출처의 `/api/v1/widget/messages/resources/...` 경로는 동일 세션의 Authorization으로 가져옵니다. 외부 웹 링크에는 인증 정보를 붙이지 않습니다.
+
+### 스트리밍 화면 지연 측정
+
+화면 갱신은 40ms 단위로 모으며, 이전 답변의 Markdown 재파싱을 피합니다. 스테이징 DevTools에서 아래처럼 진단을 켠 뒤 질문을 보내세요.
+
+```js
+sessionStorage.setItem("gist-chatbot:stream-timing", "1");
+// 답변을 받는 동안 또는 완료 후
+console.table(window.gistChatStreamTiming());
+// 이후 새 표본 수집 끄기
+sessionStorage.removeItem("gist-chatbot:stream-timing");
+```
+
+최근 200개 배치의 이벤트 수, 수신 간격(`maxReceiveGapMs`), 첫 이벤트 수신→상태 반영(`receiveToStateMs`), React DOM 커밋(`receiveToCommitMs`), 다음 프레임(`receiveToNextFrameMs`)을 구분해 기록합니다. 다음 프레임 시각은 실제 픽셀 표시 시각의 보장이 아닙니다. 화면에 열려 있지 않은 대화에는 커밋/프레임 값이 없을 수 있고, 백그라운드 탭은 브라우저 타이머 제한을 받습니다. 질문·답변·토큰은 기록하지 않으며 자료는 탭 메모리에만 남습니다.
+
+로컬 단위 검증은 `npm test`, 타입·프로덕션 빌드 검증은 `npm run build`로 실행합니다. 신규 프로토콜 테스트는 SSE 분할/중복/누락, 접수 응답 유실, EOF 복구, 401/409/410/429/503, 중지 및 이미지 원본 누락을 다룹니다. 실제 스테이징에서는 텍스트·이미지·재생성의 첫 출력 전/생성 중/완료 직전 새로고침과 명시적 중지를 확인하고, 위 FE 진단과 서버 `generation-timing` 로그를 함께 비교해야 합니다. 로컬 모킹 결과는 Traefik/CDN 경유 수신 지연 검증을 대체하지 않습니다.
+
+---
+
 ## 🏗 프로젝트 구조
 
 ```

@@ -8,25 +8,22 @@
 // - 대화 목록/메시지 조회·저장 API → localStorage 저장(loadThreads/persistNow)을 서버 조회로 교체
 // - 여러 탭/기기 간 동기화 (지금은 탭마다 localStorage 사본을 따로 가짐)
 // - 저장 용량 초과 처리 (지금은 저장 실패를 로그만 남김)
-// - 429(세션당 질문 횟수 초과) 안내와 입력 잠금 (streamAnswer의 TODO 참고)
 // - 후속 질문 제안(ThreadMessage.followUps) 수신
 
 import { useEffect, useSyncExternalStore } from "react";
 import {
   createWidgetSession,
-  fetchLatestAssistantMessage,
   fetchSuggestedQuestions,
   getSessionToken,
-  regenerateWidgetAnswer,
   saveSessionToken,
-  sendWidgetChatMessage,
   submitMessageFeedback,
 } from "@/api/widgetChat";
-import type { ChatImageUpload, SendChatResponse, SuggestedQuestionResponse } from "@/api/types";
+import type { ChatImageUpload, SuggestedQuestionResponse } from "@/api/types";
 import { getWidgetKey, getWidgetPageUrl } from "./widgetKey";
 import { revokeAttachmentUrls, type ChatImageAttachment } from "./imageAttachments";
 import { deleteChatImages, loadChatImages, resumeImageDeletions, saveChatImages } from "./imageStorage";
 import type {
+  LocalGeneration,
   ChatFeedback,
   ChatFeedbackComment,
   ChatMessageImage,
@@ -34,6 +31,11 @@ import type {
   StreamingState,
   ThreadMessage,
 } from "./types";
+
+import * as generationApi from "@/api/widgetGenerations";
+import { GenerationHttpError, generationFailureMessage, isGenerationTerminal, type GenerationSnapshot, type GenerationSource } from "@/api/generationProtocol";
+import { GenerationConnectionError, runGenerationConnection } from "./generationConnection";
+import { recordGenerationApply, recordGenerationReceive } from "./generationTiming";
 
 const STORAGE_KEY = "gist-chatbot:threads";
 const STORAGE_VERSION = 1;
@@ -79,12 +81,7 @@ function isThread(value: unknown): value is ChatThread {
 function persistedThreads(threads: ChatThread[]): ChatThread[] {
   return threads.map((thread) => ({
     ...thread,
-    messages: thread.messages.map((current) => {
-      const regeneration = regenerationOriginals.get(thread.id);
-      // A reload during regeneration must not discard the original answer.
-      const message = regeneration?.messageId === current.id
-        ? { ...regeneration.original, regenerationAttempted: current.regenerationAttempted }
-        : current;
+    messages: thread.messages.map((message) => {
       if (!message.images?.length) return message;
       return {
         ...message,
@@ -142,9 +139,9 @@ function loadThreads(): ChatThread[] {
     if (!Array.isArray(parsed.threads)) return [];
     return parsed.threads.filter(isThread).map((thread) => ({
       ...thread,
-      // 형식이 깨진 메시지와, 새로고침 전에 생성 중이던 빈 답변은 남기지 않는다
+      // 생성 중인 빈 말풍선도 요청 ID와 함께 복구한다.
       messages: thread.messages
-        .filter((m) => isMessage(m) && (m.role === "user" || m.text.trim().length > 0))
+        .filter((m) => isMessage(m) && (m.role === "user" || m.text.trim().length > 0 || !!m.generation?.clientRequestId))
         .map((message) => ({
           ...message,
           // 이전 blob: URL은 버리고, 대화를 열 때 원본에서 새 URL을 만든다
@@ -158,7 +155,7 @@ function loadThreads(): ChatThread[] {
 
 let persistTimer: number | null = null;
 
-function persistNow(): void {
+function persistNow(): boolean {
   if (persistTimer !== null) {
     window.clearTimeout(persistTimer);
     persistTimer = null;
@@ -174,7 +171,9 @@ function persistNow(): void {
   } catch (error) {
     // TODO(BE 연결): 저장 용량 초과(QuotaExceededError) 처리. 서버 저장으로 바뀌면 불필요
     console.error("Failed to persist chat threads:", error);
+    return false;
   }
+  return true;
 }
 
 // 스트리밍 중에는 청크마다 저장하지 않도록 잠깐 모아서 저장
@@ -187,7 +186,10 @@ function schedulePersist(): void {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("pagehide", persistNow);
+  window.addEventListener("pagehide", () => {
+    generationRuntimes.forEach((runtime) => runtime.flush());
+    persistNow();
+  });
   // TODO(BE 연결): 다른 탭/기기에서 바뀐 대화 목록 동기화 (storage 이벤트 또는 서버 재조회)
 }
 
@@ -379,9 +381,7 @@ async function persistMessageImages(threadId: string, messageId: string, images:
   }
 }
 
-const abortControllers = new Map<string, AbortController>();
-const statusTimers = new Map<string, number[]>();
-const regenerationOriginals = new Map<string, { messageId: string; original: ThreadMessage }>();
+const generationRuntimes = new Map<string, { flush: () => void; cancel: () => void }>();
 
 function setStreaming(threadId: string, value: StreamingState | null): void {
   const next = { ...state.streaming };
@@ -392,38 +392,19 @@ function setStreaming(threadId: string, value: StreamingState | null): void {
 
 function startStreaming(threadId: string, messageId: string): AbortController {
   const controller = new AbortController();
-  abortControllers.set(threadId, controller);
   setStreaming(threadId, { messageId, statusText: STATUS_SEARCHING });
 
-  // 로딩 시간에 따라 안내 문구 변경 (위젯과 동일한 타이밍)
-  const timers = [
-    window.setTimeout(() => patchStatus(threadId, STATUS_READING), 3000),
-    window.setTimeout(() => patchStatus(threadId, STATUS_THINKING), 6000),
-  ];
-  statusTimers.set(threadId, timers);
   return controller;
 }
 
 function patchStatus(threadId: string, statusText: string): void {
   const current = state.streaming[threadId];
-  if (!current) return;
+  if (!current || current.statusText === statusText) return;
   setStreaming(threadId, { ...current, statusText });
 }
 
 function finishStreaming(threadId: string): void {
-  abortControllers.delete(threadId);
-  statusTimers.get(threadId)?.forEach((id) => window.clearTimeout(id));
-  statusTimers.delete(threadId);
   setStreaming(threadId, null);
-}
-
-function isAbortError(error: unknown): boolean {
-  return (
-    (typeof DOMException !== "undefined" &&
-      error instanceof DOMException &&
-      error.name === "AbortError") ||
-    (error instanceof Error && error.name === "AbortError")
-  );
 }
 
 function setFeedbackBusy(messageId: string, busy: boolean): void {
@@ -433,42 +414,13 @@ function setFeedbackBusy(messageId: string, busy: boolean): void {
   setState({ feedbackBusy: next });
 }
 
-/** 스트림 완료 후 서버에 저장된 assistant 메시지 ID를 로컬 메시지에 연결 (피드백용) */
-async function attachServerId(threadId: string, messageId: string): Promise<void> {
-  try {
-    const latest = await fetchLatestAssistantMessage();
-    if (!latest) return;
-    updateMessage(threadId, messageId, (message) => ({
-      ...message,
-      serverId: latest.id,
-      feedback: latest.feedback,
-    }));
-  } catch (error) {
-    // 실패하면 해당 답변의 피드백 버튼만 표시되지 않음 (대화에는 영향 없음)
-    console.error("Failed to attach server message id:", error);
-  }
-}
-
+let sessionRequest: Promise<void> | null = null;
 async function ensureSession(widgetKey: string): Promise<void> {
   if (getSessionToken()) return;
-  const session = await createWidgetSession({
-    widgetKey,
-    pageUrl: getWidgetPageUrl(),
-  });
-  saveSessionToken(session.sessionToken, session.expiresIn);
-}
-
-function applyFinalResponse(
-  threadId: string,
-  messageId: string,
-  response: SendChatResponse,
-): void {
-  updateMessage(threadId, messageId, (message) => ({
-    ...message,
-    text: response.answer,
-    sources: response.sources ?? [],
-  }));
-  updateThread(threadId, (thread) => ({ ...thread, updatedAt: Date.now() }));
+  sessionRequest ??= createWidgetSession({ widgetKey, pageUrl: getWidgetPageUrl() })
+    .then((session) => saveSessionToken(session.sessionToken, session.expiresIn))
+    .finally(() => { sessionRequest = null; });
+  await sessionRequest;
 }
 
 // ---------------------------------------------------------------------------
@@ -530,10 +482,9 @@ export function sendMessage(
       : {}),
   });
 
-  // Save metadata immediately; blobs are committed independently of the network request.
-  // A storage failure keeps the current preview and does not block sending the question.
+  // Save metadata immediately; generation acceptance waits for committed image bytes.
   persistNow();
-  if (images.length) void persistMessageImages(id, userMessageId, images);
+  const imageSave = images.length ? persistMessageImages(id, userMessageId, images) : Promise.resolve();
 
   const widgetKey = getWidgetKey();
   if (!widgetKey) {
@@ -548,16 +499,18 @@ export function sendMessage(
   }
 
   const assistantId = uid();
+  const request: LocalGeneration = { clientRequestId: uid(), kind: "chat", question: options?.prompt?.trim() || text, userMessageId, phase: "active" };
   appendMessage(id, {
     id: assistantId,
     role: "assistant",
     text: "",
     sources: [],
+    generation: request,
     createdAt: Date.now(),
   });
 
-  const prompt = options?.prompt?.trim();
-  void streamAnswer(id, assistantId, widgetKey, prompt || text, images);
+  // Commit attachment bytes before network acceptance so an interrupted upload can be retried.
+  void connectGeneration(id, assistantId, images, imageSave);
   return id;
 }
 
@@ -567,7 +520,7 @@ export function sendMessage(
  */
 export async function loadSuggestedQuestions(): Promise<SuggestedQuestionResponse[]> {
   const widgetKey = getWidgetKey();
-  if (!widgetKey) return [];
+  if (!widgetKey || hasActiveStream()) return [];
   try {
     await ensureSession(widgetKey);
     return await fetchSuggestedQuestions();
@@ -577,83 +530,155 @@ export async function loadSuggestedQuestions(): Promise<SuggestedQuestionRespons
   }
 }
 
-async function streamAnswer(
+/** One runtime owns a durable request; closing a subscription never cancels the worker. */
+async function connectGeneration(
   threadId: string,
-  assistantId: string,
-  widgetKey: string,
-  question: string,
-  images: ChatImageAttachment[],
+  messageId: string,
+  uploads: ChatImageUpload[] = [],
+  imageSave: Promise<void> = Promise.resolve(),
 ): Promise<void> {
-  const controller = startStreaming(threadId, assistantId);
-
-  try {
-    await ensureSession(widgetKey);
-
-    await sendWidgetChatMessage(
-      images.length > 0
-        ? {
-            question,
-            images: images.map((image) => ({
-              id: image.id,
-              file: image.file,
-              name: image.name,
-            })),
-          }
-        : { question },
-      (streamedText) => {
-        updateMessage(threadId, assistantId, (message) => ({
-          ...message,
-          text: streamedText,
-        }));
-      },
-      (finalResponse) => {
-        applyFinalResponse(threadId, assistantId, finalResponse);
-        finishStreaming(threadId);
-        void attachServerId(threadId, assistantId);
-      },
-      { signal: controller.signal },
-    );
-  } catch (error) {
-    finishStreaming(threadId);
-    if (isAbortError(error)) return; // 사용자가 중지: stopStreaming에서 처리됨
-
-    console.error("Failed to send chat message:", error);
-    // TODO(BE 연결): 429(세션당 질문 횟수 초과)면 빈 답변을 지우고 세션 만료 시각까지
-    // 입력창을 잠근 뒤 남은 시간을 안내한다 (isRateLimitError / getSessionExpiresAt 참고).
-    // 지금은 일반 오류 안내로 처리한다.
-
-    // 이미 받은 텍스트가 있으면 그대로 유지하고, 없으면 오류 안내로 바꾼다
-    if (getMessage(threadId, assistantId)?.text.trim()) return;
-    updateMessage(threadId, assistantId, (message) => ({
-      ...message,
-      text: ERROR_ANSWER_FAILED,
-      sources: [],
-      error: true,
+  const initial = getMessage(threadId, messageId)?.generation;
+  if (!initial || generationRuntimes.has(threadId)) return;
+  let task = { ...initial, phase: "active" as LocalGeneration["phase"] };
+  let token: string | null = null;
+  let pending: GenerationSnapshot | undefined;
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  const controller = startStreaming(threadId, messageId);
+  const saveTask = (patch: Partial<LocalGeneration>, required = true) => {
+    task = { ...task, ...patch };
+    updateMessage(threadId, messageId, (message) => ({ ...message, generation: task }));
+    if (!persistNow() && required) throw new GenerationConnectionError("STORAGE_UNAVAILABLE");
+  };
+  const flush = () => {
+    clearTimeout(flushTimer);
+    flushTimer = undefined;
+    if (!pending) return;
+    const snapshot = pending;
+    pending = undefined;
+    const terminal = isGenerationTerminal(snapshot.status);
+    const notice = snapshot.status === "cancelled" ? STOPPED_TEXT
+      : snapshot.status === "failed" ? generationFailureMessage(snapshot.error?.code) : undefined;
+    task = { ...task, generationId: snapshot.generationId, status: snapshot.status,
+      phase: terminal ? "finished" : "active" };
+    const original = task.original;
+    if (terminal) task = { ...task, original: undefined };
+    recordGenerationApply(snapshot.generationId);
+    updateThread(threadId, (thread) => ({
+      ...thread,
+      messages: thread.messages.map((message) => {
+        if (message.id === task.userMessageId && snapshot.userMessageId && message.serverId !== snapshot.userMessageId) return { ...message, serverId: snapshot.userMessageId };
+        if (message.id !== messageId) return message;
+        if (terminal && snapshot.status !== "completed" && original) {
+          return { ...original, generation: task, regenerationAttempted: true, regenerationError: notice };
+        }
+        return { ...message, text: snapshot.text, error: false,
+          sources: snapshot.sources.map((source) => ({ type: source.kind === "image" ? "image" : "url",
+            kind: source.kind, title: source.title, url: source.url, sessionFingerprint: task.sessionFingerprint })),
+          serverId: snapshot.status === "completed" ? snapshot.answerMessageId ?? undefined : undefined,
+          generation: task, generationSteps: snapshot.steps, generationNotice: notice,
+          ...(task.kind === "regenerate" ? { regenerationAttempted: true,
+            regeneratedAnswer: snapshot.status === "completed", feedback: null, feedbackComment: undefined,
+            followUps: undefined, regenerationError: undefined } : {}),
+        };
+      }),
     }));
+    if (!terminal) {
+      const step = [...snapshot.steps].reverse().find((item) => item.status === "running");
+      patchStatus(threadId, snapshot.status === "cancelling" || task.cancelRequested ? "답변 생성을 중지하는 중"
+        : step?.label || (snapshot.status === "queued" ? "답변 생성을 기다리는 중" : "답변을 작성하는 중"));
+    }
+    if (terminal) persistNow();
+  };
+  const onSnapshot = (snapshot: GenerationSnapshot) => {
+    const immediate = !task.status || task.status !== snapshot.status || isGenerationTerminal(snapshot.status);
+    pending = snapshot;
+    if (immediate) flush();
+    else flushTimer ??= setTimeout(flush, 40);
+  };
+  generationRuntimes.set(threadId, { flush, cancel: () => {
+    saveTask({ cancelRequested: true }, false);
+    patchStatus(threadId, "답변 생성을 중지하는 중");
+  } });
+  try {
+    saveTask({ phase: "active" });
+    await imageSave;
+    if (!task.sessionFingerprint) {
+      const widgetKey = getWidgetKey();
+      if (!widgetKey) throw new GenerationConnectionError("NO_WIDGET_KEY");
+      await ensureSession(widgetKey);
+    }
+    token = getSessionToken();
+    if (!token) throw new GenerationConnectionError("SESSION_EXPIRED");
+    const fingerprint = await generationApi.sessionFingerprint(token);
+    if (task.sessionFingerprint && task.sessionFingerprint !== fingerprint) throw new GenerationConnectionError("SESSION_EXPIRED");
+    saveTask({ sessionFingerprint: fingerprint });
+    await runGenerationConnection({
+      api: generationApi, token, signal: controller.signal, currentToken: getSessionToken,
+      getRequest: () => task, saveRequest: saveTask, onSnapshot, onStatus: (text) => patchStatus(threadId, text),
+      onContentEvent: recordGenerationReceive,
+      loadImages: async () => {
+        const images = getMessage(threadId, task.userMessageId)?.images ?? [];
+        if (!images.length) return [];
+        // Read the committed originals even on the initial request. A failed IndexedDB write
+        // must not produce an accepted request that cannot be reconstructed after a reload.
+        const stored = await loadChatImages(threadId).catch(() => []);
+        return images.map((image) => {
+          const record = stored.find((item) => item.id === image.id);
+          if (!record?.blob.size) throw new GenerationConnectionError("MISSING_IMAGES");
+          const upload = uploads.find((item) => item.id === image.id);
+          return { id: image.id, file: upload?.file ?? record.blob, name: image.name };
+        });
+      },
+    });
+    flush();
+  } catch (error) {
+    flush();
+    const code = error instanceof GenerationConnectionError || error instanceof GenerationHttpError ? error.code : "";
+    let recovered = false;
+    if (code === "GENERATION_EXPIRED" && error instanceof GenerationHttpError && token &&
+        typeof error.details.answerMessageId === "string") {
+      try {
+        const answer = await generationApi.findSavedGenerationAnswer(error.details.answerMessageId, token, controller.signal);
+        if (answer) {
+          const sources = answer.metadata?.generationSources;
+          task = { ...task, phase: "finished", status: "completed", original: undefined };
+          updateMessage(threadId, messageId, (message) => ({ ...message, generation: task,
+            text: answer.content, serverId: answer.id, feedback: answer.feedback, generationNotice: undefined,
+            sources: Array.isArray(sources) ? (sources as GenerationSource[]).map((source) => ({
+              type: source.kind === "image" ? "image" : "url", ...source, sessionFingerprint: task.sessionFingerprint,
+            })) : message.sources,
+            ...(task.kind === "regenerate" ? { regeneratedAnswer: true, regenerationAttempted: true } : {}),
+          }));
+          recovered = true;
+        }
+      } catch { /* Keep the partial answer and explain expiration below. */ }
+    }
+    if (!recovered) {
+      const cancelled = code === "CANCELLED_BEFORE_SUBMIT";
+      const finished = cancelled || code === "GENERATION_EXPIRED";
+      const notice = cancelled ? STOPPED_TEXT : code === "NO_WIDGET_KEY" ? ERROR_NO_WIDGET_KEY : generationFailureMessage(code);
+      task = { ...task, phase: finished ? "finished" : "paused", ...(cancelled ? { status: "cancelled" as const } : {}) };
+      const original = task.original;
+      updateMessage(threadId, messageId, (message) => original
+        ? { ...original, generation: task, regenerationAttempted: !!task.attempted, regenerationError: notice }
+        : { ...message, generation: task, generationNotice: notice });
+    }
+  } finally {
+    clearTimeout(flushTimer);
+    generationRuntimes.delete(threadId);
+    finishStreaming(threadId);
+    persistNow();
   }
 }
 
-/** 생성 중인 답변 중지. 받은 내용은 유지합니다. */
 export function stopStreaming(threadId: string): void {
-  const streaming = state.streaming[threadId];
-  if (!streaming) return;
-  const controller = abortControllers.get(threadId);
-  const regeneration = regenerationOriginals.get(threadId);
-  if (regeneration) {
-    updateMessage(threadId, regeneration.messageId, (current) => ({
-      ...regeneration.original,
-      regenerationAttempted: current.regenerationAttempted,
-      regenerationError: "재생성을 중지했어요. 기존 답변을 유지했어요.",
-    }));
-    regenerationOriginals.delete(threadId);
-  } else {
-    updateMessage(threadId, streaming.messageId, (message) => ({
-      ...message,
-      text: message.text.trim() ? `${message.text}${STOPPED_SUFFIX}` : STOPPED_TEXT,
-    }));
-  }
-  finishStreaming(threadId);
-  controller?.abort();
+  generationRuntimes.get(threadId)?.cancel();
+}
+
+/** Resume the same persisted request, never implicitly create a different generation. */
+export function resumeGeneration(threadId: string, messageId: string): void {
+  if (hasActiveStream() || getMessage(threadId, messageId)?.generation?.phase !== "paused") return;
+  void connectGeneration(threadId, messageId);
 }
 
 /** 답변 피드백 (도움이 됐어요 / 안 됐어요). 같은 평가를 다시 누르면 무시합니다. */
@@ -680,82 +705,28 @@ export async function submitFeedback(
   }
 }
 
-/** Regenerate only after the user confirms; keep the original answer on failure or cancellation. */
+/** Preserve the original answer in durable local state until the replacement is completed. */
 export async function regenerateAnswer(threadId: string, messageId: string): Promise<void> {
   const thread = state.threads.find((item) => item.id === threadId);
   const original = getMessage(threadId, messageId);
   if (!thread || !original?.serverId || original.feedback !== "BAD" ||
       original.regeneratedAnswer || original.regenerationAttempted ||
       state.feedbackBusy[messageId] || hasActiveStream()) return;
-
   const index = thread.messages.findIndex((message) => message.id === messageId);
   const question = thread.messages.slice(0, index).reverse().find((message) => message.role === "user");
-  const controller = startStreaming(threadId, messageId);
-  const isCurrent = () => abortControllers.get(threadId) === controller && !controller.signal.aborted;
-  regenerationOriginals.set(threadId, { messageId, original });
-  patchStatus(threadId, "답변을 다시 생성하는 중");
-  let requestStarted = false;
-
-  try {
-    const images: ChatImageUpload[] = [];
-    if (question?.images?.length) {
-      const stored = await loadChatImages(threadId).catch(() => []);
-      for (const image of question.images) {
-        let blob = stored.find((record) => record.id === image.id)?.blob;
-        if (!blob && image.previewUrl?.startsWith("blob:")) {
-          blob = await fetch(image.previewUrl, { signal: controller.signal }).then((response) => response.blob());
-        }
-        if (!blob?.size) throw new Error("MISSING_REGENERATION_IMAGE");
-        images.push({ id: image.id, name: image.name, file: blob });
-      }
-    }
-    if (!isCurrent() || !getMessage(threadId, messageId)) return;
-    requestStarted = true;
-    updateMessage(threadId, messageId, () => ({
-      ...original,
-      text: "",
-      sources: [],
-      serverId: undefined,
-      feedback: undefined,
-      feedbackComment: undefined,
-      regenerationAttempted: true,
-      regeneratedAnswer: true,
-      regenerationError: undefined,
-    }));
-    persistNow();
-    let finalResponse: SendChatResponse | undefined;
-    await regenerateWidgetAnswer(original.serverId,
-      (text) => {
-        if (isCurrent()) updateMessage(threadId, messageId, (message) => ({ ...message, text }));
-      },
-      (response) => { finalResponse = response; },
-      { signal: controller.signal, images },
-    );
-    if (!isCurrent()) return;
-    if (!finalResponse?.answer.trim()) throw new Error("EMPTY_REGENERATION");
-    applyFinalResponse(threadId, messageId, finalResponse);
-    // Keep the stream lock until the new answer ID is attached to avoid mixing sessions' latest answers.
-    const latest = await fetchLatestAssistantMessage().catch(() => null);
-    if (isCurrent() && latest && latest.id !== original.serverId) {
-      updateMessage(threadId, messageId, (message) => ({ ...message, serverId: latest.id, feedback: latest.feedback }));
-    }
-  } catch (error) {
-    if (!isCurrent()) return;
-    console.error("Failed to regenerate answer:", error);
-    updateMessage(threadId, messageId, () => ({
-      ...original,
-      regenerationAttempted: requestStarted,
-      regenerationError: error instanceof Error && error.message === "MISSING_REGENERATION_IMAGE"
-        ? "첨부 이미지를 찾을 수 없어 다시 생성하지 못했어요. 기존 답변을 유지했어요."
-        : "답변을 다시 생성하지 못했어요. 기존 답변을 유지했어요.",
-    }));
-  } finally {
-    if (abortControllers.get(threadId) === controller) {
-      regenerationOriginals.delete(threadId);
-      finishStreaming(threadId);
-      persistNow();
-    }
-  }
+  if (!question) return;
+  const { generation: previousGeneration, ...savedOriginal } = original;
+  updateMessage(threadId, messageId, () => ({
+    ...original,
+    generationNotice: undefined,
+    regenerationError: undefined,
+    generation: {
+      clientRequestId: uid(), kind: "regenerate", originalAnswerMessageId: original.serverId,
+      userMessageId: question.id, phase: "active", original: savedOriginal,
+      sessionFingerprint: previousGeneration?.sessionFingerprint,
+    },
+  }));
+  await connectGeneration(threadId, messageId);
 }
 
 /**
@@ -776,11 +747,9 @@ export function submitFeedbackComment(
 }
 
 export function deleteThread(threadId: string): void {
-  if (state.streaming[threadId]) {
-    abortControllers.get(threadId)?.abort();
-    finishStreaming(threadId);
-  }
-  regenerationOriginals.delete(threadId);
+  // Let the existing runner deliver an explicit cancel before detaching it.
+  // Its request object remains alive even after the visible conversation is removed.
+  stopStreaming(threadId);
   const thread = state.threads.find((item) => item.id === threadId);
   updateThreads((threads) => threads.filter((thread) => thread.id !== threadId));
   persistNow();
@@ -793,3 +762,11 @@ export function renameThread(threadId: string, title: string): void {
   updateThread(threadId, (thread) => ({ ...thread, title: next }));
 }
 
+
+// Reserve active state synchronously, before the home screen can create a new session.
+for (const thread of state.threads) {
+  const message = thread.messages.find((item) => item.generation?.phase === "active");
+  if (!message) continue;
+  state.streaming[thread.id] = { messageId: message.id, statusText: "저장된 답변을 다시 불러오는 중" };
+  queueMicrotask(() => { void connectGeneration(thread.id, message.id); });
+}
