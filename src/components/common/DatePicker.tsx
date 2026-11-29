@@ -75,25 +75,25 @@ export default function DatePicker({
             type="button"
             aria-label={ariaLabel}
             disabled={disabled}
-            className="group flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border border-gray-300 bg-white px-3 text-left text-sm text-gray-900 transition-colors hover:border-gray-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/25 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:border-[var(--color-primary)] data-[popup-open]:ring-2 data-[popup-open]:ring-[var(--color-primary)]/25"
+            className="group flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-chat-md border border-chat-border bg-chat-surface px-3 text-left text-sm text-chat-ink transition-colors hover:border-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:border-chat-brand data-[popup-open]:ring-2 data-[popup-open]:ring-chat-brand/20"
           />
         }
       >
-        <CalendarIcon className="size-4 shrink-0 text-[var(--color-primary)]" />
+        <CalendarIcon className="size-4 shrink-0 text-chat-brand-strong" />
         <span
           className={`min-w-0 flex-1 truncate ${
-            selectedDate ? "text-gray-900" : "text-gray-400"
+            selectedDate ? "text-chat-ink" : "text-chat-subtle"
           }`}
         >
           {selectedDate ? formatDisplayDate(selectedDate) : placeholder}
         </span>
-        <ChevronDownIcon className="size-4 shrink-0 text-gray-400 transition-transform group-data-[popup-open]:rotate-180" />
+        <ChevronDownIcon className="size-4 shrink-0 text-chat-subtle transition-transform group-data-[popup-open]:rotate-180" />
       </PopoverTrigger>
 
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-auto rounded-lg border border-gray-200 bg-white p-3 shadow-lg ring-0"
+        className="font-chat w-auto rounded-chat-md border border-chat-border bg-chat-surface p-3 shadow-chat-menu ring-0"
       >
         <Calendar
           mode="single"

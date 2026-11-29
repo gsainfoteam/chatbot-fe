@@ -259,6 +259,11 @@ export interface AppIdsResponse {
   appIds: string[];
 }
 
+export interface QuestionLimit {
+  maxQuestions: number;
+  windowSeconds: number;
+}
+
 export interface WidgetKeyResponse {
   id: string;
   name: string;
@@ -267,6 +272,8 @@ export interface WidgetKeyResponse {
   allowedDomains: string[];
   /** 웹 도메인 + 모바일 앱 ID(허용 출처). 미제공 시 빈 배열로 처리 */
   allowedAppIds?: string[];
+  /** 사용자별 질문 한도. null은 무제한, 미제공은 구버전 서버입니다. */
+  questionLimit?: QuestionLimit | null;
   createdAt: string;
 }
 

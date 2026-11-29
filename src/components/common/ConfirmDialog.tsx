@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from "react";
 import Button from "./Button";
 import Dialog, { type DialogSize } from "./Dialog";
-import { ExclamationTriangleIcon, InfoIcon } from "../Icons";
+import {
+  TriangleAlert as ExclamationTriangleIcon,
+  Info as InfoIcon,
+} from "lucide-react";
 
 export type ConfirmDialogVariant = "primary" | "danger";
 
@@ -72,14 +75,14 @@ export default function ConfirmDialog({
       }
       iconClassName={
         variant === "danger"
-          ? "bg-red-50 text-red-600 ring-red-100"
-          : "bg-red-50 text-[var(--color-primary)] ring-red-100"
+          ? "bg-destructive/5 text-destructive ring-destructive/20"
+          : "bg-chat-brand-50 text-chat-brand-strong ring-chat-brand-100"
       }
       size={size}
       contentClassName={contentClassName}
       closeDisabled={loading}
       bodyClassName="space-y-4 empty:hidden"
-      footerClassName="peer-empty:border-t peer-empty:border-gray-100"
+      footerClassName="peer-empty:border-t peer-empty:border-chat-border"
       footer={
         <>
           <Button
@@ -103,7 +106,7 @@ export default function ConfirmDialog({
       {error && (
         <p
           role="alert"
-          className="whitespace-pre-line rounded-lg border border-red-100 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+          className="whitespace-pre-line rounded-chat-md border border-red-100 bg-red-50 px-3.5 py-3 text-sm text-red-700"
         >
           {error}
         </p>

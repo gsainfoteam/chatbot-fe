@@ -61,7 +61,7 @@ export default function LoadingSpinner({
   if (fullScreen) {
     return (
       <div
-        className={`fixed inset-x-0 top-16 bottom-0 z-40 flex flex-col items-center justify-center loading-overlay ${className}`}
+        className={`fixed inset-0 z-[70] flex flex-col items-center justify-center bg-chat-surface/85 backdrop-blur-[2px] loading-overlay ${className}`}
         role="status"
         aria-label={message || "로딩 중"}
       >

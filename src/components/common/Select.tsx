@@ -49,8 +49,8 @@ const widthClasses: Record<SelectWidth, string> = {
 };
 
 const triggerVariantClasses: Record<SelectVariant, string> = {
-  default: "rounded-lg bg-gray-50 hover:bg-gray-100",
-  form: "rounded-md bg-white",
+  default: "rounded-chat-md bg-chat-sidebar hover:bg-chat-hover",
+  form: "rounded-chat-md bg-chat-surface",
 };
 
 // shadcn 트리거는 data-size로 높이를 정하므로 같은 변형 키로 덮어씁니다.
@@ -106,8 +106,8 @@ export default function Select({
           className={cn(
             "mb-1.5 block font-medium",
             variant === "form"
-              ? "text-sm text-gray-700"
-              : "text-xs text-gray-500",
+              ? "text-sm text-chat-ink-2"
+              : "text-xs text-chat-subtle",
           )}
         >
           {label}
@@ -135,16 +135,16 @@ export default function Select({
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "flex w-full cursor-pointer items-center justify-between gap-2 border text-left text-sm text-gray-900 transition-colors",
-            "hover:border-gray-300 focus-visible:border-[var(--color-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25 data-open:border-[var(--color-primary)] data-open:ring-2 data-open:ring-[var(--color-primary)]/25",
-            "data-placeholder:text-gray-400 aria-invalid:ring-0 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex w-full cursor-pointer items-center justify-between gap-2 border text-left text-sm text-chat-ink transition-colors",
+            "hover:border-chat-border focus-visible:border-chat-brand focus-visible:ring-2 focus-visible:ring-chat-brand/20 data-open:border-chat-brand data-open:ring-2 data-open:ring-chat-brand/20",
+            "data-placeholder:text-chat-subtle aria-invalid:ring-0 disabled:cursor-not-allowed disabled:opacity-50",
             triggerVariantClasses[variant],
             triggerSizeClasses[size],
             error
               ? "border-red-500"
               : variant === "form"
-                ? "border-gray-300"
-                : "border-gray-200",
+                ? "border-chat-border"
+                : "border-chat-border",
             triggerClassName,
           )}
         >
@@ -159,14 +159,14 @@ export default function Select({
           align="start"
           sideOffset={4}
           alignItemWithTrigger={false}
-          className="max-h-[min(15rem,var(--available-height))] max-w-[calc(100vw-2rem)] min-w-0 rounded-lg border border-gray-200 bg-white p-1 shadow-lg ring-0"
+          className="font-chat max-h-[min(15rem,var(--available-height))] max-w-[calc(100vw-2rem)] min-w-0 rounded-chat-md border border-chat-border bg-chat-surface p-1 shadow-chat-menu ring-0"
         >
           {options.map((option) => (
             <SelectItem
               key={option.value}
               value={option.value}
               disabled={option.disabled}
-              className="cursor-pointer rounded-md py-2 pr-8 pl-3 text-sm text-gray-900 data-[highlighted]:bg-gray-100 data-[highlighted]:text-gray-950 data-[selected]:font-medium data-[selected]:text-[var(--color-primary)] data-disabled:opacity-40"
+              className="cursor-pointer rounded-chat-md py-2 pr-8 pl-3 text-sm text-chat-ink data-[highlighted]:bg-chat-hover data-[highlighted]:text-chat-ink data-[selected]:font-medium data-[selected]:text-chat-brand-strong data-disabled:opacity-40"
             >
               <span className="block min-w-0 flex-1 truncate">
                 {option.label}
@@ -177,7 +177,7 @@ export default function Select({
       </SelectRoot>
 
       {helperText && (
-        <p id={helperId} className="mt-1.5 text-xs text-gray-500">
+        <p id={helperId} className="mt-1.5 text-xs text-chat-subtle">
           {helperText}
         </p>
       )}

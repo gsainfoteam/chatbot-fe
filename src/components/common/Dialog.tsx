@@ -79,7 +79,7 @@ export default function Dialog({
       <DialogContent
         showCloseButton={false}
         className={cn(
-          "flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-0 text-base text-gray-900 shadow-[0_24px_80px_-20px_rgba(15,23,42,0.35)] ring-1 ring-black/[0.03]",
+          "flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-chat-lg border border-chat-border bg-chat-surface p-0 font-chat text-base text-chat-ink shadow-chat-menu",
           sizeClasses[size],
           contentClassName,
         )}
@@ -94,9 +94,9 @@ export default function Dialog({
             {icon && (
               <div
                 className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1",
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-chat-lg ring-1",
                   iconClassName ??
-                    "bg-red-50 text-[var(--color-primary)] ring-red-100",
+                    "bg-chat-brand-50 text-chat-brand-strong ring-chat-brand-100",
                 )}
               >
                 {icon}
@@ -105,7 +105,7 @@ export default function Dialog({
             <div className="min-w-0 pt-0.5">
               <DialogTitle
                 className={cn(
-                  "text-xl leading-7 font-semibold tracking-[-0.015em] text-gray-950",
+                  "text-xl leading-7 font-semibold tracking-[-0.015em] text-chat-ink",
                   titleClassName,
                 )}
               >
@@ -113,7 +113,7 @@ export default function Dialog({
               </DialogTitle>
               <DialogDescription
                 className={cn(
-                  "mt-1.5 text-sm leading-5 whitespace-pre-line text-gray-500",
+                  "mt-1.5 text-sm leading-5 whitespace-pre-line text-chat-subtle",
                   descriptionClassName,
                 )}
               >
@@ -125,7 +125,7 @@ export default function Dialog({
             aria-label={closeLabel}
             disabled={closeDisabled}
             className={cn(
-              "-mt-1 -mr-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+              "-mt-1 -mr-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-chat-md text-chat-subtle transition-colors hover:bg-chat-hover hover:text-chat-ink-2 focus-visible:ring-2 focus-visible:ring-chat-brand/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
               closeButtonClassName,
             )}
           >
@@ -145,7 +145,7 @@ export default function Dialog({
         {footer && (
           <DialogFooter
             className={cn(
-              "mx-0 mb-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2.5 rounded-none border-t border-gray-100 bg-gray-50/80 px-6 py-4 sm:px-7",
+              "mx-0 mb-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2.5 rounded-none border-t border-chat-border bg-chat-sidebar/80 px-6 py-4 sm:px-7",
               footerClassName,
             )}
           >
