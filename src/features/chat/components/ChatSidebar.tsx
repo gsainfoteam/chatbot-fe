@@ -71,7 +71,7 @@ export default function ChatSidebar({
         {/*
           로고는 접힌 레일의 로고와 같은 자리(가로 중심 31.5px)에 둬서 여닫을 때 움직이지 않게 한다.
           사이드바 여백(16px)에서 1.5px 오른쪽으로 맞춘다.
-          'GIST 챗봇' 문구는 로고 바로 옆(10px)에 붙이고, 'GIST'는 굵게·'챗봇'은 브랜드색으로 나눠 쓴다
+          'GIST 챗봇' 문구는 로고 바로 옆(10px)에 붙이고, Bold 18px·자간 -2% 한 가지 색으로 쓴다
         */}
         <Link
           to="/"
@@ -86,10 +86,8 @@ export default function ChatSidebar({
             aria-hidden="true"
             className="h-[26px] w-7 shrink-0 object-contain"
           />
-          <span className="truncate text-[19px] leading-normal tracking-[-0.03em]">
-            <span className="font-extrabold">GIST</span>{" "}
-            {/* 브랜드색 중 한 단계 진한 색: 사이드바 바탕 위 글자 대비 4.5:1 이상 */}
-            <span className="font-semibold text-chat-brand-strong">챗봇</span>
+          <span className="truncate text-lg leading-normal font-bold tracking-[-0.02em]">
+            GIST 챗봇
           </span>
         </Link>
         {/* 드로어로 열리면 ChatShell이 이 버튼(data-sidebar-close)에 먼저 포커스를 준다 */}
