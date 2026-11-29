@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/common";
 import {
@@ -20,10 +20,10 @@ interface FeedbackBarProps {
 const COPIED_DURATION_MS = 1500;
 
 const iconButtonClass =
-  "flex size-[34px] items-center justify-center rounded-chat-md text-chat-subtle transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+  "flex size-7 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 /**
- * 답변 아래 액션 행: 복사 / 도움됨 / 도움 안 됨.
+ * 답변 아래 액션 행: 도움됨 / 도움 안 됨 / 안내 문구 / 복사.
  * 👍/👎를 누르면 평가를 바로 보내고, 그 아래에 의견 패널을 바로 엽니다 (👎여도 답변을 다시 만들지 않음).
  */
 export default function FeedbackBar({
@@ -80,7 +80,35 @@ export default function FeedbackBar({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="-ml-2 flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center gap-1 pl-1">
+        <Tooltip content="도움이 됐어요" className="font-chat">
+          <button
+            type="button"
+            aria-label="도움이 됐어요"
+            aria-pressed={message.feedback === "GOOD"}
+            aria-expanded={panelRating === "GOOD"}
+            disabled={isDisabled}
+            onClick={() => handleFeedback("GOOD")}
+            className={thumbClass("GOOD")}
+          >
+            <img src="/chat-icons/thumb-up.svg" alt="" className="scale-80" />
+          </button>
+        </Tooltip>
+
+        <Tooltip content="도움이 안 됐어요" className="font-chat">
+          <button
+            type="button"
+            aria-label="도움이 안 됐어요"
+            aria-pressed={message.feedback === "BAD"}
+            aria-expanded={panelRating === "BAD"}
+            disabled={isDisabled}
+            onClick={() => handleFeedback("BAD")}
+            className={thumbClass("BAD")}
+          >
+            <img src="/chat-icons/thumb-down.svg" alt="" className="scale-80" />
+          </button>
+        </Tooltip>
+        <span className="ml-1 text-xs leading-[18px] text-chat-sidebar-muted">답변이 도움이 되었나요?</span>
         <Tooltip content="답변 복사" className="font-chat">
           <button
             type="button"
@@ -101,42 +129,6 @@ export default function FeedbackBar({
                 aria-hidden="true"
               />
             )}
-          </button>
-        </Tooltip>
-
-        <Tooltip content="도움이 됐어요" className="font-chat">
-          <button
-            type="button"
-            aria-label="도움이 됐어요"
-            aria-pressed={message.feedback === "GOOD"}
-            aria-expanded={panelRating === "GOOD"}
-            disabled={isDisabled}
-            onClick={() => handleFeedback("GOOD")}
-            className={thumbClass("GOOD")}
-          >
-            <ThumbsUp
-              className="size-[17px]"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
-          </button>
-        </Tooltip>
-
-        <Tooltip content="도움이 안 됐어요" className="font-chat">
-          <button
-            type="button"
-            aria-label="도움이 안 됐어요"
-            aria-pressed={message.feedback === "BAD"}
-            aria-expanded={panelRating === "BAD"}
-            disabled={isDisabled}
-            onClick={() => handleFeedback("BAD")}
-            className={thumbClass("BAD")}
-          >
-            <ThumbsDown
-              className="size-[17px]"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
           </button>
         </Tooltip>
       </div>

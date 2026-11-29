@@ -1,58 +1,47 @@
-import { Fragment } from "react";
 import type { ChatSource } from "../types";
 
-interface SourceCardsProps {
-  sources: ChatSource[];
-}
+import { sourceKind, sourceTitle } from "../sourceUtils";
 
-/** 제목이 없을 때: URL 마지막 경로 조각을 디코딩해서 사용 */
-function fallbackTitle(url: string): string {
-  try {
-    const segment = new URL(url).pathname.split("/").filter(Boolean).pop();
-    return segment ? decodeURIComponent(segment) : url;
-  } catch {
-    return url;
-  }
-}
+const groups = [
+  { kind: "document", label: "참고 문서", icon: "link" },
+  { kind: "notice", label: "관련 공지", icon: "ziggle" },
+  { kind: "web", label: "웹 출처", icon: "globe" },
+  { kind: "image", label: "참고 이미지", icon: "link" },
+] as const;
 
-/**
- * 답변 출처 (Figma 최종 03 'Source references'): '함께 확인할 자료' 카드 안에
- * 자료 제목을 가운뎃점으로 이어 보여주고, 각 제목은 원문을 새 탭으로 엽니다.
- */
-export default function SourceCards({ sources }: SourceCardsProps) {
+/** 답변 카드 안에서 출처 유형별로 원문 링크를 표시합니다. */
+export default function SourceCards({ sources }: { sources: ChatSource[] }) {
   if (sources.length === 0) return null;
 
   return (
-    <section
-      aria-label="함께 확인할 자료"
-      className="flex flex-col gap-4 rounded-chat-lg border border-chat-border bg-chat-surface p-5 leading-normal font-medium"
-    >
-      <h3 className="text-[13px] text-chat-muted">함께 확인할 자료</h3>
-      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-chat-ink">
-        {sources.map((source, index) => (
-          <Fragment key={`${source.url}-${index}`}>
-            {index > 0 && (
-              <li aria-hidden="true" className="text-chat-subtle">
-                ·
-              </li>
-            )}
-            <li className="min-w-0">
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-chat-sm break-words underline-offset-4 transition-colors hover:text-chat-brand-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
-              >
-                {source.title || fallbackTitle(source.url)}
-                {source.type === "image" && (
-                  <span className="text-chat-subtle"> (이미지)</span>
-                )}
-                <span className="sr-only"> (새 탭에서 열림)</span>
-              </a>
-            </li>
-          </Fragment>
-        ))}
-      </ul>
+    <section aria-label="답변 출처" className="mt-1 flex flex-col gap-2 border-t border-chat-border pt-3">
+      {groups.map(({ kind, label, icon }) => {
+        const items = sources.filter((source) => sourceKind(source) === kind);
+        if (!items.length) return null;
+        return (
+          <div key={kind} className="flex flex-col items-start gap-1.5">
+            <h3 className="text-xs leading-[18px] font-normal text-chat-sidebar-muted">{label}</h3>
+            <ul className="flex max-w-full flex-wrap gap-2">
+              {items.map((source, index) => (
+                <li key={`${source.url}-${index}`} className="min-w-0 max-w-full">
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={sourceTitle(source)}
+                    className="flex max-w-full items-center gap-1.5 rounded-chat-sm border border-chat-border bg-chat-surface px-2 py-1 text-xs leading-[18px] text-chat-muted transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
+                  >
+                    <img src={`/chat-icons/${icon}.svg`} alt="" className="shrink-0" />
+                    <span className="max-w-[184px] truncate">{sourceTitle(source)}</span>
+                    {(kind === "document" || kind === "image") && <img src="/chat-icons/external.svg" alt="" className="shrink-0" />}
+                    <span className="sr-only"> (새 탭에서 열림)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }

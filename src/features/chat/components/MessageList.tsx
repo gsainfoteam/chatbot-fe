@@ -8,7 +8,7 @@ interface MessageListProps {
   streaming: StreamingState | undefined;
 }
 
-/** 대화 메시지 열 (Figma 최종 03: 832px 컬럼, 메시지 간 28px) */
+/** 웹의 읽기 폭은 유지하고, 위젯처럼 메시지를 촘촘하게 배치합니다. */
 export default function MessageList({
   thread,
   streaming,
@@ -16,7 +16,7 @@ export default function MessageList({
   const { feedbackBusy } = useChatStore();
 
   return (
-    <div className="mx-auto flex w-full max-w-[832px] flex-col gap-7">
+    <div className="mx-auto flex w-full max-w-[832px] flex-col gap-3">
       {thread.messages.map((message) =>
         message.role === "user" ? (
           <UserMessage key={message.id} message={message} />
