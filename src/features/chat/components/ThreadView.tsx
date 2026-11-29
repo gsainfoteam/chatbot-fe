@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Share } from "lucide-react";
+import { ArrowDown, Share } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Composer from "./Composer";
 import ChatFooter from "./ChatFooter";
@@ -17,6 +17,7 @@ import {
 } from "../chatStore";
 import type { ChatImageAttachment } from "../imageAttachments";
 import type { ChatThread } from "../types";
+import { useChatScroll } from "../useChatScroll";
 
 const COPIED_DURATION_MS = 1500;
 
@@ -62,34 +63,11 @@ export default function ThreadView() {
   const [value, setValue] = useState("");
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | undefined>(undefined);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const lastThreadIdRef = useRef<string | undefined>(undefined);
+  const lastUserMessageId = thread?.messages.filter((message) => message.role === "user").at(-1)?.id;
+  const { scrollRef, contentRef, onScroll, showScrollButton, showBottomFade, scrollToLatest } =
+    useChatScroll(threadId, lastUserMessageId);
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
-
-  // 본문/출처 변화에만 스크롤. 피드백 같은 메타 갱신에는 화면이 튀지 않도록 신호 문자열로 비교
-  const scrollSignal = useMemo(
-    () =>
-      thread
-        ? thread.messages
-            .map(
-              (m) =>
-                `${m.id}:${m.role}:${m.text.length}:${m.images?.length ?? 0}:${m.sources?.length ?? 0}`,
-            )
-            .join("|")
-        : "",
-    [thread],
-  );
-  const streamingStatus = streaming ? streaming.statusText : "";
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !threadId) return;
-    // 처음 열거나 다른 대화로 바뀌면 즉시, 그 외에는 부드럽게
-    const instant = lastThreadIdRef.current !== threadId;
-    lastThreadIdRef.current = threadId;
-    el.scrollTo({ top: el.scrollHeight, behavior: instant ? "auto" : "smooth" });
-  }, [threadId, scrollSignal, streamingStatus]);
 
   if (!thread) return <Navigate to="/" replace />;
 
@@ -175,27 +153,56 @@ export default function ThreadView() {
         </div>
       </div>
 
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pt-8 pb-4 sm:px-6 lg:px-12 lg:pt-14"
-      >
-        <MessageList thread={thread} streaming={streaming} />
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          aria-label="대화 내용"
+          tabIndex={0}
+          className="h-full overflow-y-auto overscroll-contain px-4 pt-6 pb-4 outline-none sm:px-6 lg:px-12 lg:pt-8"
+        >
+          <div ref={contentRef}>
+            <MessageList thread={thread} streaming={streaming} />
+          </div>
+        </div>
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-b from-chat-surface/0 to-chat-surface transition-opacity duration-150 motion-reduce:transition-none",
+            showBottomFade ? "opacity-100" : "opacity-0",
+          )}
+        />
+        {showScrollButton && (
+          <button
+            type="button"
+            onClick={scrollToLatest}
+            aria-label="최신 답변으로 이동"
+            title="최신 답변으로 이동"
+            className={cn(
+              "absolute bottom-3 left-1/2 z-10 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-chat-border bg-chat-surface text-chat-muted shadow-md transition-colors hover:bg-chat-hover active:scale-95",
+              FOCUS_RING,
+            )}
+          >
+            <ArrowDown className="size-[18px]" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <div className="flex shrink-0 justify-center px-4 pt-2 pb-2.5 sm:px-6 lg:px-12">
+      <div className="relative z-10 flex shrink-0 justify-center px-4 pb-2.5 sm:px-6 lg:px-12">
         <Composer
+          variant="inline"
           value={value}
           onChange={setValue}
           onSubmit={handleSubmit}
           streaming={!!streaming}
           onStop={() => stopStreaming(thread.id)}
           disabled={otherStreaming}
-          placeholder="이어서 궁금한 내용을 물어보세요"
+          placeholder="이어서 질문해 주세요"
           ariaLabel="이어서 질문하기"
         />
       </div>
 
-      <ChatFooter />
+      <ChatFooter showCredit />
     </>
   );
 }

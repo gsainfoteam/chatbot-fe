@@ -38,6 +38,8 @@ export interface ComposerProps {
   placeholder: string;
   ariaLabel: string;
   autoFocus?: boolean;
+  /** 홈은 넓은 입력창, 대화 중에는 한 줄 배치에서 내용에 따라 확장합니다. */
+  variant?: "home" | "inline";
   className?: string;
 }
 
@@ -80,7 +82,8 @@ function isImageCandidate(file: File): boolean {
 }
 
 /**
- * 질문 입력창. 홈과 대화 화면이 같은 모양(예전 홈 입력창 디자인 + 그림자)을 씁니다. Enter 전송 / Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시.
+ * 질문 입력창. 홈은 넓은 입력창, 후속 질문은 첨부·텍스트·전송 버튼을 한 줄에 배치합니다.
+ * Enter 전송 / Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시.
  * 이미지는 JPEG·PNG·WebP 정적 파일만, 최대 3장·장당 10MB. 질문 없이 이미지만 보내도 됩니다.
  */
 export default function Composer({
@@ -93,8 +96,10 @@ export default function Composer({
   placeholder,
   ariaLabel,
   autoFocus = false,
+  variant = "home",
   className,
 }: ComposerProps) {
+  const inline = variant === "inline";
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isComposingRef = useRef(false);
@@ -198,7 +203,7 @@ export default function Composer({
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (el) fitHeight(el);
-  }, [value]);
+  }, [value, inline]);
 
   // 폭이 바뀌면(창 크기 조절·사이드바 여닫기) 줄바꿈이 달라지므로 높이를 다시 맞춘다.
   // 높이를 바꿔도 관찰이 다시 불리므로, 폭이 실제로 바뀐 경우에만 계산한다
@@ -261,7 +266,7 @@ export default function Composer({
   const textarea = (
     <textarea
       ref={textareaRef}
-      rows={2}
+      rows={inline ? 1 : 2}
       value={value}
       disabled={disabled}
       aria-label={ariaLabel}
@@ -278,13 +283,16 @@ export default function Composer({
         }, 0);
       }}
       onKeyDown={handleKeyDown}
-      className="min-w-0 resize-none border-0 bg-transparent text-base leading-[1.6] text-chat-ink outline-none placeholder:text-chat-subtle disabled:cursor-not-allowed"
+      className={cn(
+        "min-w-0 resize-none border-0 bg-transparent text-base leading-[1.6] text-chat-ink outline-none placeholder:text-chat-subtle disabled:cursor-not-allowed",
+        inline && "flex-1",
+      )}
     />
   );
 
   const attachButton = (
     <Tooltip content={attachHint} className="font-chat">
-      <span className="inline-flex">
+      <span className="inline-flex shrink-0">
         <button
           type="button"
           aria-label="이미지 첨부"
@@ -307,7 +315,8 @@ export default function Composer({
       onClick={onStop}
       aria-label="응답 중지"
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full bg-chat-brand text-chat-on-brand transition-colors hover:bg-chat-brand-strong",
+        "flex shrink-0 items-center justify-center rounded-full bg-chat-brand text-chat-on-brand transition-colors hover:bg-chat-brand-strong",
+        inline ? "size-10" : "size-11",
         FOCUS_RING,
       )}
     >
@@ -319,7 +328,8 @@ export default function Composer({
       disabled={!canSend}
       aria-label="보내기"
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full bg-chat-brand text-chat-on-brand transition-colors hover:bg-chat-brand-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-chat-brand",
+        "flex shrink-0 items-center justify-center rounded-full bg-chat-brand text-chat-on-brand transition-colors hover:bg-chat-brand-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-chat-brand",
+        inline ? "size-10" : "size-11",
         FOCUS_RING,
       )}
     >
@@ -346,7 +356,8 @@ export default function Composer({
         onDrop={handleDrop}
         className={cn(
           // 예전 홈 입력창(f86537a) 모양: radius 26, 1px 회색 테두리, 브랜드 그림자, 포커스 시 2px 링
-          "flex w-full flex-col gap-2.5 rounded-chat-xl bg-chat-surface px-[22px] pt-[18px] pr-[18px] pb-3 shadow-chat-composer",
+          "flex w-full flex-col gap-2.5 rounded-chat-xl bg-chat-surface shadow-chat-composer",
+          inline ? "px-3 py-2" : "px-[22px] pt-[18px] pr-[18px] pb-3",
           PRIMARY_BORDER_CLASS,
           TEXTAREA_FOCUS_RING,
           dragOver && "ring-2 ring-chat-brand",
@@ -367,7 +378,7 @@ export default function Composer({
           }}
         />
         {attachments.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
+          <ul className={cn("flex flex-wrap gap-2", inline && "px-2 pt-2")}>
             {attachments.map((image) => (
               <li key={image.id} className="relative">
                 <button
@@ -397,11 +408,21 @@ export default function Composer({
             ))}
           </ul>
         ) : null}
-        {textarea}
-        <div className="flex items-center justify-between gap-3">
-          {attachButton}
-          {actionButton}
-        </div>
+        {inline ? (
+          <div className="flex min-w-0 items-center gap-2">
+            {attachButton}
+            {textarea}
+            {actionButton}
+          </div>
+        ) : (
+          <>
+            {textarea}
+            <div className="flex items-center justify-between gap-3">
+              {attachButton}
+              {actionButton}
+            </div>
+          </>
+        )}
       </form>
       {preview ? (
         <ImageLightbox
