@@ -37,7 +37,7 @@ export default function DevConsoleButton({ variant = "row" }: DevConsoleButtonPr
     <button
       type="button"
       className={cn(
-        "flex w-full shrink-0 items-center justify-center gap-2 rounded-chat-md px-5 py-2 text-sm leading-normal font-medium",
+        "flex w-full shrink-0 items-center justify-center gap-2 rounded-chat-md px-3 py-2 text-sm leading-normal font-medium",
         STATE_CLASS,
         FOCUS_RING,
       )}

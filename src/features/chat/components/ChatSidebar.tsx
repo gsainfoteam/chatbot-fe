@@ -25,7 +25,7 @@ const ROW_FOCUS_RING =
   "focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-chat-brand";
 
 /**
- * 좌측 사이드바(280px, Figma '02 후' · '03 후' 사이드바):
+ * 좌측 사이드바(240px):
  * 로고 · 접기 / 새 질문 / 질문 검색 / 날짜별 질문 기록 / 하단 '개발자 콘솔 바로가기'.
  * drawer 변형은 ChatShell의 드로어 래퍼가 폭을 정하므로 w-full로 채웁니다.
  */
@@ -61,20 +61,20 @@ export default function ChatSidebar({
   return (
     <aside
       className={cn(
-        "flex h-full flex-col gap-6 border-r border-chat-sidebar-border bg-chat-sidebar p-6 text-chat-sidebar-ink",
-        isDrawer ? "w-full" : "w-[280px]",
+        "flex h-full flex-col gap-4 border-r border-chat-sidebar-border bg-chat-sidebar p-4 text-chat-sidebar-ink",
+        isDrawer ? "w-full" : "w-[240px]",
       )}
     >
       {/* 로고 + 접기 */}
-      <div className="flex h-11 shrink-0 items-center justify-between">
+      <div className="flex h-10 shrink-0 items-center justify-between">
         {/*
           로고는 접힌 레일의 로고와 같은 자리(가로 중심 31.5px)에 둬서 여닫을 때 움직이지 않게 한다.
-          사이드바 여백(24px)보다 6.5px 왼쪽으로 당긴다
+          사이드바 여백(16px)에서 1.5px 오른쪽으로 맞춘다
         */}
         <Link
           to="/"
           className={cn(
-            "-ml-[6.5px] flex min-w-0 items-center gap-[7px] rounded-chat-sm",
+            "ml-[1.5px] flex min-w-0 items-center gap-[7px] rounded-chat-sm",
             FOCUS_RING,
           )}
         >
@@ -96,7 +96,7 @@ export default function ChatSidebar({
             data-sidebar-close=""
             aria-label={closeLabel}
             className={cn(
-              "-mr-2 flex size-9 shrink-0 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink",
+              "-mr-1 flex size-9 shrink-0 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink",
               FOCUS_RING,
             )}
           >
@@ -106,12 +106,12 @@ export default function ChatSidebar({
       </div>
 
       {/* 새 질문 + 질문 검색 */}
-      <div className="flex shrink-0 flex-col gap-2.5">
+      <div className="flex shrink-0 flex-col gap-1.5">
         <Link
           to="/"
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            "flex h-11 items-center justify-center gap-1.5 rounded-[14px] border border-chat-sidebar-border bg-chat-surface text-sm font-medium transition-colors hover:bg-chat-hover",
+            "flex h-10 items-center justify-center gap-1.5 rounded-chat-md border border-chat-sidebar-border bg-chat-surface text-sm font-medium transition-colors hover:bg-chat-hover pointer-coarse:min-h-11",
             FOCUS_RING,
           )}
         >
@@ -120,7 +120,7 @@ export default function ChatSidebar({
 
         <label
           className={cn(
-            "flex h-10 items-center gap-2 rounded-chat-md px-4 text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-within:bg-chat-hover",
+            "flex h-9 items-center gap-2 rounded-chat-md px-3 text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-within:bg-chat-hover pointer-coarse:min-h-11",
             "focus-within:outline-1 focus-within:outline-offset-1 focus-within:outline-chat-brand",
           )}
         >
@@ -138,9 +138,9 @@ export default function ChatSidebar({
       </div>
 
       {/* 질문 기록 (포커스 링이 잘리지 않도록 목록에 -mx-1 px-1 여유를 둠) */}
-      <nav aria-labelledby="chat-history-heading" className="flex min-h-0 flex-1 flex-col gap-3">
+      <nav aria-labelledby="chat-history-heading" className="flex min-h-0 flex-1 flex-col gap-2">
         <div className="flex shrink-0 items-center justify-between">
-          <h2 id="chat-history-heading" className="text-lg leading-normal font-semibold">
+          <h2 id="chat-history-heading" className="text-sm leading-normal font-semibold">
             질문 기록
           </h2>
           {/* 호버·포커스하면 회색 원 배경 + 안내 툴팁 (Figma '02 후 (2)') */}
@@ -157,7 +157,7 @@ export default function ChatSidebar({
             </button>
           </Tooltip>
         </div>
-        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]">
+        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]">
           {emptyText ? (
             <p className="text-[13px] leading-normal text-chat-sidebar-muted">{emptyText}</p>
           ) : (
@@ -175,7 +175,7 @@ export default function ChatSidebar({
                         to={`/c/${thread.id}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "block truncate rounded-chat-md border py-3 pr-10 pl-4 text-sm leading-normal font-medium transition-colors",
+                          "block truncate rounded-chat-md border py-2 pr-10 pl-3 text-sm leading-normal font-medium transition-colors pointer-coarse:min-h-11",
                           FOCUS_RING,
                           // 선택된 대화: 브랜드 테두리 + 옅은 브랜드 바탕 (글자는 대비를 위해 한 단계 진한 브랜드색)
                           active

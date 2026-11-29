@@ -29,9 +29,9 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
   const onHome = pathname === "/";
 
   return (
-    <div className="flex h-full w-16 flex-col items-center border-r border-chat-sidebar-border bg-chat-sidebar px-3 py-6">
-      {/* 로고 행: 펼친 사이드바의 로고 행(44px)과 같은 높이, 가로는 레일 가운데 */}
-      <div className="flex h-11 items-center">
+    <div className="flex h-full w-16 flex-col items-center border-r border-chat-sidebar-border bg-chat-sidebar px-3 py-4">
+      {/* 로고 행: 펼친 사이드바의 로고 행(40px)과 같은 높이, 가로는 레일 가운데 */}
+      <div className="flex h-10 shrink-0 items-center">
         <Tooltip content="사이드바 열기" side="right" className="font-chat">
           <button
             type="button"
@@ -54,11 +54,11 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
       </div>
 
       {/*
-        펼친 사이드바와 행 높이·간격을 똑같이 둬서(로고 행 아래 24px → 새 질문 44px → 10px → 검색 40px)
+        펼친 사이드바와 행 높이·간격을 똑같이 둬서(로고 행 아래 16px → 새 질문 40px → 6px → 검색 36px)
         여닫을 때 아이콘의 세로 위치가 그대로 유지되게 한다
       */}
-      <nav aria-label="바로 가기" className="mt-6 flex flex-col items-center gap-2.5">
-        <div className="flex h-11 items-center">
+      <nav aria-label="바로 가기" className="mt-4 flex shrink-0 flex-col items-center gap-1.5">
+        <div className="flex h-10 items-center pointer-coarse:min-h-11">
           <Tooltip content="새 질문" side="right" className="font-chat">
             <Link
               to="/"
@@ -74,7 +74,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
             </Link>
           </Tooltip>
         </div>
-        <div className="flex h-10 items-center">
+        <div className="flex h-9 items-center pointer-coarse:min-h-11">
           <Tooltip content="질문 검색" side="right" className="font-chat">
             <button
               type="button"
@@ -89,7 +89,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
       </nav>
 
       {/* 펼친 사이드바 하단의 개발자 콘솔 바로가기 버튼과 같은 세로 위치 */}
-      <div className="mt-auto flex h-[39px] items-center">
+      <div className="mt-auto flex h-[39px] shrink-0 items-center">
         <DevConsoleButton variant="icon" />
       </div>
     </div>
