@@ -57,7 +57,7 @@ export default function HomeView() {
 
   return (
     <>
-      {/* isolate: 커서 글로우(-z-10)를 이 영역 배경 위·내용 아래에 가둔다 */}
+      {/* isolate: 커서 글로우(-z-10)를 이 영역 배경 위·내용 아래에 가둔다. 푸터도 내부에 두어 배경과 이어지게 한다 */}
       <div className="chat-home-bg relative isolate flex min-h-0 flex-1 flex-col">
         <CursorGlow />
         {/* 데스크톱은 상단 바 없이 사이드바만, 모바일은 로고 + 메뉴(드로어 열기) (Figma 최종 09) */}
@@ -70,7 +70,7 @@ export default function HomeView() {
             가운데 정렬 대신 위에서부터 쌓는다: 추천 카드가 펼쳐져도 인사말·입력창 위치는 그대로,
             질문 영역만 아래로 늘어난다. 데스크톱 상단 여백은 화면 높이에 맞춰 48~144px
           */}
-          <div className="mx-auto flex w-full max-w-[832px] flex-col gap-6 px-5 pt-4 pb-10 sm:gap-7 sm:px-6 sm:pt-6 sm:pb-12 lg:px-0 lg:pt-[clamp(48px,14vh,144px)] lg:pb-16">
+          <div className="mx-auto flex w-full max-w-[832px] flex-col gap-6 px-5 pt-4 pb-8 sm:gap-7 sm:px-6 sm:pt-6 sm:pb-10 lg:px-0 lg:pt-[clamp(48px,14vh,144px)] lg:pb-12">
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-xs leading-normal font-medium text-chat-brand-text sm:text-sm">
                 학교생활의 첫 질문, GIST 챗봇
@@ -151,9 +151,9 @@ export default function HomeView() {
             </section>
           </div>
         </div>
-      </div>
 
-      <ChatFooter showCredit />
+        <ChatFooter showCredit />
+      </div>
     </>
   );
 }

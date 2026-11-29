@@ -45,8 +45,12 @@ export const suggestionCategories: SuggestionCategory[] = [
   },
 ];
 
-/** 화면 하단 안내문 (home / thread 공통). 모바일은 짧은 문구 (Figma 최종 09) */
+/** 화면 하단 면책 안내문 (홈 화면 데스크톱 / 모바일 / 대화 화면) */
 export const FOOTNOTE_TEXT =
-  "답변과 함께 관련 자료를 확인할 수 있어요. 중요한 일정과 신청 조건은 원문을 확인해 주세요.";
+  "GIST 챗봇은 AI로 생성된 답변이며 실수할 수 있습니다. 학사 일정·졸업 요건 등 중요한 정보는 공식 원문을 확인해 주세요.";
 
-export const FOOTNOTE_TEXT_SHORT = "중요한 일정과 신청 조건은 원문을 확인해 주세요.";
+export const FOOTNOTE_TEXT_SHORT =
+  "AI 답변은 부정확할 수 있어요. 중요한 정보는 공식 원문을 확인해 주세요.";
+
+export const FOOTNOTE_TEXT_THREAD =
+  "GIST 챗봇은 실수할 수 있습니다. 중요한 학사·행정 정보는 출처 원문을 확인해 주세요.";

@@ -172,7 +172,7 @@ export default function ThreadView() {
         <MessageList thread={thread} streaming={streaming} />
       </div>
 
-      <div className="flex shrink-0 justify-center px-4 pt-2 pb-5 sm:px-6 lg:px-12">
+      <div className="flex shrink-0 justify-center px-4 pt-2 pb-2.5 sm:px-6 lg:px-12">
         <Composer
           value={value}
           onChange={setValue}
