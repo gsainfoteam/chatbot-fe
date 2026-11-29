@@ -90,37 +90,37 @@ export default function ChatSidebar({
             GIST 챗봇
           </span>
         </Link>
-        {/* 드로어로 열리면 ChatShell이 이 버튼(data-sidebar-close)에 먼저 포커스를 준다 */}
-        <Tooltip content={closeLabel} className="font-chat">
-          <button
-            type="button"
-            onClick={onClose}
-            data-sidebar-close=""
-            aria-label={closeLabel}
-            className={cn(
-              "-mr-1 flex size-9 shrink-0 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink",
-              FOCUS_RING,
-            )}
-          >
-            <SidebarToggleIcon className="h-[18px] w-[23px]" aria-hidden="true" />
-          </button>
-        </Tooltip>
+        {/* 드로어로 열리면 ChatShell이 이 버튼(data-sidebar-close)에 먼저 포커스를 준다. 호버 툴팁 없이 aria-label만 둔다 */}
+        <button
+          type="button"
+          onClick={onClose}
+          data-sidebar-close=""
+          aria-label={closeLabel}
+          className={cn(
+            "-mr-1 flex size-9 shrink-0 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink",
+            FOCUS_RING,
+          )}
+        >
+          <SidebarToggleIcon className="h-[18px] w-[23px]" aria-hidden="true" />
+        </button>
       </div>
 
-      {/* 새 질문 + 질문 검색 */}
+      {/*
+        새 질문 + 질문 검색: 아이콘과 글자를 왼쪽 정렬해 두 행의 시작점을 맞춘다.
+        새 질문은 1px 테두리가 있어 안쪽 여백을 11px로 줄여 아이콘이 검색 아이콘(12px)과 같은 x에 오게 한다
+      */}
       <div className="flex shrink-0 flex-col gap-1.5">
         <Link
           to="/"
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-chat-md text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink pointer-coarse:min-h-11",
+            // 기본은 배경 없이 테두리만, 호버하면 연한 브랜드 바탕
+            "flex h-10 items-center gap-2 rounded-chat-md px-[11px] text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
             PRIMARY_BORDER_CLASS,
-            onHome &&
-              "bg-chat-brand-50 text-chat-brand-strong hover:bg-chat-brand-100/70 hover:text-chat-brand-strong",
             FOCUS_RING,
           )}
         >
-          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />새 질문
+          <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />새 질문
         </Link>
 
         <label

@@ -33,25 +33,24 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
     <div className="flex h-full w-16 flex-col items-center border-r border-chat-sidebar-border bg-chat-sidebar px-3 py-4">
       {/* 로고 행: 펼친 사이드바의 로고 행(40px)과 같은 높이, 가로는 레일 가운데 */}
       <div className="flex h-10 shrink-0 items-center">
-        <Tooltip content="사이드바 열기" side="right" className="font-chat">
-          <button
-            type="button"
-            onClick={() => onOpen()}
-            aria-label="사이드바 열기"
-            className={cn("group", RAIL_BUTTON)}
-          >
-            <img
-              src="/logo-mark.svg"
-              alt=""
-              aria-hidden="true"
-              className="size-7 object-contain group-hover:hidden group-focus-visible:hidden"
-            />
-            <SidebarToggleIcon
-              className="hidden h-[18px] w-[23px] group-hover:block group-focus-visible:block"
-              aria-hidden="true"
-            />
-          </button>
-        </Tooltip>
+        {/* 호버 툴팁 없이 aria-label만 둔다 (호버하면 로고 대신 열기 아이콘이 보인다) */}
+        <button
+          type="button"
+          onClick={() => onOpen()}
+          aria-label="사이드바 열기"
+          className={cn("group", RAIL_BUTTON)}
+        >
+          <img
+            src="/logo-mark.svg"
+            alt=""
+            aria-hidden="true"
+            className="size-7 object-contain group-hover:hidden group-focus-visible:hidden"
+          />
+          <SidebarToggleIcon
+            className="hidden h-[18px] w-[23px] group-hover:block group-focus-visible:block"
+            aria-hidden="true"
+          />
+        </button>
       </div>
 
       {/*
@@ -68,8 +67,8 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
               className={cn(
                 RAIL_BUTTON,
                 PRIMARY_BORDER_CLASS,
-                onHome &&
-                  "bg-chat-brand-50 text-chat-brand-strong hover:bg-chat-brand-100/70 hover:text-chat-brand-strong",
+                // 펼친 사이드바의 새 질문과 같이 기본은 배경 없이, 호버하면 연한 브랜드 바탕
+                "hover:bg-chat-brand-50 hover:text-chat-brand-strong",
               )}
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
