@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChatShellContext } from "./chatShellContext";
 import ChatSidebar from "./components/ChatSidebar";
 import ChatSidebarRail from "./components/ChatSidebarRail";
+import { Menu } from "lucide-react";
 import { hideWidgetLauncher, showWidgetLauncher } from "./widgetLauncher";
 
 const SIDEBAR_COLLAPSED_KEY = "gist-chatbot:sidebar-collapsed";
@@ -80,21 +81,13 @@ export default function ChatShell() {
     [updateCollapsed],
   );
 
-  const toggleSidebar = useCallback(() => {
-    const isDesktop = window.matchMedia(DESKTOP_QUERY).matches;
-    if (isDesktop) updateCollapsed(!collapsed);
-    else setDrawerOpen(true);
-  }, [collapsed, updateCollapsed]);
-
   const contextValue = useMemo(
     () => ({
-      sidebarCollapsed: collapsed,
       drawerOpen,
       openSidebar,
-      toggleSidebar,
       menuButtonRef,
     }),
-    [collapsed, drawerOpen, openSidebar, toggleSidebar],
+    [drawerOpen, openSidebar],
   );
 
   // 드로어가 열리면 닫기 버튼부터 포커스 (없으면 Base UI 기본: 첫 포커스 가능 요소)
@@ -147,17 +140,18 @@ export default function ChatShell() {
             <Dialog.Backdrop
               className={cn(
                 "fixed inset-0 z-50 bg-black/40 duration-200 lg:hidden",
-                "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none",
+                "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards motion-reduce:animate-none",
               )}
             />
             <Dialog.Popup
+              id="chat-sidebar-drawer"
               ref={drawerRef}
               aria-label="사이드바"
               initialFocus={focusDrawerClose}
               finalFocus={menuButtonRef}
               className={cn(
                 "fixed inset-y-0 left-0 z-50 w-[min(240px,85vw)] font-chat text-chat-ink shadow-chat-menu outline-none antialiased lg:hidden",
-                "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
+                "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left data-closed:fill-mode-forwards",
                 SIDEBAR_MOTION,
               )}
             >
@@ -167,6 +161,22 @@ export default function ChatShell() {
         </Dialog.Root>
 
         <main className="relative bg-chat-surface flex min-w-0 flex-1 flex-col">
+          {location.pathname.startsWith("/c/") && (
+            <div className="flex h-12 shrink-0 items-center px-3 lg:hidden">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => openSidebar()}
+                aria-label="사이드바 열기"
+                aria-expanded={drawerOpen}
+                aria-haspopup="dialog"
+                aria-controls="chat-sidebar-drawer"
+                className="flex size-11 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
+              >
+                <Menu className="size-6" strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

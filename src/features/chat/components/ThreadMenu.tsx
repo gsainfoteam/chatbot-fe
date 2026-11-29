@@ -13,9 +13,9 @@ interface ThreadMenuProps {
 }
 
 const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
+  "focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-chat-brand";
 
-/** 상단 바 "더 보기" 메뉴: 제목 바꾸기 / 대화 삭제 (항목 클릭 시 메뉴는 자동으로 닫힘) */
+/** 사이드바 각 대화의 메뉴: 제목 바꾸기 / 대화 및 첨부 이미지 삭제. */
 export default function ThreadMenu({ thread }: ThreadMenuProps) {
   const { id: threadId, title } = thread;
   const [renameOpen, setRenameOpen] = useState(false);
@@ -48,9 +48,9 @@ export default function ThreadMenu({ thread }: ThreadMenuProps) {
     <>
       <Menu.Root modal={false}>
         <Menu.Trigger
-          aria-label="더 보기"
+          aria-label={`"${title}" 대화 메뉴`}
           className={cn(
-            "flex size-9 items-center justify-center rounded-chat-md text-chat-ink-2 transition-colors hover:bg-chat-hover data-popup-open:bg-chat-hover",
+            "absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-chat-sm text-chat-sidebar-muted transition-colors hover:bg-chat-hover hover:text-chat-sidebar-ink data-popup-open:bg-chat-hover lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100",
             FOCUS_RING,
           )}
         >
@@ -64,7 +64,7 @@ export default function ThreadMenu({ thread }: ThreadMenuProps) {
             className={MENU_POSITIONER_CLASS}
           >
             <Menu.Popup
-              aria-label="대화 메뉴"
+              aria-label={`"${title}" 대화 메뉴`}
               data-slot="menu-content"
               className={cn(MENU_POPUP_CLASS, "w-[200px]")}
             >

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Plus, Search, Trash2, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { useChatStore } from "../chatStore";
 import { filterThreads, groupThreadsByDate } from "../threadGroups";
-import type { ChatThread } from "../types";
-import DeleteThreadDialog from "./DeleteThreadDialog";
+import ThreadMenu from "./ThreadMenu";
 import DevConsoleButton from "./DevConsoleButton";
 import { QuestionCircleIcon, SidebarToggleIcon } from "./SidebarIcons";
 
@@ -20,9 +19,6 @@ interface ChatSidebarProps {
 
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
-/** 촘촘히 붙은 행용 얇은 포커스 링 (옆 행을 넘지 않도록 1px, 오프셋 1px) */
-const ROW_FOCUS_RING =
-  "focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-chat-brand";
 
 /**
  * 좌측 사이드바(240px):
@@ -39,7 +35,6 @@ export default function ChatSidebar({
   const { pathname } = useLocation();
   const onHome = pathname === "/";
   const [query, setQuery] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<ChatThread | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -210,7 +205,7 @@ export default function ChatSidebar({
                 {group.threads.map((thread) => {
                   const active = thread.id === threadId;
                   return (
-                    // 쓰레기통은 호버·포커스 시 나타나고, 터치 기기에서는 항상 보인다
+                    // 대화 메뉴는 호버·포커스 시 나타나고, 모바일에서는 항상 보인다
                     <div key={thread.id} className="group relative">
                       <Link
                         to={`/c/${thread.id}`}
@@ -226,17 +221,7 @@ export default function ChatSidebar({
                       >
                         {thread.title}
                       </Link>
-                      <button
-                        type="button"
-                        aria-label={`"${thread.title}" 대화 삭제`}
-                        onClick={() => setPendingDelete(thread)}
-                        className={cn(
-                          "absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-chat-sm text-chat-sidebar-muted opacity-0 transition-opacity hover:bg-chat-brand-100/60 hover:text-destructive group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
-                          ROW_FOCUS_RING,
-                        )}
-                      >
-                        <Trash2 className="size-4" strokeWidth={1.8} aria-hidden="true" />
-                      </button>
+                      <ThreadMenu thread={thread} />
                     </div>
                   );
                 })}
@@ -248,7 +233,6 @@ export default function ChatSidebar({
 
       <DevConsoleButton />
 
-      <DeleteThreadDialog thread={pendingDelete} onClose={() => setPendingDelete(null)} />
     </aside>
   );
 }
