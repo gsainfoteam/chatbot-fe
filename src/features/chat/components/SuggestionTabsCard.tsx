@@ -127,7 +127,7 @@ export function SuggestionCategoryTabs({
               >
                 <Icon
                   className={cn(
-                    "size-[15px] shrink-0 transition-transform duration-200",
+                    "size-[17px] shrink-0 transition-transform duration-200",
                     isSelected && "scale-105",
                   )}
                   aria-hidden="true"
