@@ -67,16 +67,16 @@ export default function HomeView() {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/*
-            가운데 정렬 대신 위에서부터 쌓는다: 추천 카드가 펼쳐져도 인사말·입력창 위치는 그대로,
-            질문 영역만 아래로 늘어난다. 데스크톱 상단 여백은 화면 높이에 맞춰 48~144px
+            넓은 화면은 내용이 다 들어가면 세로 가운데에 둔다. 넘치면 위쪽 정렬로 바뀐다.
+            모바일은 위 빈칸을 줄이고, 더 큰 인사말과 입력창이 그 자리를 채운다.
           */}
-          <div className="mx-auto flex w-full max-w-[832px] flex-col gap-6 px-5 pt-4 pb-8 sm:gap-7 sm:px-6 sm:pt-6 sm:pb-10 lg:px-0 lg:pt-[clamp(48px,14vh,144px)] lg:pb-12">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-xs leading-normal font-medium text-chat-brand-text sm:text-sm">
+          <div className="mx-auto flex min-h-full w-full max-w-[832px] flex-col gap-8 px-5 pt-6 pb-8 [justify-content:safe_center] sm:gap-7 sm:px-6 sm:pt-10 sm:pb-10 lg:px-0 lg:py-12">
+            <div className="flex flex-col items-center gap-4 text-center sm:gap-3">
+              <p className="text-sm leading-normal font-medium text-chat-brand-text">
                 학교생활의 첫 질문, GIST 챗봇
               </p>
-              {/* 모바일(Figma 09)은 짧은 문구, 그 이상은 마우스를 가져가면 글자가 밀려나는 인사말 */}
-              <h1 className="text-[30px] leading-[1.35] font-bold break-keep text-chat-ink sm:hidden">
+              {/* 모바일은 짧은 문구를 크게, 그 이상은 마우스를 가져가면 글자가 밀려나는 인사말 */}
+              <h1 className="text-[40px] leading-[1.25] font-bold tracking-[-0.02em] break-keep text-chat-ink sm:hidden">
                 GIST가 처음이라면,
                 <span className="block text-chat-brand-text">여기서 물어보세요.</span>
               </h1>
@@ -87,7 +87,7 @@ export default function HomeView() {
                   { text: "궁금한 것부터 물어보세요.", className: "text-chat-brand-text" },
                 ]}
               />
-              <p className="text-xs leading-normal break-keep text-chat-muted sm:text-base">
+              <p className="max-w-[20rem] text-base leading-relaxed break-keep text-chat-muted sm:max-w-none sm:text-base">
                 학사부터 학교생활까지, 관련 자료와 함께 찾아드려요.
               </p>
             </div>
