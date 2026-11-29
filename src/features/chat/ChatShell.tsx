@@ -7,6 +7,7 @@ import ChatSidebar from "./components/ChatSidebar";
 import ChatSidebarRail from "./components/ChatSidebarRail";
 import { Menu } from "lucide-react";
 import { hideWidgetLauncher, showWidgetLauncher } from "./widgetLauncher";
+import { useSidebarSwipe } from "./useSidebarSwipe";
 
 const SIDEBAR_COLLAPSED_KEY = "gist-chatbot:sidebar-collapsed";
 /** Tailwind lg 브레이크포인트. 이 이상에서는 드로어 대신 고정 사이드바를 쓴다 */
@@ -39,6 +40,7 @@ export default function ChatShell() {
   const [focusSearchToken, setFocusSearchToken] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   // 라우트 이동 시 드로어 닫기 (이전 경로와 비교해 렌더 중에 상태를 맞춘다)
   if (drawerPathname !== location.pathname) {
@@ -89,6 +91,14 @@ export default function ChatShell() {
     }),
     [drawerOpen, openSidebar],
   );
+
+  useSidebarSwipe({
+    targetRef: mainRef,
+    enabled: !drawerOpen,
+    onOpen: openSidebar,
+    desktopQuery: DESKTOP_QUERY,
+    pathname: location.pathname,
+  });
 
   // 드로어가 열리면 닫기 버튼부터 포커스 (없으면 Base UI 기본: 첫 포커스 가능 요소)
   const focusDrawerClose = useCallback(
@@ -160,7 +170,7 @@ export default function ChatShell() {
           </Dialog.Portal>
         </Dialog.Root>
 
-        <main className="relative bg-chat-surface flex min-w-0 flex-1 flex-col">
+        <main ref={mainRef} className="relative bg-chat-surface flex min-w-0 flex-1 flex-col">
           {location.pathname.startsWith("/c/") && (
             <div className="flex h-12 shrink-0 items-center px-3 lg:hidden">
               <button
