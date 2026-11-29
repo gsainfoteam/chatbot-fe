@@ -310,6 +310,44 @@
   display: none;
 }
 
+/* 홈 추천 질문 카테고리 전환 애니메이션 */
+@keyframes suggestion-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes suggestion-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.suggestion-enter-right {
+  animation: suggestion-slide-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.suggestion-enter-left {
+  animation: suggestion-slide-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suggestion-enter-right,
+  .suggestion-enter-left {
+    animation: none;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

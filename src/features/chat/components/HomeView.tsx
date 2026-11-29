@@ -5,9 +5,13 @@ import Composer from "./Composer";
 import ChatFooter from "./ChatFooter";
 import CursorGlow from "./CursorGlow";
 import RepelHeading from "./RepelHeading";
-import SuggestionTabsCard from "./SuggestionTabsCard";
+import SuggestionTabsCard, {
+  SuggestionCategoryTabs,
+  type CategoryTransitionDirection,
+} from "./SuggestionTabsCard";
 import TrendingQuestionsCard from "./TrendingQuestionsCard";
 import { hasActiveStream, sendMessage, useChatStore } from "../chatStore";
+import { suggestionCategories, type SuggestionCategoryId } from "../suggestions";
 import { useSuggestedQuestions } from "../useSuggestedQuestions";
 
 /**
@@ -17,7 +21,26 @@ export default function HomeView() {
   const navigate = useNavigate();
   const { streaming } = useChatStore();
   const [value, setValue] = useState("");
+  const [categorySelection, setCategorySelection] = useState<{
+    id: SuggestionCategoryId;
+    direction: CategoryTransitionDirection;
+  }>({
+    id: suggestionCategories[0].id,
+    direction: 0,
+  });
   const trending = useSuggestedQuestions();
+
+  const handleSelectCategory = (nextId: SuggestionCategoryId) => {
+    setCategorySelection((prev) => {
+      if (prev.id === nextId) return prev;
+      const prevIdx = suggestionCategories.findIndex((c) => c.id === prev.id);
+      const nextIdx = suggestionCategories.findIndex((c) => c.id === nextId);
+      return {
+        id: nextId,
+        direction: nextIdx > prevIdx ? 1 : -1,
+      };
+    });
+  };
 
   // 위젯 세션이 하나라 다른 대화의 답변이 끝날 때까지는 새 질문을 보낼 수 없다
   // TODO(BE 연결): 429(질문 횟수 초과) 안내가 생기면 여기서 입력창·추천 질문도 잠근다
@@ -79,30 +102,41 @@ export default function HomeView() {
               autoFocus
             />
 
-            <section aria-labelledby="suggested-heading" className="flex flex-col gap-3">
-              <h2
-                id="suggested-heading"
-                className="text-sm leading-normal font-medium text-chat-sidebar-muted"
-              >
-                무엇부터 물어볼지 고민된다면
-              </h2>
+            <section aria-labelledby="suggested-heading" className="flex flex-col">
               {/*
-                데스크톱: [새내기 · 학교생활 · 진로 탭 카드, 320px] [요즘 뜨는 질문]
-                탭을 바꿔도 질문 3개만 교체돼 탭 카드 높이가 고정이므로, 두 카드를 같은 높이로 늘려
-                하단을 맞추고 요즘 뜨는 질문 내용은 세로 가운데에 둔다
-                모바일: 요즘 뜨는 질문이 맨 위, 그 아래 탭 카드
+                제목과 아이콘 탭을 같은 y축에 두고, 제목은 아래 카드들의 왼쪽 테두리보다 살짝(4px) 안쪽에서 시작한다.
+                아이콘 탭은 좌측 분류 카드 폭(320px) 오른쪽 끝에 붙어 아래 카드와 연결된다.
+              */}
+              <div className="flex w-full items-end justify-between gap-2 sm:w-[320px]">
+                <h2
+                  id="suggested-heading"
+                  className="pb-2 pl-1 text-sm leading-normal font-medium text-chat-sidebar-muted sm:pb-[7px]"
+                >
+                  무엇부터 물어볼지 고민된다면
+                </h2>
+                <SuggestionCategoryTabs
+                  selectedId={categorySelection.id}
+                  onSelect={handleSelectCategory}
+                />
+              </div>
+              {/*
+                데스크톱: [분류별 추천 질문 카드, 320px] [요즘 뜨는 질문, 나머지 폭]
+                두 카드 모두 헤더(20px) + 질문 3줄(각 36px)로 규격을 통일해 상·하단과 각 행의 기준선이 일치한다.
+                모바일: 연결된 폴더형 분류 카드가 위, 그 아래 요즘 뜨는 질문 카드.
               */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
+                <SuggestionTabsCard
+                  selectedId={categorySelection.id}
+                  direction={categorySelection.direction}
+                  onPick={(question) => submit(question)}
+                  disabled={blocked}
+                  className="sm:w-[320px] sm:shrink-0"
+                />
                 <TrendingQuestionsCard
                   state={trending}
                   disabled={blocked}
                   onPick={(item) => submit(item.question, item.prompt)}
-                  className="sm:order-2 sm:min-w-0 sm:flex-1 sm:justify-center"
-                />
-                <SuggestionTabsCard
-                  onPick={(question) => submit(question)}
-                  disabled={blocked}
-                  className="sm:order-1 sm:w-[320px] sm:shrink-0"
+                  className="sm:min-w-0 sm:flex-1"
                 />
               </div>
             </section>

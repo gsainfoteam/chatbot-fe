@@ -3,6 +3,7 @@ import type { SuggestedQuestionResponse } from "@/api/types";
 import { TRENDING_LIMIT, type SuggestedQuestionsState } from "../useSuggestedQuestions";
 import {
   SUGGESTION_CARD_CLASS,
+  SUGGESTION_CARD_HEADER_CLASS,
   SUGGESTION_LIST_CLASS,
   SUGGESTION_ROW_CLASS,
 } from "./SuggestionTabsCard";
@@ -30,7 +31,7 @@ function FireMark() {
 
 /**
  * '요즘 뜨는 질문' 카드 (Figma '02 후'): 추천 질문 API(관리자 질문 → 공지 기반 질문)에서 받은 질문.
- * 화면에는 question을 보여주고, 누르면 prompt(없으면 question)를 채팅으로 보낸다.
+ * 좌측 분류 카드와 헤더·행 높이·패딩을 동일하게 맞춰 나란히 섰을 때 상·하단과 각 행의 기준선이 일치한다.
  */
 export default function TrendingQuestionsCard({
   state,
@@ -40,18 +41,15 @@ export default function TrendingQuestionsCard({
 }: TrendingQuestionsCardProps) {
   return (
     <section aria-labelledby="trending-heading" className={cn(SUGGESTION_CARD_CLASS, className)}>
-      <h3
-        id="trending-heading"
-        className="flex items-center gap-1.5 px-5 text-xs leading-normal font-medium text-chat-brand-text"
-      >
+      <h3 id="trending-heading" className={SUGGESTION_CARD_HEADER_CLASS}>
         <FlameIcon className="size-[17px] shrink-0" aria-hidden="true" />
-        요즘 뜨는 질문
+        <span>요즘 뜨는 질문</span>
       </h3>
 
       {state.status === "loading" ? (
-        <div aria-busy="true" className="flex flex-col gap-1.5 px-5">
+        <div aria-busy="true" className="flex flex-col gap-1 px-5">
           {Array.from({ length: TRENDING_LIMIT }, (_, index) => (
-            <div key={index} className="flex h-8 items-center gap-2.5">
+            <div key={index} className="flex min-h-11 items-center gap-2.5 sm:min-h-9">
               <div className="size-6 shrink-0 animate-pulse rounded-full bg-chat-hover" />
               <div className="h-4 w-3/5 animate-pulse rounded bg-chat-hover" />
             </div>
@@ -59,7 +57,12 @@ export default function TrendingQuestionsCard({
           <span className="sr-only">요즘 뜨는 질문을 불러오는 중</span>
         </div>
       ) : (
-        <ul className={cn(SUGGESTION_LIST_CLASS, "gap-1.5")}>
+        <ul
+          className={cn(
+            SUGGESTION_LIST_CLASS,
+            "animate-in fade-in-0 duration-200 motion-reduce:animate-none",
+          )}
+        >
           {state.items.map((item) => (
             <li key={item.id}>
               <button
