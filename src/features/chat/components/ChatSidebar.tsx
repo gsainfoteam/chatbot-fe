@@ -70,12 +70,13 @@ export default function ChatSidebar({
       <div className="flex h-10 shrink-0 items-center justify-between">
         {/*
           로고는 접힌 레일의 로고와 같은 자리(가로 중심 31.5px)에 둬서 여닫을 때 움직이지 않게 한다.
-          사이드바 여백(16px)에서 1.5px 오른쪽으로 맞춘다
+          사이드바 여백(16px)에서 1.5px 오른쪽으로 맞춘다.
+          'GIST 챗봇' 문구는 로고와 접기 버튼 사이 남는 폭의 가운데에 둔다
         */}
         <Link
           to="/"
           className={cn(
-            "ml-[1.5px] flex min-w-0 items-center gap-[7px] rounded-chat-sm",
+            "ml-[1.5px] flex min-w-0 flex-1 items-center rounded-chat-sm",
             FOCUS_RING,
           )}
         >
@@ -85,7 +86,7 @@ export default function ChatSidebar({
             aria-hidden="true"
             className="h-[26px] w-7 shrink-0 object-contain"
           />
-          <span className="truncate text-[21.6px] leading-normal font-semibold tracking-[-0.04em]">
+          <span className="min-w-0 flex-1 truncate text-center text-[21.6px] leading-normal font-semibold tracking-[-0.04em]">
             GIST 챗봇
           </span>
         </Link>
