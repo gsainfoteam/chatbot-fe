@@ -346,8 +346,11 @@ export default function Composer({
         onDrop={handleDrop}
         className={cn(
           // 예전 홈 입력창(f86537a) 모양: radius 26, 1px 회색 테두리, 브랜드 그림자, 포커스 시 2px 링
-          "flex w-full flex-col gap-2.5 rounded-chat-xl bg-chat-surface shadow-chat-composer",
-          inline ? "px-3 py-2" : "px-[22px] pt-[18px] pr-[18px] pb-3",
+          "flex w-full flex-col gap-2.5 bg-chat-surface shadow-chat-composer",
+          // 한 줄(58px)은 캡슐 형태로, 첨부·여러 줄로 높아져도 반경은 29px까지만 유지한다.
+          inline
+            ? "rounded-[29px] p-2"
+            : "rounded-chat-xl px-[22px] pt-[18px] pr-[18px] pb-3",
           PRIMARY_BORDER_CLASS,
           TEXTAREA_FOCUS_RING,
           dragOver && "ring-2 ring-chat-brand",
