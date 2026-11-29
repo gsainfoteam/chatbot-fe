@@ -97,3 +97,37 @@ test("재생성은 연결 metadata로 매칭하고 원본 및 실패한 선점�
   assert.equal(result[0].regenerationAttempted, true);
   assert.equal(result[1].serverId, "regen");
 });
+
+test("이미지 단독 질문은 message_metadata ID 또는 [이미지 첨부]로 매칭하며 로컬 이미지를 유지한다", () => {
+  const localImage = {
+    id: "img-1",
+    name: "poster.png",
+    mimeType: "image/png",
+    size: 1234,
+    previewUrl: "blob:test-poster",
+  };
+  const local = [
+    { id: "lu", role: "user", text: "", images: [localImage], imageCount: 1 },
+    { id: "la", role: "assistant", text: "포스터 안내입니다.", status: "completed" },
+  ];
+  const history = [
+    saved("su", "user", "[이미지 첨부]", { imageCount: 1 }),
+    saved("sa", "assistant", "포스터 안내입니다."),
+  ];
+  const result = reconcileHistory(local, history, {
+    userId: "lu",
+    assistantId: "la",
+    question: "",
+    answer: "포스터 안내입니다.",
+    hasImages: true,
+    userServerId: "su",
+    assistantServerId: "sa",
+    previousIds: new Set(),
+  });
+  assert.equal(result.length, 2);
+  assert.equal(result[0].serverId, "su");
+  assert.equal(result[0].text, "");
+  assert.deepEqual(result[0].images, [localImage]);
+  assert.equal(result[0].imageCount, 1);
+  assert.equal(result[1].serverId, "sa");
+});

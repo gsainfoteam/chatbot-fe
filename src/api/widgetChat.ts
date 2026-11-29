@@ -2,6 +2,7 @@
 
 import axios from "axios";
 import type {
+  ChatImageUpload,
   CreateSessionRequest,
   CreateSessionResponse,
   FeedbackRating,
@@ -78,6 +79,7 @@ export function mapWidgetHistory(message: WidgetMessageResponse) {
     serverId: message.id,
     role: message.role,
     text: message.content,
+    ...(metadata.imageCount > 0 ? { imageCount: metadata.imageCount } : {}),
     feedback: message.feedback,
     status: "completed" as const,
     steps: metadata.steps,
@@ -100,12 +102,25 @@ export async function openWidgetResource(path: string): Promise<string> {
 export interface WidgetChatStreamOptions {
   signal?: AbortSignal; // 중지 시 사용할 AbortSignal (중지 버튼 등)
   onStep?: (step: AgentStep) => void; // 에이전트 진행 단계 (같은 id로 상태가 갱신되어 다시 옴)
+  images?: ChatImageUpload[]; // BAD 재생성 시 원래 첨부 이미지 재전송용
+}
+
+function buildMultipartChatBody(
+  payload: Record<string, unknown>,
+  images: ChatImageUpload[],
+): FormData {
+  const formData = new FormData();
+  formData.append("payload", JSON.stringify(payload));
+  for (const image of images) {
+    formData.append(`image_${image.id}`, image.file, image.name);
+  }
+  return formData;
 }
 
 /**
  * 위젯 SSE 채팅 스트림 공통 처리
  * @param path API 경로 (API_BASE_URL 기준 상대 경로)
- * @param body 요청 본문 (undefined면 본문 없이 전송)
+ * @param body 요청 본문 (FormData면 multipart, 일반 객체면 JSON, undefined면 본문 없음)
  * @param onChunk 스트림 청크를 받을 때마다 호출되는 콜백 (텍스트, 완료 여부)
  * @param onComplete 전체 응답이 완료되었을 때 호출되는 콜백 (최종 응답)
  * @param options.signal 중지 시 사용할 AbortSignal (중지 버튼 등)
@@ -119,16 +134,22 @@ async function streamWidgetChatResponse(
   options?: WidgetChatStreamOptions,
 ): Promise<void> {
   const sessionToken = getSessionToken();
+  const isMultipart = body instanceof FormData;
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
       Accept: "text/event-stream",
-      // 본문 없이 Content-Type: application/json을 보내면 Fastify가 400을 반환함
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      // FormData는 브라우저가 boundary 포함 Content-Type을 자동 설정해야 한다.
+      // 본문 없이 Content-Type: application/json을 보내면 Fastify가 400을 반환한다.
+      ...(!isMultipart && body !== undefined
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(body !== undefined
+      ? { body: isMultipart ? body : JSON.stringify(body) }
+      : {}),
     signal: options?.signal,
   });
 
@@ -136,6 +157,9 @@ async function streamWidgetChatResponse(
   let resources: SendChatResponse["sources"] = [];
   let externalSources: SendChatResponse["externalSources"] = [];
   let webSources: SendChatResponse["webSources"] = [];
+  let userMessageId: string | null | undefined;
+  let answerMessageId: string | undefined;
+  let imageSummary: string | null | undefined;
   await consumeWidgetStream(
     response,
     (event) => {
@@ -146,6 +170,9 @@ async function streamWidgetChatResponse(
             sources: resources,
             externalSources,
             webSources,
+            userMessageId,
+            answerMessageId,
+            imageSummary,
           });
           break;
         case "content":
@@ -164,6 +191,11 @@ async function streamWidgetChatResponse(
         case "web_sources":
           webSources = event.sources;
           break;
+        case "message_metadata":
+          userMessageId = event.metadata.userMessageId;
+          answerMessageId = event.metadata.answerMessageId;
+          imageSummary = event.metadata.imageSummary;
+          break;
       }
     },
     options?.signal,
@@ -173,6 +205,7 @@ async function streamWidgetChatResponse(
 /**
  * 채팅 메시지 전송 (스트리밍)
  * POST /api/v1/widget/messages/chat/stream
+ * 이미지가 없으면 JSON, 있으면 multipart/form-data(payload + image_<UUID>)로 전송한다.
  */
 export async function sendWidgetChatMessage(
   request: SendChatRequest,
@@ -180,9 +213,23 @@ export async function sendWidgetChatMessage(
   onComplete?: (response: SendChatResponse) => void,
   options?: WidgetChatStreamOptions,
 ): Promise<void> {
+  const images = request.images ?? [];
+  const body =
+    images.length > 0
+      ? buildMultipartChatBody(
+          {
+            ...(request.question.trim()
+              ? { question: request.question.trim() }
+              : {}),
+            images: images.map((image) => ({ id: image.id })),
+          },
+          images,
+        )
+      : { question: request.question };
+
   return streamWidgetChatResponse(
     "/v1/widget/messages/chat/stream",
-    request,
+    body,
     onChunk,
     onComplete,
     options,
@@ -192,6 +239,7 @@ export async function sendWidgetChatMessage(
 /**
  * BAD 피드백 답변 1회 재생성 (스트리밍)
  * POST /api/v1/widget/messages/:messageId/regenerate/stream
+ * 원본 질문에 이미지가 있었다면 같은 UUID로 multipart 전송한다(question 생략).
  */
 export async function regenerateWidgetAnswer(
   messageId: string,
@@ -199,9 +247,20 @@ export async function regenerateWidgetAnswer(
   onComplete?: (response: SendChatResponse) => void,
   options?: WidgetChatStreamOptions,
 ): Promise<void> {
+  const images = options?.images ?? [];
+  const body =
+    images.length > 0
+      ? buildMultipartChatBody(
+          {
+            images: images.map((image) => ({ id: image.id })),
+          },
+          images,
+        )
+      : undefined;
+
   return streamWidgetChatResponse(
     `/v1/widget/messages/${encodeURIComponent(messageId)}/regenerate/stream`,
-    undefined,
+    body,
     onChunk,
     onComplete,
     options,

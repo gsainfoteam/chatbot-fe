@@ -19,10 +19,15 @@ import {
   WidgetStreamError,
 } from "@/api/widgetStreamEvents";
 import { reconcileHistory, type HistoryTarget } from "./history";
+import {
+  imageValidationErrorMessage,
+  MAX_IMAGE_ATTACHMENTS,
+  type WidgetImageAttachment,
+} from "./imageAttachments";
 import type { ChatMessage, FeedbackRating } from "./types";
 import { uid } from "./utils";
 
-function errorNotice(error: unknown): string {
+function errorNotice(error: unknown, hasImages = false): string {
   const status =
     error instanceof WidgetStreamError
       ? error.status
@@ -31,13 +36,30 @@ function errorNotice(error: unknown): string {
         : undefined;
   if (status === 401)
     return "세션이 만료되었습니다. 다음 전송 시 새 대화를 시작합니다. 질문은 자동으로 다시 보내지 않습니다.";
-  if (status === 400) return "질문 내용 또는 답변 재생성 조건을 확인해 주세요.";
+  if (status === 413)
+    return `이미지 용량이나 개수 제한을 초과했습니다. 장당 10MB 이하, 최대 ${MAX_IMAGE_ATTACHMENTS}장까지 첨부할 수 있습니다.`;
+  if (status === 400)
+    return hasImages
+      ? "이미지를 처리할 수 없습니다. JPEG·PNG·WebP 형식의 정적 이미지인지 확인해 주세요."
+      : "질문 내용 또는 답변 재생성 조건을 확인해 주세요.";
   if (status === 404)
     return "해당 답변을 찾을 수 없어 대화 기록을 다시 확인했습니다.";
   if (status === 429) {
     return "요청이 많습니다. 진행 중인 답변을 기다린 후 나중에 직접 다시 시도해 주세요.";
   }
   return "응답을 완료하지 못했습니다. 대화 기록을 확인한 후 다시 질문해 주세요. 다시 전송하면 질문 횟수를 추가로 사용합니다.";
+}
+
+function findPrecedingUserMessage(
+  messages: ChatMessage[],
+  assistantMessageId: string,
+): ChatMessage | undefined {
+  const index = messages.findIndex((m) => m.id === assistantMessageId);
+  if (index <= 0) return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    if (messages[i].role === "user") return messages[i];
+  }
+  return undefined;
 }
 
 export function useWidgetConversation(options: {
@@ -64,6 +86,22 @@ export function useWidgetConversation(options: {
   const session = useRef(getSessionToken());
   const historyReady = useRef(false);
   const pendingTarget = useRef<HistoryTarget | undefined>(undefined);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const ownedImageUrlsRef = useRef<Set<string>>(new Set());
+
+  const revokeOwnedImageUrls = useCallback(() => {
+    for (const url of ownedImageUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    ownedImageUrlsRef.current.clear();
+  }, []);
+
+  const trackOwnedImages = useCallback((images: WidgetImageAttachment[]) => {
+    for (const image of images) {
+      if (image.previewUrl) ownedImageUrlsRef.current.add(image.previewUrl);
+    }
+  }, []);
 
   const syncHistory = useCallback(async (target?: HistoryTarget) => {
     const owner = active.current;
@@ -88,7 +126,7 @@ export function useWidgetConversation(options: {
     return history;
   }, []);
 
-  const handleError = useCallback((error: unknown) => {
+  const handleError = useCallback((error: unknown, hasImages = false) => {
     const status =
       error instanceof WidgetStreamError
         ? error.status
@@ -110,7 +148,7 @@ export function useWidgetConversation(options: {
       setNotice(null);
       return;
     }
-    setNotice(errorNotice(error));
+    setNotice(errorNotice(error, hasImages));
   }, []);
 
   useEffect(() => {
@@ -134,8 +172,9 @@ export function useWidgetConversation(options: {
       mounted.current = false;
       active.current?.controller.abort();
       active.current = null;
+      revokeOwnedImageUrls();
     };
-  }, [preview, syncHistory, handleError]);
+  }, [preview, syncHistory, handleError, revokeOwnedImageUrls]);
 
   // 실제 토큰 만료만 반영한다. 429의 재시도 시간을 임의로 계산하지 않는다.
   useEffect(() => {
@@ -161,6 +200,7 @@ export function useWidgetConversation(options: {
   const run = async (
     question?: string,
     original?: ChatMessage,
+    images?: WidgetImageAttachment[],
   ): Promise<boolean> => {
     if (
       active.current ||
@@ -168,20 +208,49 @@ export function useWidgetConversation(options: {
       (!original && limitReached && getSessionToken())
     )
       return false;
-    if (!original && (!question?.trim() || [...question].length > 4000)) {
-      setNotice(
-        "질문은 공백을 제외한 내용이 있어야 하며 최대 4,000자까지 입력할 수 있습니다.",
-      );
-      return false;
+    const trimmedQuestion = (question ?? "").trim();
+    const attached = original ? [] : (images ?? []);
+    if (!original) {
+      if (!trimmedQuestion && attached.length === 0) {
+        setNotice("질문을 입력하거나 이미지를 첨부해 주세요.");
+        return false;
+      }
+      if (trimmedQuestion.length > 4000 || [...trimmedQuestion].length > 4000) {
+        setNotice("질문은 최대 4,000자까지 입력할 수 있습니다.");
+        return false;
+      }
+      if (attached.length > MAX_IMAGE_ATTACHMENTS) {
+        setNotice(imageValidationErrorMessage("maxCount"));
+        return false;
+      }
     }
-    if (
-      original &&
-      (!original.serverId ||
+    let regenImages: WidgetImageAttachment[] = [];
+    if (original) {
+      if (
+        !original.serverId ||
         original.regenerationAttempted ||
         original.regeneratedAnswer ||
-        original.feedback !== "BAD")
-    )
-      return false;
+        original.feedback !== "BAD"
+      )
+        return false;
+      const precedingUser = findPrecedingUserMessage(
+        messagesRef.current,
+        original.id,
+      );
+      if (
+        precedingUser &&
+        (precedingUser.imageCount ?? 0) > 0 &&
+        !precedingUser.images?.length
+      ) {
+        setNotice(
+          "원본 이미지가 남아 있지 않아 답변을 다시 생성할 수 없습니다. 이미지를 다시 첨부해 질문해 주세요.",
+        );
+        return false;
+      }
+      regenImages = precedingUser?.images ?? [];
+    }
+    const requestImages = original ? regenImages : attached;
+    const hasRequestImages = requestImages.length > 0;
     if (!getSessionToken() && (!widgetKey || !getPageUrl()?.trim())) {
       setNotice(
         "위젯 키와 페이지 정보를 확인할 수 없습니다. 위젯을 다시 열어주세요.",
@@ -217,6 +286,7 @@ export function useWidgetConversation(options: {
         createdSession = true;
         session.current = response.sessionToken;
         pendingTarget.current = undefined;
+        revokeOwnedImageUrls();
         setMessages([
           {
             id: uid(),
@@ -230,6 +300,7 @@ export function useWidgetConversation(options: {
       if (session.current !== getSessionToken()) {
         session.current = getSessionToken();
         pendingTarget.current = undefined;
+        revokeOwnedImageUrls();
         setLimitReached(false);
         setMessages([]);
       }
@@ -244,7 +315,8 @@ export function useWidgetConversation(options: {
       target = {
         userId,
         assistantId: request.messageId,
-        question,
+        question: original ? undefined : trimmedQuestion,
+        hasImages: hasRequestImages,
         previousIds: new Set(
           history.flatMap((m) => (m.serverId ? [m.serverId] : [])),
         ),
@@ -261,12 +333,24 @@ export function useWidgetConversation(options: {
           throw new WidgetStreamError("http", "Regeneration unavailable", 400);
         }
       }
+      if (userId && attached.length > 0) {
+        trackOwnedImages(attached);
+      }
       setMessages((prev) => [
         ...prev.map((m) =>
           m.id === original?.id ? { ...m, regenerationAttempted: true } : m,
         ),
         ...(userId
-          ? [{ id: userId, role: "user" as const, text: question! }]
+          ? [
+              {
+                id: userId,
+                role: "user" as const,
+                text: trimmedQuestion,
+                ...(attached.length > 0
+                  ? { images: attached, imageCount: attached.length }
+                  : {}),
+              },
+            ]
           : []),
         {
           id: request.messageId,
@@ -282,7 +366,12 @@ export function useWidgetConversation(options: {
         window.parent?.postMessage(
           {
             type: "WM_MESSAGE_SENT",
-            message: { id: userId, text: question, role: "user" },
+            message: {
+              id: userId,
+              text: trimmedQuestion,
+              role: "user",
+              ...(attached.length > 0 ? { imageCount: attached.length } : {}),
+            },
           },
           "*",
         );
@@ -302,11 +391,18 @@ export function useWidgetConversation(options: {
         completed = true;
         request.streaming = false;
         target!.answer = response.answer;
+        if (response.userMessageId)
+          target!.userServerId = response.userMessageId;
+        if (response.answerMessageId)
+          target!.assistantServerId = response.answerMessageId;
         setMessages((prev) =>
           prev.map((m) =>
             m.id === request.messageId
               ? {
                   ...m,
+                  ...(response.answerMessageId
+                    ? { serverId: response.answerMessageId }
+                    : {}),
                   text: response.answer,
                   sources: response.sources,
                   externalSources: response.externalSources,
@@ -332,6 +428,7 @@ export function useWidgetConversation(options: {
       };
       const streamOptions = {
         signal: request.controller.signal,
+        ...(original && regenImages.length > 0 ? { images: regenImages } : {}),
         onStep: (step: import("./types").AgentStep) => {
           if (!acceptsEvents()) return;
           setMessages((prev) =>
@@ -356,7 +453,10 @@ export function useWidgetConversation(options: {
         );
       else
         await sendWidgetChatMessage(
-          { question: question! },
+          {
+            question: trimmedQuestion,
+            ...(attached.length > 0 ? { images: attached } : {}),
+          },
           onChunk,
           onComplete,
           streamOptions,
@@ -365,7 +465,7 @@ export function useWidgetConversation(options: {
       if (!isCurrent()) return questionSent;
       request.streaming = false;
       const cancelled = request.controller.signal.aborted;
-      if (!cancelled) handleError(error);
+      if (!cancelled) handleError(error, hasRequestImages);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === request.messageId
@@ -475,6 +575,7 @@ export function useWidgetConversation(options: {
     session.current = null;
     historyReady.current = false;
     pendingTarget.current = undefined;
+    revokeOwnedImageUrls();
     setLimitReached(false);
     setNotice(null);
     setMessages([
@@ -493,8 +594,8 @@ export function useWidgetConversation(options: {
     notice,
     limitReached,
     handleFeedback,
-    sendQuestion: (text: string) =>
-      feedbackLock.current ? Promise.resolve(false) : run(text),
+    sendQuestion: (text: string, images?: WidgetImageAttachment[]) =>
+      feedbackLock.current ? Promise.resolve(false) : run(text, undefined, images),
     regenerateAnswer: (msg: ChatMessage) =>
       feedbackLock.current ? Promise.resolve(false) : run(undefined, msg),
     stop,

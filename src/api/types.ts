@@ -166,8 +166,15 @@ export interface CreateSessionResponse {
   expiresIn: number;
 }
 
+export interface ChatImageUpload {
+  id: string;
+  file: Blob;
+  name: string;
+}
+
 export interface SendChatRequest {
   question: string;
+  images?: ChatImageUpload[];
 }
 
 export interface SendChatResponse {
@@ -182,6 +189,10 @@ export interface SendChatResponse {
   externalSources?: ExternalSource[];
   // 웹 검색 출처 (SSE web_sources 이벤트)
   webSources?: WebSource[];
+  // SSE message_metadata 이벤트가 전달한 서버 ID 및 이미지 요약
+  userMessageId?: string | null;
+  answerMessageId?: string;
+  imageSummary?: string | null;
 }
 
 // 답변 피드백 관련 타입
