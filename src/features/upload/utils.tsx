@@ -41,9 +41,7 @@ export interface SemesterExpiryPreset {
  * GIST 학기 기준 만료일을 계산합니다.
  * 1학기(3~8월)는 8월 31일, 2학기(9~2월)는 2월 말일입니다.
  */
-export function getSemesterExpiryPresets(
-  now: Date = new Date(),
-): {
+export function getSemesterExpiryPresets(now: Date = new Date()): {
   currentSemester: SemesterExpiryPreset;
   nextSemester: SemesterExpiryPreset;
 } {
@@ -113,9 +111,10 @@ export function formatKoreanDate(value: string | Date): string {
  * date 입력값을 해당 날짜의 마지막 시각 ISO 문자열로 변환.
  * 빈 값이면 undefined(무기한), 유효하지 않거나 과거/현재면 오류 메시지.
  */
-export function parseFutureExpiresAt(
-  inputValue: string,
-): { expiresAt?: string; error?: string } {
+export function parseFutureExpiresAt(inputValue: string): {
+  expiresAt?: string;
+  error?: string;
+} {
   const trimmed = inputValue.trim();
   if (!trimmed) return {};
 

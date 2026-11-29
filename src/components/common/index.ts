@@ -1,10 +1,7 @@
 export { default as Button } from "./Button";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
 export { default as ConfirmDialog } from "./ConfirmDialog";
-export type {
-  ConfirmDialogProps,
-  ConfirmDialogVariant,
-} from "./ConfirmDialog";
+export type { ConfirmDialogProps, ConfirmDialogVariant } from "./ConfirmDialog";
 export { default as Dialog } from "./Dialog";
 export type { DialogProps, DialogSize } from "./Dialog";
 export { default as DatePicker } from "./DatePicker";
@@ -24,3 +21,10 @@ export type {
   TooltipProviderProps,
   TooltipSide,
 } from "./Tooltip";
+export { default as Input } from "./Input";
+export { default as SegmentedControl } from "./SegmentedControl";
+export type {
+  SegmentedControlOption,
+  SegmentedControlProps,
+  SegmentedControlSize,
+} from "./SegmentedControl";

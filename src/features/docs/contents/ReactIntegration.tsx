@@ -1,3 +1,4 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import { Link } from "react-router-dom";
 import CodeBlock from "@/components/CodeBlock";
 
@@ -19,23 +20,28 @@ const TipCode = ({ children }: { children: string }) => (
 export default function ReactIntegration() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">React 연동</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        React, Next.js 등 컴포넌트 기반 앱에서는 스크립트 한 줄과 속성 하나로
-        연동이 끝납니다. 별도 패키지 설치나 래퍼 컴포넌트가 필요하지 않습니다.
-      </p>
+      <ConsolePageHeader
+        title="React 연동"
+        description={
+          <>
+            React, Next.js 등 컴포넌트 기반 앱에서는 스크립트 한 줄과 속성
+            하나로 연동이 끝납니다. 별도 패키지 설치나 래퍼 컴포넌트가 필요하지
+            않습니다.
+          </>
+        }
+      />
 
       <div className="space-y-8">
         {/* 원리 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             어떻게 동작하나요
           </h2>
           <ul className="space-y-2 text-gray-700 list-disc list-inside">
             <li>
               위젯은 <Code>iframe</Code> 안에서 실행되고, 로더는{" "}
-              <Code>Shadow DOM</Code>에 런처를 그립니다. 앱의 CSS나 상태
-              관리와 충돌하지 않습니다.
+              <Code>Shadow DOM</Code>에 런처를 그립니다. 앱의 CSS나 상태 관리와
+              충돌하지 않습니다.
             </li>
             <li>
               트리거는 <Code>document</Code> 레벨 클릭 위임으로 동작합니다.{" "}
@@ -51,7 +57,7 @@ export default function ReactIntegration() {
 
         {/* Step 1 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <Step n={1} />
             스크립트 추가
           </h2>
@@ -116,7 +122,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Step 2 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <Step n={2} />
             트리거 붙이기
           </h2>
@@ -155,8 +161,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     data-chatbot-toggle
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    열림/닫힘 토글. 열림 상태에 맞춰{" "}
-                    <Code>aria-expanded</Code>가 자동으로 붙습니다
+                    열림/닫힘 토글. 열림 상태에 맞춰 <Code>aria-expanded</Code>
+                    가 자동으로 붙습니다
                   </td>
                 </tr>
                 <tr>
@@ -176,21 +182,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <p className="text-sm text-blue-900">
-              💡 기본 런처를 그대로 두고 트리거를 추가로 달아도 됩니다. 둘 다 같은
-              패널을 엽니다.
+              💡 기본 런처를 그대로 두고 트리거를 추가로 달아도 됩니다. 둘 다
+              같은 패널을 엽니다.
             </p>
           </div>
         </section>
 
         {/* Step 3 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <Step n={3} />
             상태를 컴포넌트에서 쓰기 (선택)
           </h2>
           <p className="text-gray-700 mb-4">
-            열림 여부를 UI에 반영하거나 코드로 열고 닫아야 하면 아래 훅을 프로젝트에
-            복사해 쓰세요. 로더가 아직 로드되지 않았을 때는{" "}
+            열림 여부를 UI에 반영하거나 코드로 열고 닫아야 하면 아래 훅을
+            프로젝트에 복사해 쓰세요. 로더가 아직 로드되지 않았을 때는{" "}
             <Code>chatbot:onLoad</Code> 이벤트를 기다렸다가 구독합니다.
           </p>
           <CodeBlock
@@ -253,13 +259,13 @@ export function useChatbot() {
 
         {/* TypeScript */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             TypeScript 타입 선언
           </h2>
           <p className="text-gray-700 mb-4">
             <Code>window.ChatbotWidget</Code>에 타입을 붙이려면 아래 선언 파일을
-            프로젝트에 추가하세요. 로드 전에는 명령 큐(배열)일 수 있어 유니온으로
-            선언합니다.
+            프로젝트에 추가하세요. 로드 전에는 명령 큐(배열)일 수 있어
+            유니온으로 선언합니다.
           </p>
           <CodeBlock
             code={`// src/types/chatbot-widget.d.ts
@@ -311,7 +317,7 @@ export {};`}
 
         {/* 동적 로딩 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             컴포넌트에서 동적으로 로드하기 (선택)
           </h2>
           <p className="text-gray-700 mb-4">
@@ -351,15 +357,15 @@ export function ChatbotLoader({ widgetKey, launcher = "icon", position = "right"
           />
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <p className="text-sm text-blue-900">
-              💡 <TipCode>StrictMode</TipCode>에서 effect가 두 번 실행되어도 로더가
-              중복 인스턴스를 정리하므로 런처는 하나만 남습니다.
+              💡 <TipCode>StrictMode</TipCode>에서 effect가 두 번 실행되어도
+              로더가 중복 인스턴스를 정리하므로 런처는 하나만 남습니다.
             </p>
           </div>
         </section>
 
         {/* 이벤트 활용 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             이벤트 활용
           </h2>
           <p className="text-gray-700 mb-4">
@@ -383,14 +389,20 @@ useEffect(() => {
           />
           <p className="text-sm text-gray-600 mt-4">
             Google Analytics를 직접 호출하는 예시는{" "}
-            <Link to="/docs/examples" className="text-[#df3326] hover:underline">
+            <Link
+              to="/docs/examples"
+              className="text-[#df3326] hover:underline"
+            >
               Examples
             </Link>
             의 Google Analytics 연동 예제를 참고하세요.
           </p>
           <p className="text-sm text-gray-600 mt-4">
             전체 이벤트 목록은{" "}
-            <Link to="/docs/api/javascript" className="text-[#df3326] hover:underline">
+            <Link
+              to="/docs/api/javascript"
+              className="text-[#df3326] hover:underline"
+            >
               JavaScript API
             </Link>
             를 참고하세요.
@@ -399,14 +411,13 @@ useEffect(() => {
 
         {/* 주의사항 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             알아두면 좋은 점
           </h2>
           <ul className="space-y-3 text-gray-700 list-disc list-inside">
             <li>
               <strong>SSR</strong>: <Code>window</Code>는 브라우저에서만
-              존재합니다. 로더 접근은 항상 <Code>useEffect</Code> 안에서
-              하세요.
+              존재합니다. 로더 접근은 항상 <Code>useEffect</Code> 안에서 하세요.
             </li>
             <li>
               <strong>라우트 이동</strong>: SPA에서 URL이 바뀌어도 위젯은 그대로
@@ -419,8 +430,8 @@ useEffect(() => {
               <Code>chatbot:onLoad</Code>를 기다리거나 선언적 트리거를 쓰세요.
             </li>
             <li>
-              <strong>패널 위치</strong>: 헤더처럼 모서리와 먼 곳에 트리거를 두면{" "}
-              <Code>data-mode="center"</Code>로 화면 중앙 모달 형태가 더
+              <strong>패널 위치</strong>: 헤더처럼 모서리와 먼 곳에 트리거를
+              두면 <Code>data-mode="center"</Code>로 화면 중앙 모달 형태가 더
               자연스럽습니다.
             </li>
           </ul>

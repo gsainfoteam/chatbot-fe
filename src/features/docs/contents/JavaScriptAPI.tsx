@@ -1,17 +1,26 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function JavaScriptAPI() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">JavaScript API</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        위젯 설치 후 <code className="bg-gray-100 px-2 py-1 rounded text-sm">window.ChatbotWidget</code> 객체를 통해 위젯을 제어하고 이벤트를 감지할 수 있습니다.
-      </p>
+      <ConsolePageHeader
+        title="JavaScript API"
+        description={
+          <>
+            위젯 설치 후{" "}
+            <code className="bg-gray-100 px-2 py-1 rounded text-sm">
+              window.ChatbotWidget
+            </code>{" "}
+            객체를 통해 위젯을 제어하고 이벤트를 감지할 수 있습니다.
+          </>
+        }
+      />
 
       <div className="space-y-8">
         {/* 위젯 제어 API */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             위젯 제어 API
           </h2>
           <CodeBlock
@@ -54,12 +63,12 @@ ChatbotWidget.destroy();`}
 
         {/* 선언적 트리거 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             선언적 트리거
           </h2>
           <p className="text-gray-700 mb-4">
-            JavaScript 호출 없이 속성만으로 페이지의 어떤 요소든 트리거로 만들 수
-            있습니다. document 레벨 클릭 위임이라 나중에 렌더링된 요소에도
+            JavaScript 호출 없이 속성만으로 페이지의 어떤 요소든 트리거로 만들
+            수 있습니다. document 레벨 클릭 위임이라 나중에 렌더링된 요소에도
             동작합니다.
           </p>
           <CodeBlock
@@ -70,21 +79,31 @@ ChatbotWidget.destroy();`}
           />
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <p className="text-sm text-blue-900">
-              💡 <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">data-chatbot-toggle</code>,{" "}
-              <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">data-chatbot-open</code> 요소에는 열림 상태에 맞춰{" "}
-              <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">aria-expanded</code>가 자동으로 설정됩니다.
+              💡{" "}
+              <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">
+                data-chatbot-toggle
+              </code>
+              ,{" "}
+              <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">
+                data-chatbot-open
+              </code>{" "}
+              요소에는 열림 상태에 맞춰{" "}
+              <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">
+                aria-expanded
+              </code>
+              가 자동으로 설정됩니다.
             </p>
           </div>
         </section>
 
         {/* 로드 전 명령 큐 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             로드 전 명령 큐
           </h2>
           <p className="text-gray-700 mb-4">
-            스크립트가 로드되기 전에 호출해야 하면 배열에 명령을 쌓아 두세요. 로드
-            직후 순서대로 실행됩니다.
+            스크립트가 로드되기 전에 호출해야 하면 배열에 명령을 쌓아 두세요.
+            로드 직후 순서대로 실행됩니다.
           </p>
           <CodeBlock
             code={`<script>
@@ -99,7 +118,7 @@ ChatbotWidget.destroy();`}
 
         {/* 이벤트 훅 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             이벤트 훅
           </h2>
           <CodeBlock
@@ -143,8 +162,11 @@ ChatbotWidget.off("onMessage", handler);`}
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
                     로더 초기화 완료. 로드 전에는 window 이벤트{" "}
-                    <code className="bg-gray-100 px-1 rounded">chatbot:onLoad</code>로
-                    받고, 로드 후에는 <code className="bg-gray-100 px-1 rounded">ready()</code>를
+                    <code className="bg-gray-100 px-1 rounded">
+                      chatbot:onLoad
+                    </code>
+                    로 받고, 로드 후에는{" "}
+                    <code className="bg-gray-100 px-1 rounded">ready()</code>를
                     쓰세요
                   </td>
                 </tr>
@@ -170,7 +192,9 @@ ChatbotWidget.off("onMessage", handler);`}
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
                     열림 상태가 바뀔 때. 페이로드{" "}
-                    <code className="bg-gray-100 px-1 rounded">{"{ open: boolean }"}</code>
+                    <code className="bg-gray-100 px-1 rounded">
+                      {"{ open: boolean }"}
+                    </code>
                   </td>
                 </tr>
                 <tr>
@@ -212,7 +236,7 @@ ChatbotWidget.off("onMessage", handler);`}
 
         {/* 색상 동적 업데이트 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             색상 동적 업데이트
           </h2>
           <p className="text-gray-700 mb-4">
@@ -232,17 +256,26 @@ ChatbotWidget.off("onMessage", handler);`}
             language="javascript"
           />
           <p className="text-sm text-gray-600 mt-4">
-            💡 색상 값은 <code className="bg-gray-100 px-2 py-1 rounded text-sm">#</code> 없이 6자리 hex 코드로 입력하세요.
-            </p>
+            💡 색상 값은{" "}
+            <code className="bg-gray-100 px-2 py-1 rounded text-sm">#</code>{" "}
+            없이 6자리 hex 코드로 입력하세요.
+          </p>
         </section>
 
         {/* CustomEvent 방식 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             CustomEvent 방식
           </h2>
           <p className="text-gray-700 mb-4">
-            <code className="bg-gray-100 px-2 py-1 rounded text-sm">ChatbotWidget.on()</code> 외에도 브라우저의 <code className="bg-gray-100 px-2 py-1 rounded text-sm">CustomEvent</code>를 직접 사용할 수 있습니다.
+            <code className="bg-gray-100 px-2 py-1 rounded text-sm">
+              ChatbotWidget.on()
+            </code>{" "}
+            외에도 브라우저의{" "}
+            <code className="bg-gray-100 px-2 py-1 rounded text-sm">
+              CustomEvent
+            </code>
+            를 직접 사용할 수 있습니다.
           </p>
           <CodeBlock
             code={`window.addEventListener("chatbot:onOpen", (event) => {

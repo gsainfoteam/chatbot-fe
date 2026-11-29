@@ -1,17 +1,18 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function Advanced() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Advanced Topics</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        고급 사용법과 최적화 팁을 알아보세요.
-      </p>
+      <ConsolePageHeader
+        title="Advanced Topics"
+        description={<>고급 사용법과 최적화 팁을 알아보세요.</>}
+      />
 
       <div className="space-y-12">
         {/* 동적 색상 변경 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             동적 색상 변경
           </h2>
           <p className="text-gray-700 mb-4">
@@ -46,7 +47,7 @@ ChatbotWidget.on("onReady", () => {
 
         {/* 커스텀 이벤트 처리 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             커스텀 이벤트 처리
           </h2>
           <p className="text-gray-700 mb-4">
@@ -84,7 +85,7 @@ window.removeEventListener("chatbot:onOpen", handler);`}
 
         {/* 위젯 상태 관리 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             위젯 상태 관리
           </h2>
           <p className="text-gray-700 mb-4">
@@ -127,7 +128,7 @@ ChatbotWidget.on("onClose", () => {
 
         {/* 성능 최적화 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             성능 최적화
           </h2>
           <div className="space-y-4">
@@ -194,7 +195,7 @@ unsubscribe();`}
 
         {/* 여러 위젯 인스턴스 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             여러 위젯 키 사용
           </h2>
           <p className="text-gray-700 mb-4">
@@ -212,7 +213,7 @@ unsubscribe();`}
 
         {/* 접근성 고려사항 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             접근성 고려사항
           </h2>
           <p className="text-gray-700 mb-4">
@@ -229,7 +230,7 @@ unsubscribe();`}
 
         {/* SEO 고려사항 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             SEO 고려사항
           </h2>
           <p className="text-gray-700 mb-4">

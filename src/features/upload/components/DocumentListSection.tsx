@@ -13,17 +13,17 @@ import type {
 } from "@/api/upload";
 import type { DocumentItem, DocumentStatus, Organization } from "@/api/types";
 import {
-  CalendarIcon,
-  ClockIcon,
-  EllipsisVerticalIcon,
-  EyeIcon,
-  RefreshIcon,
-  SearchIcon,
-  ShareIcon,
-  TrashIcon,
-  TransferIcon,
-  UnlinkIcon,
-} from "@/components/Icons";
+  Calendar as CalendarIcon,
+  Clock as ClockIcon,
+  EllipsisVertical as EllipsisVerticalIcon,
+  Eye as EyeIcon,
+  RefreshCw as RefreshIcon,
+  Search as SearchIcon,
+  Share2 as ShareIcon,
+  Trash2 as TrashIcon,
+  ArrowRightLeft as TransferIcon,
+  Unlink as UnlinkIcon,
+} from "lucide-react";
 import {
   Button,
   ConfirmDialog,
@@ -57,7 +57,9 @@ interface DocumentListSectionProps {
   onSortOrderChange: (sort: AccessibleUploadSort) => void;
   onPageChange: (page: number) => void;
   onRetryFetch: () => void;
-  onDocumentsChange: (updater: (prev: DocumentItem[]) => DocumentItem[]) => void;
+  onDocumentsChange: (
+    updater: (prev: DocumentItem[]) => DocumentItem[],
+  ) => void;
   onDocumentMutation: (
     previousDocument: DocumentItem,
     nextDocument: DocumentItem | null,
@@ -144,7 +146,7 @@ function renderDocumentStatusBadge(status: DocumentStatus) {
       );
     case "queued":
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-chat-hover px-1.5 py-0.5 text-xs font-medium text-chat-ink-2">
           처리 대기 중
         </span>
       );
@@ -171,7 +173,7 @@ function renderDocumentStatusBadge(status: DocumentStatus) {
 
 function renderExpiredBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-chat-hover px-1.5 py-0.5 text-xs font-medium text-chat-ink-2">
       만료
     </span>
   );
@@ -691,16 +693,16 @@ export default function DocumentListSection({
       aria-label="문서"
       className="upload-document-panel flex min-w-0 flex-col"
     >
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
         <label className="relative block min-w-0 flex-1">
           <span className="sr-only">문서 검색</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-chat-subtle" />
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
             placeholder="문서 검색"
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white pr-4 pl-10 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/25"
+            className="h-10 w-full rounded-chat-md border border-chat-border bg-chat-surface pr-4 pl-10 text-sm text-chat-ink outline-none transition-colors placeholder:text-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20"
           />
         </label>
         <div className="grid grid-cols-2 gap-2.5 sm:flex">
@@ -714,7 +716,7 @@ export default function DocumentListSection({
             variant="form"
             width="full"
             className="sm:w-[140px]"
-            triggerClassName="border-gray-200"
+            triggerClassName="border-chat-border"
           />
           <Select
             ariaLabel="문서 정렬"
@@ -726,25 +728,25 @@ export default function DocumentListSection({
             variant="form"
             width="full"
             className="sm:w-[160px]"
-            triggerClassName="border-gray-200"
+            triggerClassName="border-chat-border"
           />
         </div>
       </div>
 
       {showBulkBar && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5">
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-chat-md border border-chat-border bg-chat-sidebar px-4 py-2.5">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-chat-ink-2">
             <input
               ref={selectAllRef}
               type="checkbox"
               checked={allSelectableSelected}
               onChange={toggleSelectAll}
               disabled={bulkActionInProgress}
-              className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)] disabled:cursor-not-allowed"
+              className="h-4 w-4 cursor-pointer rounded border-chat-border accent-[var(--color-primary)] disabled:cursor-not-allowed"
             />
             전체 선택
           </label>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-chat-subtle">
             {selectedIds.size > 1
               ? `${selectedIds.size}개 선택됨 · 선택한 문서의 작업 메뉴에서 함께 처리합니다.`
               : selectedIds.size === 1
@@ -765,34 +767,34 @@ export default function DocumentListSection({
         </div>
       )}
 
-      <div className="document-list-scroll mt-5 flex-1">
+      <div className="document-list-scroll mt-4 flex-1">
         {pollingError && (
-          <div className="mb-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="mb-3 rounded-chat-md bg-amber-50 px-4 py-3 text-sm text-amber-800">
             {pollingError}
           </div>
         )}
 
         {listLoading ? (
-          <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-gray-200 bg-white text-sm text-gray-500">
+          <div className="flex min-h-[240px] items-center justify-center rounded-chat-md border border-chat-border bg-chat-surface text-sm text-chat-subtle">
             목록을 불러오는 중...
           </div>
         ) : organizationEmptyMessage ? (
-          <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+          <div className="flex min-h-[240px] items-center justify-center rounded-chat-md border border-chat-border bg-chat-surface p-6 text-center text-sm text-chat-subtle">
             {organizationEmptyMessage}
           </div>
         ) : listError ? (
-          <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 bg-white p-6 text-center">
+          <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-chat-md border border-chat-border bg-chat-surface p-6 text-center">
             <p className="text-sm text-red-600">{listError}</p>
             <button
               type="button"
               onClick={onRetryFetch}
-              className="cursor-pointer text-sm font-medium text-[#df3326] hover:underline"
+              className="cursor-pointer text-sm font-medium text-chat-brand-strong hover:underline"
             >
               다시 시도
             </button>
           </div>
         ) : documents.length === 0 ? (
-          <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-gray-200 bg-white text-sm text-gray-500">
+          <div className="flex min-h-[240px] items-center justify-center rounded-chat-md border border-chat-border bg-chat-surface text-sm text-chat-subtle">
             {searchQuery.trim() || statusFilter !== "all"
               ? "조건에 맞는 문서가 없습니다."
               : "표시할 문서가 없습니다."}
@@ -813,8 +815,7 @@ export default function DocumentListSection({
               const expiryLabel = item.expiresAt
                 ? formatKoreanDate(item.expiresAt)
                 : "무기한";
-              const hasShared =
-                (item.sharedOrganizations?.length ?? 0) > 0;
+              const hasShared = (item.sharedOrganizations?.length ?? 0) > 0;
 
               return (
                 <article
@@ -832,12 +833,12 @@ export default function DocumentListSection({
                     if (window.getSelection()?.toString()) return;
                     toggleSelected(item.id);
                   }}
-                  className={`rounded-lg border bg-white p-4 transition-colors ${
+                  className={`rounded-chat-md border bg-chat-surface p-4 transition-colors ${
                     canManage ? "cursor-pointer" : ""
                   } ${
                     isSelected
-                      ? "border-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/30"
-                      : "border-gray-200 hover:border-gray-300"
+                      ? "border-chat-brand ring-1 ring-chat-brand/20"
+                      : "border-chat-border hover:border-chat-border"
                   }`}
                 >
                   <div className="flex min-w-0 items-start gap-3">
@@ -852,11 +853,11 @@ export default function DocumentListSection({
                           ? undefined
                           : "관리 권한이 있는 문서만 선택할 수 있습니다."
                       }
-                      className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-chat-border accent-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <div className="min-w-0 flex-1">
                       <h3
-                        className="block truncate font-semibold text-gray-900"
+                        className="block truncate font-semibold text-chat-ink"
                         title={item.title}
                       >
                         {item.title}
@@ -875,16 +876,14 @@ export default function DocumentListSection({
                             소유
                           </span>
                         )}
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-chat-hover px-2 py-0.5 text-xs text-chat-ink-2">
                           <ClockIcon className="h-3.5 w-3.5" />
                           <strong className="font-bold">
-                            {item.expiresAt
-                              ? `~${expiryLabel}`
-                              : expiryLabel}
+                            {item.expiresAt ? `~${expiryLabel}` : expiryLabel}
                           </strong>
                         </span>
                       </div>
-                      <p className="mt-2 text-sm leading-6 text-gray-500">
+                      <p className="mt-2 text-sm leading-6 text-chat-subtle">
                         {item.ownerOrganization
                           ? `${item.ownerOrganization.name} · `
                           : ""}
@@ -930,10 +929,10 @@ export default function DocumentListSection({
                           )
                         }
                         disabled={bulkActionInProgress}
-                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-chat-md transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                           isMenuOpen
-                            ? "bg-gray-100 text-gray-900"
-                            : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                            ? "bg-chat-hover text-chat-ink"
+                            : "text-chat-subtle hover:bg-chat-hover hover:text-chat-ink"
                         }`}
                       >
                         <EllipsisVerticalIcon className="h-5 w-5" />
@@ -944,26 +943,24 @@ export default function DocumentListSection({
                           id={`document-menu-${item.id}`}
                           role="menu"
                           aria-label={`${item.title} 문서 작업`}
-                          className="absolute right-0 top-full z-30 mt-1.5 flex w-52 flex-col gap-0.5 rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg"
+                          className="absolute right-0 top-full z-30 mt-1.5 flex w-52 flex-col gap-0.5 rounded-chat-md border border-chat-border bg-chat-surface p-1.5 shadow-lg"
                         >
                           {isBulkMenu && (
                             <>
-                              <p className="px-3 py-1.5 text-xs font-medium text-gray-500">
+                              <p className="px-3 py-1.5 text-xs font-medium text-chat-subtle">
                                 선택한 {selectedDocuments.length}개 문서에 적용
                               </p>
-                              <div className="mx-1.5 my-0.5 border-t border-gray-200" />
+                              <div className="mx-1.5 my-0.5 border-t border-chat-border" />
                             </>
                           )}
                           {canView && !isBulkMenu ? (
                             <a
-                              href={getResourceLink(
-                                item.gcsPdfPath as string,
-                              )}
+                              href={getResourceLink(item.gcsPdfPath as string)}
                               target="_blank"
                               rel="noopener noreferrer"
                               role="menuitem"
                               onClick={() => setOpenDocumentMenuId(null)}
-                              className="flex cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                              className="flex cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink"
                             >
                               <EyeIcon className="h-[18px] w-[18px] shrink-0" />
                               보기
@@ -978,7 +975,7 @@ export default function DocumentListSection({
                                   ? BULK_UNAVAILABLE_TITLE
                                   : "처리 완료 후 문서를 볼 수 있습니다."
                               }
-                              className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-400"
+                              className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-subtle"
                             >
                               <EyeIcon className="h-[18px] w-[18px] shrink-0" />
                               보기
@@ -993,7 +990,7 @@ export default function DocumentListSection({
                                 openExpiryEdit(bulkTargets);
                               }}
                               disabled={updatingExpiry || bulkActionInProgress}
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <CalendarIcon className="h-[18px] w-[18px] shrink-0" />
                               유효기간 변경
@@ -1040,7 +1037,7 @@ export default function DocumentListSection({
                                           currentTime,
                                         ) ?? "현재 재처리할 수 없습니다.")
                               }
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <RefreshIcon
                                 className={`h-[18px] w-[18px] shrink-0 ${
@@ -1074,7 +1071,7 @@ export default function DocumentListSection({
                                   ? "선택한 문서 중 공유 권한이 없는 문서가 있습니다."
                                   : undefined
                               }
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <ShareIcon className="h-[18px] w-[18px] shrink-0" />
                               다른 조직에 공유
@@ -1095,7 +1092,7 @@ export default function DocumentListSection({
                               title={
                                 isBulkMenu ? BULK_UNAVAILABLE_TITLE : undefined
                               }
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <UnlinkIcon className="h-[18px] w-[18px] shrink-0" />
                               공유 해제
@@ -1116,7 +1113,7 @@ export default function DocumentListSection({
                               title={
                                 isBulkMenu ? BULK_UNAVAILABLE_TITLE : undefined
                               }
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-chat-ink-2 transition-colors hover:bg-chat-hover hover:text-chat-ink disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <TransferIcon className="h-[18px] w-[18px] shrink-0" />
                               소유권 이양
@@ -1124,7 +1121,7 @@ export default function DocumentListSection({
                           )}
                           {canManage && (
                             <>
-                              <div className="mx-1.5 my-0.5 border-t border-gray-200" />
+                              <div className="mx-1.5 my-0.5 border-t border-chat-border" />
                               <button
                                 type="button"
                                 role="menuitem"
@@ -1142,12 +1139,10 @@ export default function DocumentListSection({
                                 disabled={
                                   deletingId === item.id || bulkActionInProgress
                                 }
-                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-chat-brand-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <TrashIcon className="h-[18px] w-[18px] shrink-0" />
-                                {deletingId === item.id
-                                  ? "삭제 중..."
-                                  : "삭제"}
+                                {deletingId === item.id ? "삭제 중..." : "삭제"}
                               </button>
                             </>
                           )}
@@ -1168,7 +1163,7 @@ export default function DocumentListSection({
         pageInfo.filteredTotal > 0 && (
           <nav
             aria-label="문서 목록 페이지"
-            className="mt-5 flex items-center justify-center border-t border-gray-100 pt-4"
+            className="mt-5 flex items-center justify-center border-t border-chat-border pt-4"
           >
             <div className="flex items-center gap-2">
               <Button
@@ -1179,7 +1174,7 @@ export default function DocumentListSection({
               >
                 이전
               </Button>
-              <span className="min-w-16 text-center text-sm font-medium text-gray-700">
+              <span className="min-w-16 text-center text-sm font-medium text-chat-ink-2">
                 {pageInfo.number} / {Math.max(1, pageInfo.totalPages)}
               </span>
               <Button
@@ -1211,6 +1206,7 @@ export default function DocumentListSection({
           if (!nextOpen && !updatingExpiry) setExpiryEdit(null);
         }}
         title="유효기간 변경"
+        icon={<CalendarIcon className="size-5" />}
         description="문서가 활성화될 기간을 설정합니다."
         size="md"
         closeDisabled={updatingExpiry}
@@ -1237,20 +1233,20 @@ export default function DocumentListSection({
         {expiryEdit && (
           <>
             {expiryDocument ? (
-              <p className="truncate text-sm font-medium text-gray-800">
+              <p className="truncate text-sm font-medium text-chat-ink">
                 문서: {expiryDocument.title}
               </p>
             ) : (
-              <p className="text-sm font-medium text-gray-800">
+              <p className="text-sm font-medium text-chat-ink">
                 선택한 {expiryEdit.ids.length}개 문서의 유효기간을 함께
                 변경합니다.
               </p>
             )}
 
             {expiryDocument && (
-              <p className="flex items-center justify-between gap-3 rounded-md bg-gray-50 px-3 py-2.5 text-sm text-gray-600">
+              <p className="flex items-center justify-between gap-3 rounded-chat-md bg-chat-sidebar px-3 py-2.5 text-sm text-chat-muted">
                 <span>현재 유효기간</span>
-                <strong className="shrink-0 font-medium text-gray-900">
+                <strong className="shrink-0 font-medium text-chat-ink">
                   {expiryDocument.expiresAt
                     ? `~${formatKoreanDate(expiryDocument.expiresAt)}`
                     : "무기한"}
@@ -1292,7 +1288,7 @@ export default function DocumentListSection({
               <div>
                 <label
                   htmlFor="document-expiry-date"
-                  className="mb-1.5 block text-sm font-medium text-gray-700"
+                  className="mb-1.5 block text-sm font-medium text-chat-ink-2"
                 >
                   만료일
                 </label>
@@ -1314,7 +1310,7 @@ export default function DocumentListSection({
                     )
                   }
                 />
-                <p className="mt-1.5 text-xs text-gray-500">
+                <p className="mt-1.5 text-xs text-chat-subtle">
                   지정한 날짜의 자정 전까지 챗봇 답변에 사용됩니다.
                 </p>
               </div>
@@ -1323,7 +1319,7 @@ export default function DocumentListSection({
             {expiryEdit.error && (
               <p
                 role="alert"
-                className="whitespace-pre-line rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+                className="whitespace-pre-line rounded-chat-md bg-chat-brand-50 px-3 py-2 text-sm text-red-700"
               >
                 {expiryEdit.error}
               </p>

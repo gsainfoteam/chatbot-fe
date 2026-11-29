@@ -1,5 +1,15 @@
+import { ConsolePage, ConsolePageHeader } from "@/features/console/ConsolePage";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  BarChart3,
+  CheckCircle2,
+  Globe,
+  KeyRound,
+  MessageSquare,
+  TrendingUp,
+} from "lucide-react";
 import {
   ComposedChart,
   Area,
@@ -14,9 +24,9 @@ import {
 } from "recharts";
 import { getWidgetKeysUsage } from "@/api/usage";
 import { getWidgetKeys } from "@/api/widgetKeys";
-import { InfoTooltip, Select } from "@/components/common";
+import { InfoTooltip, SegmentedControl, Select } from "@/components/common";
 import type { UsageData, DomainStat } from "@/api/types";
-import { UnansweredQuestionsSection } from "@/features/unanswered-questions";
+import { cn } from "@/lib/utils";
 import ChartTooltip from "./components/ChartTooltip";
 import ResolutionRateTooltipContent from "./components/ResolutionRateTooltipContent";
 import {
@@ -28,6 +38,19 @@ import {
   formatResolutionRate,
   combineResolutionRate,
 } from "./utils";
+
+const DATE_RANGE_OPTIONS: Array<{ value: "7d" | "30d" | "90d"; label: string }> =
+  [
+    { value: "7d", label: "7일" },
+    { value: "30d", label: "30일" },
+    { value: "90d", label: "90일" },
+  ];
+
+const GROUP_BY_OPTIONS: Array<{ value: "1d" | "7d" | "30d"; label: string }> = [
+  { value: "1d", label: "일별" },
+  { value: "7d", label: "주별" },
+  { value: "30d", label: "월별" },
+];
 
 export default function DashboardContent() {
   const [selectedWidgetKey, setSelectedWidgetKey] = useState<string | "all">(
@@ -219,125 +242,230 @@ export default function DashboardContent() {
     }));
   }, [startDate, endDate, groupBy, groupedData]);
 
-  // 총 사용량 계산 (API가 이미 필터링된 데이터 반환)
+  // 요약 지표 계산
   const totalTokens = usageData.reduce((sum, d) => sum + d.tokens, 0);
   const totalRequests = usageData.reduce((sum, d) => sum + d.requests, 0);
+  const dayCount = usageData.length || 1;
+  const dailyAvgTokens = Math.floor(totalTokens / dayCount);
+  const dailyAvgRequests = Math.floor(totalRequests / dayCount);
+  const avgTokensPerRequest =
+    totalRequests > 0 ? Math.floor(totalTokens / totalRequests) : 0;
+  const peakDay = usageData.length
+    ? usageData.reduce((best, d) => (d.tokens > best.tokens ? d : best))
+    : null;
+
+  const knownAppIds = useMemo(
+    () => new Set(widgetKeys.flatMap((k) => k.allowedAppIds ?? [])),
+    [widgetKeys],
+  );
+  const knownDomains = useMemo(
+    () => new Set(widgetKeys.flatMap((k) => k.allowedDomains ?? [])),
+    [widgetKeys],
+  );
+
+  const sortedDomainStats = useMemo(
+    () => [...filteredStats.domainStats].sort((a, b) => b.tokens - a.tokens),
+    [filteredStats.domainStats],
+  );
+  const sortedWidgetStats = useMemo(
+    () => [...allStats].sort((a, b) => b.totalTokens - a.totalTokens),
+    [allStats],
+  );
+  const totalAllTokens = useMemo(
+    () => allStats.reduce((sum, item) => sum + item.totalTokens, 0),
+    [allStats],
+  );
 
   const hasError = error || keysError;
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">대시보드</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            위젯 키별·출처(도메인 또는 앱 ID)별 사용량 통계를 확인하세요.
+    <ConsolePage>
+      <ConsolePageHeader
+        title="사용량 대시보드"
+        description="위젯별·출처별 사용량과 답변 현황을 확인하세요."
+      />
+
+      {hasError && (
+        <div className="mb-4 rounded-chat-md border border-red-100 bg-red-50 px-4 py-6 text-center">
+          <p className="font-medium text-red-600">
+            사용량 데이터를 불러오는데 실패했습니다.
+          </p>
+          <p className="mt-1 text-sm text-chat-subtle">
+            {(error ?? keysError) instanceof Error
+              ? (error ?? keysError)!.message
+              : "알 수 없는 오류"}
           </p>
         </div>
+      )}
 
-        {hasError && (
-          <div className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-6 text-center">
-            <p className="font-medium text-red-600">
-              사용량 데이터를 불러오는데 실패했습니다.
-            </p>
-            <p className="mt-1 text-sm text-gray-500">
-              {(error ?? keysError) instanceof Error
-                ? (error ?? keysError)!.message
-                : "알 수 없는 오류"}
-            </p>
-          </div>
-        )}
+      {!hasError && (
+        <div className="space-y-4">
+          {/* 상단 컴팩트 필터 바 */}
+          <section
+            aria-label="대시보드 필터"
+            className="flex flex-col gap-2 rounded-chat-lg border border-chat-border bg-chat-sidebar p-3 md:flex-row md:items-center md:justify-between"
+          >
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:min-w-0 md:flex-1 md:items-center">
+              <Select
+                ariaLabel="위젯 키 선택"
+                value={selectedWidgetKey}
+                onValueChange={handleWidgetKeyChange}
+                options={[
+                  { value: "all", label: "모든 위젯 키" },
+                  ...widgetKeys.map((key) => ({
+                    value: key.id,
+                    label: `${key.name}${key.secretKey === "***" ? " (공유받음)" : ""}`,
+                  })),
+                ]}
+                selectedLabel={
+                  selectedWidgetKey === "all"
+                    ? "모든 위젯 키"
+                    : (widgetKeys.find((k) => k.id === selectedWidgetKey)
+                        ?.name ?? "모든 위젯 키")
+                }
+                variant="form"
+                width="full"
+                className="md:w-auto md:min-w-0 md:max-w-[220px] md:flex-1 md:shrink"
+                disabled={keysLoading}
+              />
+              <Select
+                ariaLabel="출처(도메인 또는 앱 ID) 선택"
+                value={selectedDomain}
+                onValueChange={setSelectedDomain}
+                options={[
+                  { value: "all", label: "모든 출처" },
+                  ...sources.map((source) => ({
+                    value: source,
+                    label: source,
+                  })),
+                ]}
+                variant="form"
+                width="full"
+                className="md:w-auto md:min-w-0 md:max-w-[220px] md:flex-1 md:shrink"
+              />
+            </div>
 
-        {!hasError && (
-          <>
-        {/* Filters */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4 mb-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <Select
-              label="위젯 키"
-              value={selectedWidgetKey}
-              onValueChange={handleWidgetKeyChange}
-              options={[
-                { value: "all", label: "모든 위젯 키" },
-                ...widgetKeys.map((key) => ({
-                  value: key.id,
-                  label: `${key.name}${key.secretKey === "***" ? " (공유받음)" : ""} (${key.secretKey})`,
-                })),
-              ]}
-              selectedLabel={
-                selectedWidgetKey === "all"
-                  ? "모든 위젯 키"
-                  : (widgetKeys.find((k) => k.id === selectedWidgetKey)?.name ??
-                    "모든 위젯 키")
-              }
-              width="lg"
-              disabled={keysLoading}
-            />
-            <Select
-              label="출처(도메인 또는 앱 ID)"
-              value={selectedDomain}
-              onValueChange={setSelectedDomain}
-              options={[
-                { value: "all", label: "모든 출처" },
-                ...sources.map((source) => ({ value: source, label: source })),
-              ]}
-              width="lg"
-            />
-            <Select
-              label="기간"
-              value={dateRange}
-              onValueChange={(v) => setDateRange(v as "7d" | "30d" | "90d")}
-              options={[
-                { value: "7d", label: "최근 7일" },
-                { value: "30d", label: "최근 30일" },
-                { value: "90d", label: "최근 90일" },
-              ]}
-              width="sm"
-            />
-            <Select
-              label="그룹화"
-              value={groupBy}
-              onValueChange={(v) => setGroupBy(v as "1d" | "7d" | "30d")}
-              options={[
-                { value: "1d", label: "일별" },
-                { value: "7d", label: "주별" },
-                { value: "30d", label: "월별" },
-              ]}
-              width="sm"
-            />
-          </div>
-        </div>
+            <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
+              <SegmentedControl
+                ariaLabel="조회 기간"
+                value={dateRange}
+                onValueChange={setDateRange}
+                options={DATE_RANGE_OPTIONS}
+              />
+              <SegmentedControl
+                ariaLabel="집계 단위"
+                value={groupBy}
+                onValueChange={setGroupBy}
+                options={GROUP_BY_OPTIONS}
+              />
+            </div>
+          </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-4">
-            {/* Total Spend / Usage */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4">
-              <div className="mb-3">
-                <h2 className="text-base font-semibold text-gray-900 mb-0.5">
-                  총 토큰 사용량
-                </h2>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-gray-900">
-                    {totalTokens.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-gray-500">토큰</span>
-                </div>
+          {/* 상단 KPI 4열 요약 */}
+          <section
+            aria-label="핵심 사용량 지표"
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          >
+            <div className="rounded-chat-lg border border-chat-border bg-chat-surface px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-chat-subtle">
+                <span>총 토큰 사용량</span>
+                <Activity className="size-3.5 shrink-0" />
               </div>
+              {isLoading ? (
+                <div className="mt-2 h-7 w-24 animate-pulse rounded-chat-sm bg-chat-hover" />
+              ) : (
+                <p className="mt-1.5 text-xl font-bold tracking-tight text-chat-ink tabular-nums">
+                  {totalTokens.toLocaleString()}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-chat-subtle tabular-nums">
+                일평균 {dailyAvgTokens.toLocaleString()} 토큰
+              </p>
+            </div>
 
-              {/* Chart */}
-              <div className="mt-4">
+            <div className="rounded-chat-lg border border-chat-border bg-chat-surface px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-chat-subtle">
+                <span>총 요청 수</span>
+                <MessageSquare className="size-3.5 shrink-0" />
+              </div>
+              {isLoading ? (
+                <div className="mt-2 h-7 w-20 animate-pulse rounded-chat-sm bg-chat-hover" />
+              ) : (
+                <p className="mt-1.5 text-xl font-bold tracking-tight text-chat-ink tabular-nums">
+                  {totalRequests.toLocaleString()}건
+                </p>
+              )}
+              <p className="mt-1 text-xs text-chat-subtle tabular-nums">
+                일평균 {dailyAvgRequests.toLocaleString()}건 ·{" "}
+                {avgTokensPerRequest.toLocaleString()} 토큰/건
+              </p>
+            </div>
+
+            <div className="rounded-chat-lg border border-chat-border bg-chat-surface px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-chat-subtle">
+                <span className="flex items-center gap-1">
+                  해결률
+                  <InfoTooltip
+                    content={<ResolutionRateTooltipContent />}
+                    label="해결률 설명"
+                  />
+                </span>
+                <CheckCircle2 className="size-3.5 shrink-0" />
+              </div>
+              {isLoading ? (
+                <div className="mt-2 h-7 w-16 animate-pulse rounded-chat-sm bg-chat-hover" />
+              ) : (
+                <p className="mt-1.5 text-xl font-bold tracking-tight text-chat-ink tabular-nums">
+                  {formatResolutionRate(filteredStats.resolutionRate)}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-chat-subtle">
+                선택한 필터 기준 답변 해결 비율
+              </p>
+            </div>
+
+            <div className="rounded-chat-lg border border-chat-border bg-chat-surface px-4 py-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-chat-subtle">
+                <span>최다 사용일</span>
+                <TrendingUp className="size-3.5 shrink-0" />
+              </div>
+              {isLoading ? (
+                <div className="mt-2 h-7 w-24 animate-pulse rounded-chat-sm bg-chat-hover" />
+              ) : (
+                <p className="mt-1.5 text-xl font-bold tracking-tight text-chat-ink tabular-nums">
+                  {peakDay ? peakDay.date : "—"}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-chat-subtle tabular-nums">
+                {peakDay
+                  ? `${peakDay.tokens.toLocaleString()} 토큰`
+                  : "집계된 데이터 없음"}
+              </p>
+            </div>
+          </section>
+
+          {/* 차트 2열 나란히 */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* 토큰 사용량 추이 */}
+            <section className="min-w-0 rounded-chat-lg border border-chat-border bg-chat-surface">
+              <div className="flex items-center justify-between gap-3 border-b border-chat-border px-4 py-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-chat-ink">
+                  <Activity className="size-4 text-chat-subtle" />
+                  토큰 사용량 추이
+                </h2>
+                <span className="text-xs text-chat-subtle tabular-nums">
+                  {totalTokens.toLocaleString()} 토큰
+                </span>
+              </div>
+              <div className="p-4">
                 {isLoading ? (
-                  <div className="h-44 flex items-center justify-center text-gray-500">
-                    로딩 중...
-                  </div>
+                  <div className="h-[200px] animate-pulse rounded-chat-md bg-chat-sidebar" />
                 ) : chartData.length === 0 ? (
-                  <div className="h-44 flex items-center justify-center text-gray-500">
+                  <div className="flex h-[200px] items-center justify-center text-sm text-chat-subtle">
                     데이터가 없습니다.
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height={180}>
+                  <ResponsiveContainer width="100%" height={200}>
                     <ComposedChart
                       data={chartData.map((d) => ({
                         date: getChartDateLabel(d.date, groupBy),
@@ -356,26 +484,29 @@ export default function DashboardContent() {
                         >
                           <stop
                             offset="0%"
-                            stopColor="#df3326"
-                            stopOpacity={0.4}
+                            stopColor="var(--chat-brand)"
+                            stopOpacity={0.35}
                           />
                           <stop
                             offset="100%"
-                            stopColor="#df3326"
+                            stopColor="var(--chat-brand)"
                             stopOpacity={0}
                           />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--chat-border)"
+                      />
                       <XAxis
                         dataKey="date"
-                        tick={{ fontSize: 11, fill: "#6b7280" }}
+                        tick={{ fontSize: 11, fill: "var(--chat-subtle)" }}
                         angle={-45}
                         textAnchor="end"
                         height={44}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: "#6b7280" }}
+                        tick={{ fontSize: 11, fill: "var(--chat-subtle)" }}
                         tickFormatter={(value: number) => {
                           if (value >= 1000000)
                             return `${(value / 1000000).toFixed(1)}M`;
@@ -399,13 +530,13 @@ export default function DashboardContent() {
                       <Line
                         type="monotone"
                         dataKey="tokens"
-                        stroke="#df3326"
+                        stroke="var(--chat-brand)"
                         strokeWidth={2}
                         dot={false}
                         activeDot={{
-                          r: 6,
-                          fill: "#df3326",
-                          stroke: "#fff",
+                          r: 5,
+                          fill: "var(--chat-brand)",
+                          stroke: "var(--chat-surface)",
                           strokeWidth: 2,
                         }}
                       />
@@ -413,34 +544,28 @@ export default function DashboardContent() {
                   </ResponsiveContainer>
                 )}
               </div>
-            </div>
+            </section>
 
-            {/* Requests Chart */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4">
-              <div className="mb-3">
-                <h2 className="text-base font-semibold text-gray-900 mb-0.5">
-                  총 요청 수
+            {/* 요청 수 추이 */}
+            <section className="min-w-0 rounded-chat-lg border border-chat-border bg-chat-surface">
+              <div className="flex items-center justify-between gap-3 border-b border-chat-border px-4 py-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-chat-ink">
+                  <BarChart3 className="size-4 text-chat-subtle" />
+                  요청 수 추이
                 </h2>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-gray-900">
-                    {totalRequests.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-gray-500">건</span>
-                </div>
+                <span className="text-xs text-chat-subtle tabular-nums">
+                  {totalRequests.toLocaleString()}건
+                </span>
               </div>
-
-              {/* Chart */}
-              <div className="mt-4">
+              <div className="p-4">
                 {isLoading ? (
-                  <div className="h-44 flex items-center justify-center text-gray-500">
-                    로딩 중...
-                  </div>
+                  <div className="h-[200px] animate-pulse rounded-chat-md bg-chat-sidebar" />
                 ) : chartData.length === 0 ? (
-                  <div className="h-44 flex items-center justify-center text-gray-500">
+                  <div className="flex h-[200px] items-center justify-center text-sm text-chat-subtle">
                     데이터가 없습니다.
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height={180}>
+                  <ResponsiveContainer width="100%" height={200}>
                     <BarChart
                       data={chartData.map((d) => ({
                         date: getChartDateLabel(d.date, groupBy),
@@ -449,16 +574,19 @@ export default function DashboardContent() {
                       }))}
                       margin={{ top: 4, right: 8, left: 0, bottom: 4 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--chat-border)"
+                      />
                       <XAxis
                         dataKey="date"
-                        tick={{ fontSize: 11, fill: "#6b7280" }}
+                        tick={{ fontSize: 11, fill: "var(--chat-subtle)" }}
                         angle={-45}
                         textAnchor="end"
                         height={44}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: "#6b7280" }}
+                        tick={{ fontSize: 11, fill: "var(--chat-subtle)" }}
                         tickFormatter={(value: number) => value.toString()}
                       />
                       <Tooltip
@@ -467,260 +595,188 @@ export default function DashboardContent() {
                       />
                       <Bar
                         dataKey="requests"
-                        fill="#3b82f6"
+                        fill="var(--chart-2)"
                         radius={[4, 4, 0, 0]}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-4">
-            {/* Summary */}
-            {(() => {
-              const dayCount = usageData.length || 1;
-              const dailyAvgTokens = Math.floor(totalTokens / dayCount);
-              const dailyAvgRequests = Math.floor(totalRequests / dayCount);
-              const peakDay = usageData.length
-                ? usageData.reduce((best, d) =>
-                    d.tokens > best.tokens ? d : best,
-                  )
-                : null;
-              return (
-                <div className="bg-white rounded-lg border border-gray-200 p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                    사용량 요약
-                  </h3>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        총 토큰
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {totalTokens.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        총 요청
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {totalRequests.toLocaleString()}건
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        일평균 토큰
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {dailyAvgTokens.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        일평균 요청
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {dailyAvgRequests.toLocaleString()}건
-                      </p>
-                    </div>
-                    <div>
-                      <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        해결률
-                        <InfoTooltip
-                          content={<ResolutionRateTooltipContent />}
-                          label="해결률 설명"
-                        />
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {formatResolutionRate(filteredStats.resolutionRate)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                        평균 토큰/건
-                      </p>
-                      <p className="text-lg font-semibold text-gray-900 tabular-nums mt-0.5">
-                        {totalRequests > 0
-                          ? Math.floor(
-                              totalTokens / totalRequests,
-                            ).toLocaleString()
-                          : 0}
-                      </p>
-                    </div>
-                    {peakDay && (
-                      <div>
-                        <p className="text-[11px] uppercase tracking-wider text-gray-400 font-medium">
-                          최다 사용일
-                        </p>
-                        <p className="text-sm font-semibold text-gray-900 tabular-nums mt-0.5">
-                          {peakDay.date}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {peakDay.tokens.toLocaleString()} 토큰
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
+          {/* 하단 상세 통계 */}
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-4",
+              selectedWidgetKey === "all" && "lg:grid-cols-2",
+            )}
+          >
             {/* 출처(도메인/앱 ID)별 통계 */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                출처별 통계 (도메인 / 앱 ID)
-              </h3>
-              {filteredStats.domainStats.length === 0 ? (
-                <p className="text-sm text-gray-400 py-6 text-center">
-                  출처 데이터가 없습니다.
-                </p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {filteredStats.domainStats
-                    .sort((a, b) => b.tokens - a.tokens)
-                    .map((ds) => {
-                      const isAppId =
-                        /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(
-                          ds.domain,
-                        ) && !ds.domain.includes(" ");
-                      return (
-                      <li
-                        key={ds.domain}
-                        className="px-2.5 py-2 rounded-lg border border-gray-100 hover:border-gray-200 hover:bg-gray-50/50 transition-colors"
-                        title={ds.domain}
-                      >
-                        <div className="flex items-center gap-2 mb-1">
-                          <p
-                            className="text-sm text-gray-900 truncate font-medium flex-1 min-w-0"
-                            title={ds.domain}
-                          >
-                            {ds.domain}
-                          </p>
-                          {isAppId && (
-                            <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
-                              앱
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-gray-500">
-                          <span className="tabular-nums font-medium text-gray-900">
-                            {ds.tokens.toLocaleString()} 토큰
-                          </span>
-                          <span className="text-gray-300">·</span>
-                          <span className="tabular-nums">{ds.requests}건</span>
-                          <span className="text-gray-300">·</span>
-                          <span className="tabular-nums">
-                            평균{" "}
-                            {ds.requests > 0
-                              ? Math.floor(
-                                  ds.tokens / ds.requests,
-                                ).toLocaleString()
-                              : "—"}
-                            /건
-                          </span>
-                        </div>
-                      </li>
-                    );
-                    })}
-                </ul>
-              )}
-            </div>
-
-            {/* Widget Key Stats (if all selected) */}
-            {selectedWidgetKey === "all" && (
-              <div className="bg-white rounded-lg border border-gray-200 p-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                  위젯 키별 통계
-                </h3>
-                {allStats.length === 0 ? (
-                  <p className="text-sm text-gray-400 py-6 text-center">
-                    위젯 키가 없습니다.
+            <section className="min-w-0 rounded-chat-lg border border-chat-border bg-chat-surface">
+              <div className="flex items-center justify-between gap-2 border-b border-chat-border px-4 py-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-chat-ink">
+                  <Globe className="size-4 text-chat-subtle" />
+                  출처별 통계
+                  <span className="rounded-full bg-chat-hover px-1.5 py-0.5 text-[11px] leading-none font-medium text-chat-muted">
+                    {sortedDomainStats.length}
+                  </span>
+                </h2>
+                <span className="text-xs text-chat-subtle">도메인 / 앱 ID</span>
+              </div>
+              <div className="p-4">
+                {sortedDomainStats.length === 0 ? (
+                  <p className="rounded-chat-md bg-chat-sidebar py-6 text-center text-sm text-chat-subtle">
+                    출처 데이터가 없습니다.
                   </p>
                 ) : (
-                  <div className="space-y-2">
-                    {allStats
-                      .sort((a, b) => b.totalTokens - a.totalTokens)
-                      .map((stat, idx) => {
-                        const totalAll = allStats.reduce(
-                          (s, x) => s + x.totalTokens,
-                          0,
-                        );
+                  <ul className="space-y-2">
+                    {sortedDomainStats.map((ds) => {
+                      const isAppId =
+                        knownAppIds.has(ds.domain) ||
+                        (!knownDomains.has(ds.domain) &&
+                          /^(com|kr|net|org|io|app|dev|co)\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(
+                            ds.domain,
+                          ));
+                      return (
+                        <li
+                          key={ds.domain}
+                          className="rounded-chat-md border border-chat-border px-3 py-2.5 transition-colors hover:bg-chat-sidebar/60"
+                          title={ds.domain}
+                        >
+                          <div className="mb-1 flex items-center gap-2">
+                            <p
+                              className="min-w-0 flex-1 truncate text-sm font-medium text-chat-ink"
+                              title={ds.domain}
+                            >
+                              {ds.domain}
+                            </p>
+                            {isAppId && (
+                              <span className="inline-flex shrink-0 items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                                앱
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs text-chat-subtle">
+                            <span className="font-medium text-chat-ink tabular-nums">
+                              {ds.tokens.toLocaleString()} 토큰
+                            </span>
+                            <span>·</span>
+                            <span className="tabular-nums">
+                              {ds.requests.toLocaleString()}건
+                            </span>
+                            <span>·</span>
+                            <span className="tabular-nums">
+                              평균{" "}
+                              {ds.requests > 0
+                                ? Math.floor(
+                                    ds.tokens / ds.requests,
+                                  ).toLocaleString()
+                                : "—"}
+                              /건
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {/* 위젯 키별 통계 */}
+            {selectedWidgetKey === "all" && (
+              <section className="min-w-0 rounded-chat-lg border border-chat-border bg-chat-surface">
+                <div className="flex items-center justify-between gap-2 border-b border-chat-border px-4 py-3">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold text-chat-ink">
+                    <KeyRound className="size-4 text-chat-subtle" />
+                    위젯 키별 통계
+                    <span className="rounded-full bg-chat-hover px-1.5 py-0.5 text-[11px] leading-none font-medium text-chat-muted">
+                      {sortedWidgetStats.length}
+                    </span>
+                  </h2>
+                  <span className="text-xs text-chat-subtle">
+                    선택 시 상세 필터
+                  </span>
+                </div>
+                <div className="p-4">
+                  {sortedWidgetStats.length === 0 ? (
+                    <p className="rounded-chat-md bg-chat-sidebar py-6 text-center text-sm text-chat-subtle">
+                      위젯 키가 없습니다.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {sortedWidgetStats.map((stat, idx) => {
                         const pct =
-                          totalAll > 0
-                            ? Math.round((stat.totalTokens / totalAll) * 100)
+                          totalAllTokens > 0
+                            ? Math.round(
+                                (stat.totalTokens / totalAllTokens) * 100,
+                              )
                             : 0;
                         return (
-                          <div
+                          <button
                             key={stat.widgetKeyId}
-                            className="p-2.5 rounded-lg bg-gray-50/80 hover:bg-gray-100 cursor-pointer transition-colors border border-transparent hover:border-gray-200"
+                            type="button"
+                            className="w-full cursor-pointer rounded-chat-md border border-transparent bg-chat-sidebar/80 p-3 text-left transition-colors hover:border-chat-border hover:bg-chat-hover/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chat-brand/20"
                             onClick={() =>
                               handleWidgetKeyChange(stat.widgetKeyId)
                             }
                           >
-                            <div className="flex items-start gap-2 mb-1.5">
-                              <span className="shrink-0 w-5 h-5 rounded bg-gray-200 text-gray-600 text-xs font-medium flex items-center justify-center">
+                            <div className="mb-1.5 flex items-start gap-2.5">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-chat-hover text-xs font-medium text-chat-muted">
                                 {idx + 1}
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
-                                  <p className="text-sm font-medium text-gray-900 truncate">
+                                  <p className="truncate text-sm font-medium text-chat-ink">
                                     {stat.widgetKeyName}
                                   </p>
                                   {stat.widgetKey === "***" && (
-                                    <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800">
-                                      읽기 전용
+                                    <span className="inline-flex shrink-0 items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
+                                      공유받음
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-xs text-gray-500 font-mono mt-0.5 truncate">
+                                <p className="mt-0.5 truncate font-mono text-xs text-chat-subtle">
                                   {stat.widgetKey}
                                 </p>
                               </div>
-                              <span className="text-sm font-semibold text-gray-900 tabular-nums shrink-0">
+                              <span className="shrink-0 text-sm font-semibold text-chat-ink tabular-nums">
                                 {stat.totalTokens.toLocaleString()} 토큰
                               </span>
                             </div>
-                            <div className="flex justify-between text-xs text-gray-500 mb-1 ml-7">
+                            <div className="mb-1.5 ml-7 flex items-center justify-between text-xs text-chat-subtle">
                               <span className="flex items-center gap-2">
-                                <span>{stat.totalRequests} 건</span>
+                                <span className="tabular-nums">
+                                  {stat.totalRequests.toLocaleString()}건
+                                </span>
+                                <span>·</span>
                                 <span className="inline-flex items-center gap-1">
                                   해결률{" "}
-                                  <span className="font-medium text-gray-700 tabular-nums">
+                                  <span className="font-medium text-chat-ink-2 tabular-nums">
                                     {formatResolutionRate(stat.resolutionRate)}
                                   </span>
-                                  <InfoTooltip
-                                    content={<ResolutionRateTooltipContent />}
-                                    label="해결률 설명"
-                                    iconClassName="w-3 h-3"
-                                  />
                                 </span>
                               </span>
-                              <span>{pct}%</span>
+                              <span className="tabular-nums">{pct}%</span>
                             </div>
-                            <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden ml-7">
+                            <div className="ml-7 h-1.5 overflow-hidden rounded-full bg-chat-hover">
                               <div
-                                className="h-full bg-[#df3326] rounded-full"
+                                className="h-full rounded-full bg-chat-brand"
                                 style={{ width: `${Math.min(pct, 100)}%` }}
                               />
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  )}
+                </div>
+              </section>
             )}
           </div>
         </div>
-          </>
-        )}
-
-        <UnansweredQuestionsSection />
-      </div>
-    </div>
+      )}
+    </ConsolePage>
   );
 }

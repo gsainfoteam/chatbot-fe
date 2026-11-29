@@ -1,3 +1,4 @@
+import { ConsolePage, ConsolePageHeader } from "@/features/console/ConsolePage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getToken, useVerifyToken } from "@/api/auth";
@@ -14,8 +15,8 @@ import type {
   AccessibleUploadStatus,
 } from "@/api/upload";
 import type { DocumentItem, DocumentStatus, Organization } from "@/api/types";
-import { UploadIcon } from "@/components/Icons";
-import PageSkeleton from "@/components/PageSkeleton";
+import { Upload as UploadIcon } from "lucide-react";
+import ConsolePageSkeleton from "@/features/console/ConsolePageSkeleton";
 import { Button } from "@/components/common";
 import {
   OrganizationPanel,
@@ -301,7 +302,7 @@ export default function UploadContent() {
   }
 
   if (isLoading) {
-    return <PageSkeleton label="권한 확인 중" />;
+    return <ConsolePageSkeleton label="권한 확인 중..." />;
   }
 
   if (isError || !data?.uuid) {
@@ -309,22 +310,22 @@ export default function UploadContent() {
   }
 
   if (documentManagementAccess.isLoading) {
-    return <PageSkeleton label="문서 관리 권한 확인 중" />;
+    return <ConsolePageSkeleton label="문서 관리 권한 확인 중..." />;
   }
 
   if (!documentManagementAccess.canAccess) {
     return (
-      <main className="min-h-[calc(100dvh-4rem)] bg-white">
+      <main className="min-h-[calc(100dvh-56px)] bg-chat-surface">
         <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-          <h1 className="text-2xl font-bold text-gray-900">문서 관리</h1>
-          <p className="mt-4 text-sm leading-6 text-gray-600">
+          <h1 className="text-2xl font-bold text-chat-ink">문서 관리</h1>
+          <p className="mt-4 text-sm leading-6 text-chat-muted">
             문서 관리는 조직에 소속된 Admin이거나, 조직 초대를 받은 경우에만
             이용할 수 있습니다. 조직 관리자에게 초대를 요청하거나, 초대 메일을
             확인해주세요.
           </p>
           <Link
             to="/dashboard"
-            className="mt-8 inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-primary-hover)]"
+            className="mt-8 inline-flex min-h-10 items-center justify-center rounded-chat-md bg-chat-brand px-4 py-2 text-sm font-medium text-white hover:bg-chat-brand-strong"
           >
             대시보드로 이동
           </Link>
@@ -334,18 +335,13 @@ export default function UploadContent() {
   }
 
   return (
-    <main className="min-h-[calc(100dvh-4rem)] bg-white">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold text-gray-900">문서 관리</h1>
-            <p className="mt-2 text-sm text-gray-600">
-              PDF 파일은 자동으로 챗봇 답변에 적용되며, 만료된 문서는 답변에서
-              제외됩니다.
-            </p>
-          </div>
+    <ConsolePage>
+      <ConsolePageHeader
+        title="문서 관리"
+        description="PDF 파일은 자동으로 챗봇 답변에 적용되며, 만료된 문서는 답변에서 제외됩니다."
+        actions={
           <Button
-            size="lg"
+            size="md"
             leftIcon={<UploadIcon className="h-4 w-4" />}
             onClick={() => setUploadModalOpen(true)}
             disabled={orgsLoading || organizations.length === 0}
@@ -358,81 +354,81 @@ export default function UploadContent() {
           >
             PDF 업로드
           </Button>
-        </header>
+        }
+      />
 
-        <div className="upload-page-layout grid items-start gap-8 lg:gap-10">
-          <OrganizationPanel
-            organizations={organizations}
-            loading={orgsLoading}
-            error={orgsError}
-            isGlobalSuperAdmin={isGlobalSuperAdmin}
-            selectedOrganizationId={filterOrganizationId}
-            documentCounts={documentCounts}
-            totalDocumentCount={totalDocumentCount}
-            onOrganizationSelect={(organizationId) => {
-              setDocumentPage(1);
-              setFilterOrganizationId(organizationId);
-              if (organizationId !== "all") {
-                setUploadOrganizationId(organizationId);
-              }
-            }}
-            onRefresh={() => {
-              void fetchOrganizations();
-            }}
-            onInvitationAccepted={() => {
-              void fetchOrganizations();
-              refreshDocuments();
-            }}
-          />
-
-          <DocumentListSection
-            documents={uploadedList}
-            organizations={organizations}
-            filterOrganizationId={filterOrganizationId}
-            listLoading={listLoading}
-            listError={listError}
-            pollingError={pollingError}
-            searchQuery={searchInput}
-            statusFilter={documentStatus}
-            sortOrder={documentSort}
-            pageInfo={documentPageInfo}
-            onSearchQueryChange={setSearchInput}
-            onStatusFilterChange={(status) => {
-              setDocumentPage(1);
-              setDocumentStatus(status);
-            }}
-            onSortOrderChange={(sort) => {
-              setDocumentPage(1);
-              setDocumentSort(sort);
-            }}
-            onPageChange={setDocumentPage}
-            onRetryFetch={() => {
-              void fetchDocuments();
-            }}
-            onDocumentsChange={handleDocumentsChange}
-            onDocumentMutation={refreshDocuments}
-            organizationEmptyMessage={
-              !orgsLoading && organizations.length === 0
-                ? isGlobalSuperAdmin
-                  ? "조직을 생성하면 문서를 업로드하고 관리할 수 있습니다."
-                  : "조직 초대를 수락하면 문서를 관리할 수 있습니다."
-                : undefined
-            }
-          />
-        </div>
-
-        <DocumentUploadSection
-          open={uploadModalOpen}
-          onOpenChange={setUploadModalOpen}
+      <div className="space-y-4">
+        <OrganizationPanel
           organizations={organizations}
-          selectedOrganizationId={uploadOrganizationId}
-          onOrganizationChange={setUploadOrganizationId}
-          onUploaded={() => {
+          loading={orgsLoading}
+          error={orgsError}
+          isGlobalSuperAdmin={isGlobalSuperAdmin}
+          selectedOrganizationId={filterOrganizationId}
+          documentCounts={documentCounts}
+          totalDocumentCount={totalDocumentCount}
+          onOrganizationSelect={(organizationId) => {
             setDocumentPage(1);
+            setFilterOrganizationId(organizationId);
+            if (organizationId !== "all") {
+              setUploadOrganizationId(organizationId);
+            }
+          }}
+          onRefresh={() => {
+            void fetchOrganizations();
+          }}
+          onInvitationAccepted={() => {
+            void fetchOrganizations();
             refreshDocuments();
           }}
         />
+
+        <DocumentListSection
+          documents={uploadedList}
+          organizations={organizations}
+          filterOrganizationId={filterOrganizationId}
+          listLoading={listLoading}
+          listError={listError}
+          pollingError={pollingError}
+          searchQuery={searchInput}
+          statusFilter={documentStatus}
+          sortOrder={documentSort}
+          pageInfo={documentPageInfo}
+          onSearchQueryChange={setSearchInput}
+          onStatusFilterChange={(status) => {
+            setDocumentPage(1);
+            setDocumentStatus(status);
+          }}
+          onSortOrderChange={(sort) => {
+            setDocumentPage(1);
+            setDocumentSort(sort);
+          }}
+          onPageChange={setDocumentPage}
+          onRetryFetch={() => {
+            void fetchDocuments();
+          }}
+          onDocumentsChange={handleDocumentsChange}
+          onDocumentMutation={refreshDocuments}
+          organizationEmptyMessage={
+            !orgsLoading && organizations.length === 0
+              ? isGlobalSuperAdmin
+                ? "조직을 생성하면 문서를 업로드하고 관리할 수 있습니다."
+                : "조직 초대를 수락하면 문서를 관리할 수 있습니다."
+              : undefined
+          }
+        />
       </div>
-    </main>
+
+      <DocumentUploadSection
+        open={uploadModalOpen}
+        onOpenChange={setUploadModalOpen}
+        organizations={organizations}
+        selectedOrganizationId={uploadOrganizationId}
+        onOrganizationChange={setUploadOrganizationId}
+        onUploaded={() => {
+          setDocumentPage(1);
+          refreshDocuments();
+        }}
+      />
+    </ConsolePage>
   );
 }

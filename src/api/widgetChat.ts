@@ -10,6 +10,7 @@ import type {
   PaginatedWidgetMessagesResponse,
   SendChatRequest,
   SendChatResponse,
+  SuggestedQuestionResponse,
   WidgetMessageResponse,
 } from "./types";
 import {
@@ -112,7 +113,7 @@ function buildMultipartChatBody(
   const formData = new FormData();
   formData.append("payload", JSON.stringify(payload));
   for (const image of images) {
-    formData.append(`image_${image.id}`, image.file, image.name);
+    formData.append(`image_${image.id}`, image.file, image.name?.trim() || `${image.id}.jpg`);
   }
   return formData;
 }
@@ -298,6 +299,33 @@ export async function fetchWidgetHistory(): Promise<WidgetMessageResponse[]> {
     if (cursor) seen.add(cursor);
   } while (cursor);
   return messages;
+}
+
+/**
+ * 가장 최근에 저장된 assistant 메시지 조회
+ * GET /api/v1/widget/messages?limit=1
+ * 스트리밍 응답에는 메시지 ID가 포함되지 않으므로,
+ * 스트림 완료 직후 이 API로 서버 메시지 ID를 얻어 피드백/재생성에 사용한다.
+ */
+export async function fetchLatestAssistantMessage(): Promise<WidgetMessageResponse | null> {
+  const response = await widgetApiClient.get<PaginatedWidgetMessagesResponse>(
+    "/v1/widget/messages",
+    { params: { limit: 1 } }
+  );
+  const latest = response.data.messages?.[0];
+  return latest && latest.role === "assistant" ? latest : null;
+}
+
+/**
+ * 추천 질문 목록. generationSource ADMIN 최대 2개 다음 AI 최대 2개.
+ * 부족하면 4개 미만이거나 빈 배열이다. source는 출처 문자열이다.
+ * GET /api/v1/widget/suggested-questions
+ */
+export async function fetchSuggestedQuestions(): Promise<SuggestedQuestionResponse[]> {
+  const response = await widgetApiClient.get<SuggestedQuestionResponse[]>(
+    "/v1/widget/suggested-questions"
+  );
+  return Array.isArray(response.data) ? response.data : [];
 }
 
 /**

@@ -1,13 +1,15 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useVerifyToken, getToken } from "@/api/auth";
-import PageSkeleton from "@/components/PageSkeleton";
+import ConsolePageSkeleton from "@/features/console/ConsolePageSkeleton";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
 }
 
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
+  const location = useLocation();
+  const loginPath = `/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
   const token = getToken();
   const [retryCount, setRetryCount] = useState(0);
 
@@ -29,23 +31,23 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   // 토큰이 없으면 로그인 페이지로
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   // 로딩 중
   if (isLoading) {
-    return <PageSkeleton />;
+    return <ConsolePageSkeleton label="인증 상태를 확인하는 중..." />;
   }
 
   // 인증 실패 또는 에러 (응답에 uuid가 있으면 유효)
   // 재시도 횟수를 초과한 경우에만 로그인 페이지로 리다이렉트
   if ((isError || !data?.uuid) && retryCount >= 2) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
-  // 에러가 있지만 재시도 중인 경우 로딩 표시
+  // 에러가 있지만 재시도 중인 경우 스켈레톤 표시
   if (isError && retryCount < 2) {
-    return <PageSkeleton label="인증 확인 중" />;
+    return <ConsolePageSkeleton label="인증 확인 중..." />;
   }
 
   return <>{children}</>;
