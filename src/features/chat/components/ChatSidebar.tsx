@@ -211,15 +211,15 @@ export default function ChatSidebar({
                         to={`/c/${thread.id}`}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "block truncate rounded-chat-md border py-2 pr-10 pl-3 text-sm leading-normal font-medium transition-colors pointer-coarse:min-h-11",
+                          "flex min-h-9 items-center rounded-chat-md border py-2 pr-10 pl-3 text-sm leading-normal font-medium transition-colors pointer-coarse:min-h-11",
                           FOCUS_RING,
-                          // 선택된 대화: 브랜드 테두리 + 옅은 브랜드 바탕 (글자는 대비를 위해 한 단계 진한 브랜드색)
+                          // 선택은 은은한 배경·테두리로 표시하고 제목은 차분한 기본색을 유지한다.
                           active
-                            ? "border-chat-brand bg-chat-brand-50 text-chat-brand-strong"
+                            ? "border-chat-brand/15 bg-chat-brand/5 text-chat-sidebar-ink"
                             : "border-transparent text-chat-sidebar-muted group-hover:bg-chat-hover group-hover:text-chat-sidebar-ink group-focus-within:bg-chat-hover",
                         )}
                       >
-                        {thread.title}
+                        <span className="min-w-0 truncate">{thread.title}</span>
                       </Link>
                       <ThreadMenu thread={thread} />
                     </div>

@@ -4,10 +4,10 @@
 
 export const MENU_POSITIONER_CLASS = "isolate z-[70]";
 
-/** 팝업: radius 16, 메뉴 그림자, padding 6, 항목 간 2px (tokens.json) */
+/** 사이드바 대화 메뉴: 작은 모서리와 4px 안쪽 여백. */
 export const MENU_POPUP_CLASS =
-  "flex origin-(--transform-origin) flex-col gap-0.5 rounded-chat-lg border border-chat-border bg-chat-surface p-1.5 font-chat text-chat-ink shadow-chat-menu outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2";
+  "flex origin-(--transform-origin) flex-col gap-0.5 rounded-chat-md border border-chat-border bg-chat-surface p-1 font-chat text-chat-ink shadow-chat-menu outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2";
 
-/** 항목: h38, radius 10. 색은 쓰는 쪽에서 지정 (hover·방향키 하이라이트는 data-highlighted) */
+/** 항목은 32px, 터치 환경에서는 40px로 눌러야 할 공간을 확보한다. */
 export const MENU_ITEM_CLASS =
-  "flex h-[38px] w-full cursor-pointer items-center gap-2.5 rounded-chat-md px-2.5 text-left text-sm font-medium transition-colors select-none data-highlighted:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
+  "flex h-8 w-full cursor-pointer items-center gap-2 rounded-chat-sm px-2 text-left text-[13px] leading-5 font-medium transition-colors select-none data-highlighted:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand pointer-coarse:h-10";

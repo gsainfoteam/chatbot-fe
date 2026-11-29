@@ -66,13 +66,13 @@ export default function ThreadMenu({ thread }: ThreadMenuProps) {
             <Menu.Popup
               aria-label={`"${title}" 대화 메뉴`}
               data-slot="menu-content"
-              className={cn(MENU_POPUP_CLASS, "w-[200px]")}
+              className={cn(MENU_POPUP_CLASS, "w-[168px]")}
             >
               <Menu.Item
                 onClick={openRename}
                 className={cn(MENU_ITEM_CLASS, "text-chat-ink-2 data-highlighted:text-chat-ink")}
               >
-                <Pencil className="size-[17px]" strokeWidth={1.8} aria-hidden="true" />
+                <Pencil className="size-[15px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 제목 바꾸기
               </Menu.Item>
               <Menu.Item
@@ -82,7 +82,7 @@ export default function ThreadMenu({ thread }: ThreadMenuProps) {
                   "text-destructive data-highlighted:bg-destructive/10",
                 )}
               >
-                <Trash2 className="size-[17px]" strokeWidth={1.8} aria-hidden="true" />
+                <Trash2 className="size-[15px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 대화 삭제
               </Menu.Item>
             </Menu.Popup>
