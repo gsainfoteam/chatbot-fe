@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,11 +7,7 @@ import {
   removeOrganizationMember,
   updateOrganizationMemberRole,
 } from "@/api/organizations";
-import type {
-  Organization,
-  OrgMemberRole,
-  OrgMembership,
-} from "@/api/types";
+import type { Organization, OrgMemberRole, OrgMembership } from "@/api/types";
 import {
   Button,
   ConfirmDialog,
@@ -142,6 +139,7 @@ export default function MemberManageModal({
           if (!nextOpen) onClose();
         }}
         title={`${organization.name} 멤버 관리`}
+        icon={<Users className="size-5" />}
         description="이메일로 초대하고 역할을 변경할 수 있습니다."
         size="md"
         closeDisabled={
@@ -150,7 +148,7 @@ export default function MemberManageModal({
         bodyClassName="space-y-4"
       >
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-chat-ink-2">
             멤버 초대
           </label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -165,7 +163,7 @@ export default function MemberManageModal({
                   void handleInvite();
                 }
               }}
-              className="h-10 min-w-0 flex-1 rounded-md border border-gray-300 px-3 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#df3326]"
+              className="h-10 min-w-0 flex-1 rounded-chat-md border border-chat-border px-3 text-sm text-chat-ink focus:border-transparent focus:outline-none focus:ring-2 focus:ring-chat-brand/20"
             />
             <Select
               value={inviteRole}
@@ -188,17 +186,17 @@ export default function MemberManageModal({
         </div>
 
         {displayedError && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="rounded-chat-md bg-chat-brand-50 px-3 py-2 text-sm text-red-700">
             {displayedError}
           </p>
         )}
 
         {membersQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-gray-500">
+          <p className="py-6 text-center text-sm text-chat-subtle">
             멤버 목록 불러오는 중...
           </p>
         ) : members.length === 0 ? (
-          <div className="rounded-lg bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
+          <div className="rounded-chat-md bg-chat-sidebar px-4 py-6 text-center text-sm text-chat-subtle">
             초대된 멤버가 없습니다.
           </div>
         ) : (
@@ -206,13 +204,13 @@ export default function MemberManageModal({
             {members.map((member) => (
               <div
                 key={member.id}
-                className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-chat-md border border-chat-border bg-chat-sidebar/60 p-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-gray-900">
+                  <p className="truncate text-sm font-medium text-chat-ink">
                     {member.inviteeEmail}
                   </p>
-                  <p className="mt-0.5 text-xs text-gray-500">
+                  <p className="mt-0.5 text-xs text-chat-subtle">
                     {membershipStatusLabel(member.status)}
                     {member.memberName ? ` · ${member.memberName}` : ""}
                   </p>
@@ -222,10 +220,7 @@ export default function MemberManageModal({
                     value={member.role}
                     disabled={actingId === member.id}
                     onValueChange={(value) =>
-                      void handleRoleChange(
-                        member,
-                        value as OrgMemberRole,
-                      )
+                      void handleRoleChange(member, value as OrgMemberRole)
                     }
                     options={MEMBER_ROLE_OPTIONS}
                     ariaLabel={`${member.inviteeEmail} 역할`}
@@ -265,7 +260,9 @@ export default function MemberManageModal({
         loadingLabel={isPendingRemoval ? "취소 중..." : "제거 중..."}
         variant="danger"
         fallbackErrorMessage={
-          isPendingRemoval ? "초대 취소에 실패했습니다." : "멤버 제거에 실패했습니다."
+          isPendingRemoval
+            ? "초대 취소에 실패했습니다."
+            : "멤버 제거에 실패했습니다."
         }
         onConfirm={() =>
           memberToRemove ? handleRemove(memberToRemove) : Promise.resolve()

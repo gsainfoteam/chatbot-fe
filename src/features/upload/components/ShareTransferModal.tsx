@@ -1,3 +1,4 @@
+import { Share2, Unlink, ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
 import {
   getUploadById,
@@ -7,12 +8,7 @@ import {
 } from "@/api/upload";
 import { canManageOrg } from "@/api/roles";
 import type { DocumentItem, Organization } from "@/api/types";
-import {
-  Button,
-  ConfirmDialog,
-  Dialog,
-  Select,
-} from "@/components/common";
+import { Button, ConfirmDialog, Dialog, Select } from "@/components/common";
 import { buildBulkErrorMessage } from "../utils";
 import type { BulkFailure } from "../utils";
 
@@ -204,6 +200,15 @@ export default function ShareTransferModal({
           if (!nextOpen) onClose();
         }}
         title={modeTitle(mode)}
+        icon={
+          mode === "share" ? (
+            <Share2 className="size-5" />
+          ) : mode === "unshare" ? (
+            <Unlink className="size-5" />
+          ) : (
+            <ArrowRightLeft className="size-5" />
+          )
+        }
         description={modeDescription(mode)}
         size="md"
         closeDisabled={loading || transferConfirmOpen}
@@ -225,15 +230,15 @@ export default function ShareTransferModal({
         }
       >
         {singleDocument ? (
-          <p className="truncate text-sm font-medium text-gray-800">
+          <p className="truncate text-sm font-medium text-chat-ink">
             문서: {singleDocument.title}
           </p>
         ) : (
           <div>
-            <p className="text-sm font-medium text-gray-800">
+            <p className="text-sm font-medium text-chat-ink">
               선택한 {documents.length}개 문서
             </p>
-            <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600">
+            <ul className="mt-1.5 max-h-32 space-y-1 overflow-y-auto rounded-chat-md bg-chat-sidebar px-3 py-2 text-sm text-chat-muted">
               {documents.map((document) => (
                 <li
                   key={document.id}
@@ -248,7 +253,7 @@ export default function ShareTransferModal({
         )}
 
         {candidates.length === 0 ? (
-          <p className="rounded-md bg-gray-50 px-3 py-2.5 text-sm text-gray-500">
+          <p className="rounded-chat-md bg-chat-sidebar px-3 py-2.5 text-sm text-chat-subtle">
             {mode === "unshare"
               ? "공유된 조직이 없습니다."
               : mode === "transfer"
@@ -269,7 +274,7 @@ export default function ShareTransferModal({
         )}
 
         {error && (
-          <p className="whitespace-pre-line rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="whitespace-pre-line rounded-chat-md bg-chat-brand-50 px-3 py-2 text-sm text-red-700">
             {error}
           </p>
         )}

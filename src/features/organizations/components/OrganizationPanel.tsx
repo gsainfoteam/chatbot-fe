@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createOrganization } from "@/api/organizations";
 import { canManageOrg } from "@/api/roles";
 import type { Organization } from "@/api/types";
-import { PlusIcon, UsersIcon } from "@/components/Icons";
+import {
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  Layers as LayersIcon,
+  Plus as PlusIcon,
+  Users as UsersIcon,
+} from "lucide-react";
 import { Button, Dialog } from "@/components/common";
+import { cn } from "@/lib/utils";
 import InvitationBanner from "./InvitationBanner";
 import MemberManageModal from "./MemberManageModal";
 import OrganizationAvatar from "./OrganizationAvatar";
@@ -41,6 +48,44 @@ export default function OrganizationPanel({
   const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [managingOrg, setManagingOrg] = useState<Organization | null>(null);
+  const [scrollState, setScrollState] = useState({ left: false, right: false });
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const nextLeft = el.scrollLeft > 2;
+    const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setScrollState((prev) =>
+      prev.left === nextLeft && prev.right === nextRight
+        ? prev
+        : { left: nextLeft, right: nextRight },
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const frameId = window.requestAnimationFrame(updateScrollState);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(updateScrollState)
+        : null;
+    observer?.observe(el);
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [organizations.length, loading, selectedOrganizationId, updateScrollState]);
+
+  const scrollOrganizations = (direction: -1 | 1) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distance = Math.max(180, Math.round(el.clientWidth * 0.6));
+    el.scrollBy({ left: direction * distance, behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (!managingOrg) return;
@@ -100,131 +145,189 @@ export default function OrganizationPanel({
     }
   };
 
+  const selectedOrganization =
+    selectedOrganizationId === "all"
+      ? null
+      : (organizations.find((org) => org.id === selectedOrganizationId) ??
+        null);
+  const canManageSelectedOrg =
+    selectedOrganization != null &&
+    canManageOrg(selectedOrganization.effectiveRole);
+
   return (
     <>
-      <aside
-        aria-labelledby="organization-panel-heading"
-        className="min-w-0 self-start rounded-xl border border-gray-100 bg-gray-50/80 p-3"
-      >
-        <div className="flex min-h-9 items-center justify-between gap-3 px-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2
-              id="organization-panel-heading"
-              className="text-sm font-semibold text-gray-700"
-            >
-              조직
-            </h2>
-            {!loading && (
-              <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-400 ring-1 ring-gray-200">
-                {organizations.length}
-              </span>
-            )}
-          </div>
-          {isGlobalSuperAdmin && (
-            <button
-              type="button"
-              aria-label="새 조직 생성"
-              title="새 조직 생성"
-              onClick={() => {
-                setShowCreate(true);
-                setFormError(null);
-              }}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-gray-200 bg-white text-[var(--color-primary)] transition-colors hover:border-red-200 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
+      <div className="space-y-3">
         <InvitationBanner onAccepted={onInvitationAccepted} />
 
-        <div className="mt-2 space-y-2">
-          {error && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
-          {loading ? (
-            <p className="py-4 text-center text-sm text-gray-500">
-              조직 목록 불러오는 중...
-            </p>
-          ) : organizations.length === 0 ? (
-            <div className="rounded-lg bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
-              소속된 조직이 없습니다. 초대를 수락하거나 관리자에게 문의해주세요.
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                aria-pressed={selectedOrganizationId === "all"}
-                onClick={() => onOrganizationSelect("all")}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25 ${
-                  selectedOrganizationId === "all"
-                    ? "border-gray-200 bg-white"
-                    : "border-transparent hover:bg-white/80"
-                }`}
+        <section
+          aria-labelledby="organization-panel-heading"
+          className="flex min-w-0 flex-col gap-2.5 rounded-chat-lg border border-chat-border bg-chat-sidebar px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 pl-1">
+              <h2
+                id="organization-panel-heading"
+                className="text-xs font-semibold text-chat-subtle"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gray-100 text-sm font-semibold text-gray-500">
-                  *
+                조직
+              </h2>
+              {!loading && (
+                <span className="rounded-full bg-chat-surface px-1.5 py-0.5 text-[11px] leading-none font-medium text-chat-subtle ring-1 ring-chat-border">
+                  {organizations.length}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">
-                  전체
-                </span>
-                <span className="text-sm text-gray-400">
-                  {totalDocumentCount}
-                </span>
-              </button>
+              )}
+            </div>
 
-              {organizations.map((org) => {
-                const isSelected = selectedOrganizationId === org.id;
-                const canManage = canManageOrg(org.effectiveRole);
-                return (
-                  <div
-                    key={org.id}
-                    className={`flex items-center rounded-lg border transition-all ${
-                      isSelected
-                        ? "border-gray-200 bg-white"
-                        : "border-transparent hover:bg-white/80"
-                    }`}
-                  >
+            {loading ? (
+              <p className="py-1 text-sm text-chat-subtle">
+                조직 목록 불러오는 중...
+              </p>
+            ) : organizations.length === 0 ? (
+              <p className="py-1 text-sm text-chat-subtle">
+                소속된 조직이 없습니다. 초대를 수락하거나 관리자에게 문의해주세요.
+              </p>
+            ) : (
+              <div className="relative min-w-0 flex-1">
+                {scrollState.left && (
+                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-chat-sidebar via-chat-sidebar/95 to-transparent pr-5">
                     <button
                       type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => onOrganizationSelect(org.id)}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25"
+                      aria-label="이전 조직 보기"
+                      onClick={() => scrollOrganizations(-1)}
+                      className="pointer-events-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-chat-border bg-chat-surface text-chat-ink-2 shadow-xs transition-colors hover:bg-chat-hover hover:text-chat-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chat-brand/20"
                     >
-                      <OrganizationAvatar
-                        organizationKey={org.id}
-                        organizationName={org.name}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">
-                        {org.name}
-                      </span>
-                      <span className="text-sm text-gray-400">
-                        {documentCounts[org.id] ?? 0}
-                      </span>
+                      <ChevronLeftIcon className="size-4" />
                     </button>
-
-                    {isSelected && canManage && (
-                      <button
-                        type="button"
-                        aria-label={`${org.name} 멤버 관리`}
-                        title={`${org.name} 멤버 관리`}
-                        onClick={() => setManagingOrg(org)}
-                        className="mr-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25"
-                      >
-                        <UsersIcon className="h-4 w-4" />
-                      </button>
-                    )}
                   </div>
-                );
-              })}
-            </>
-          )}
-        </div>
+                )}
 
-      </aside>
+                <div
+                  ref={scrollContainerRef}
+                  onScroll={updateScrollState}
+                  className="scrollbar-hide flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={selectedOrganizationId === "all"}
+                    onClick={() => onOrganizationSelect("all")}
+                    className={cn(
+                      "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-chat-md border px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chat-brand/20",
+                      selectedOrganizationId === "all"
+                        ? "border-chat-brand-100 bg-chat-brand-50 font-semibold text-chat-brand-strong"
+                        : "border-transparent font-medium text-chat-ink-2 hover:bg-chat-surface hover:text-chat-ink",
+                    )}
+                  >
+                    <LayersIcon className="size-3.5 shrink-0 opacity-80" />
+                    <span>전체</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[11px] leading-none font-medium",
+                        selectedOrganizationId === "all"
+                          ? "bg-chat-surface/90 text-chat-brand-strong"
+                          : "bg-chat-hover text-chat-subtle",
+                      )}
+                    >
+                      {totalDocumentCount}
+                    </span>
+                  </button>
+
+                  {organizations.map((org) => {
+                    const isSelected = selectedOrganizationId === org.id;
+                    return (
+                      <button
+                        key={org.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        title={org.name}
+                        onClick={() => onOrganizationSelect(org.id)}
+                        className={cn(
+                          "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-chat-md border px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chat-brand/20",
+                          isSelected
+                            ? "border-chat-brand-100 bg-chat-brand-50 font-semibold text-chat-brand-strong"
+                            : "border-transparent font-medium text-chat-ink-2 hover:bg-chat-surface hover:text-chat-ink",
+                        )}
+                      >
+                        <OrganizationAvatar
+                          organizationKey={org.id}
+                          organizationName={org.name}
+                          size="sm"
+                        />
+                        <span className="max-w-[160px] truncate">
+                          {org.name}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.5 text-[11px] leading-none font-medium",
+                            isSelected
+                              ? "bg-chat-surface/90 text-chat-brand-strong"
+                              : "bg-chat-hover text-chat-subtle",
+                          )}
+                        >
+                          {documentCounts[org.id] ?? 0}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {scrollState.right && (
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l from-chat-sidebar via-chat-sidebar/95 to-transparent pl-5">
+                    <button
+                      type="button"
+                      aria-label="다음 조직 보기"
+                      onClick={() => scrollOrganizations(1)}
+                      className="pointer-events-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-chat-border bg-chat-surface text-chat-ink-2 shadow-xs transition-colors hover:bg-chat-hover hover:text-chat-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chat-brand/20"
+                    >
+                      <ChevronRightIcon className="size-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {(canManageSelectedOrg || isGlobalSuperAdmin) && (
+            <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-chat-border/70 pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-2.5">
+              {selectedOrganization && canManageSelectedOrg && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`${selectedOrganization.name} 멤버 관리`}
+                  title={`${selectedOrganization.name} 멤버 관리`}
+                  leftIcon={<UsersIcon className="size-3.5" />}
+                  onClick={() => setManagingOrg(selectedOrganization)}
+                >
+                  멤버 관리
+                </Button>
+              )}
+              {isGlobalSuperAdmin && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label="새 조직 생성"
+                  title="새 조직 생성"
+                  leftIcon={<PlusIcon className="size-3.5" />}
+                  onClick={() => {
+                    setShowCreate(true);
+                    setFormError(null);
+                  }}
+                >
+                  새 조직
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-chat-md bg-chat-brand-50 px-3 py-2 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
+      </div>
 
       <Dialog
         open={showCreate && isGlobalSuperAdmin}
@@ -234,6 +337,7 @@ export default function OrganizationPanel({
           if (!nextOpen) setFormError(null);
         }}
         title="조직 생성"
+        icon={<UsersIcon className="size-5" />}
         description="새 조직의 이름과 URL에 사용할 슬러그를 입력해주세요."
         size="sm"
         closeDisabled={creating}
@@ -258,7 +362,7 @@ export default function OrganizationPanel({
         }
       >
         <label className="block text-sm">
-          <span className="mb-1.5 block font-medium text-gray-700">
+          <span className="mb-1.5 block font-medium text-chat-ink-2">
             조직 이름
           </span>
           <input
@@ -266,17 +370,19 @@ export default function OrganizationPanel({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="학생팀"
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/25"
+            className="w-full rounded-chat-md border border-chat-border bg-chat-surface px-3 py-2.5 text-sm text-chat-ink focus:border-chat-brand focus:outline-none focus:ring-2 focus:ring-chat-brand/20"
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1.5 block font-medium text-gray-700">슬러그</span>
+          <span className="mb-1.5 block font-medium text-chat-ink-2">
+            슬러그
+          </span>
           <input
             type="text"
             value={slug}
             onChange={(event) => setSlug(event.target.value.toLowerCase())}
             placeholder="student-team"
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/25"
+            className="w-full rounded-chat-md border border-chat-border bg-chat-surface px-3 py-2.5 text-sm text-chat-ink focus:border-chat-brand focus:outline-none focus:ring-2 focus:ring-chat-brand/20"
           />
         </label>
         {formError && <p className="text-sm text-red-600">{formError}</p>}
