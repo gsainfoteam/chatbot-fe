@@ -38,22 +38,31 @@ export default function ConsoleSidebar({ onClose }: { onClose?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-chat-sidebar text-chat-ink-2">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-chat-border/80 px-5">
-        <Link
-          to="/console"
-          onClick={onClose}
-          className="flex min-w-0 items-center gap-2.5 rounded-chat-md focus-visible:outline-chat-brand"
-        >
-          <img src="/logo-mark.svg" alt="GIST 챗봇" className="size-7 shrink-0" />
-          <span className="truncate text-[15px] font-semibold tracking-tight text-chat-ink">
-            관리자 콘솔
-          </span>
-          <span
-            aria-hidden="true"
-            className="inline-flex shrink-0 items-center rounded-chat-sm border border-chat-border bg-chat-surface px-1.5 py-0.5 text-chat-subtle"
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to="/"
+            onClick={onClose}
+            aria-label="홈으로 이동"
+            className="shrink-0 rounded-chat-md focus-visible:outline-chat-brand"
           >
-            <Code2 className="size-3.5" />
-          </span>
-        </Link>
+            <img src="/logo-mark.svg" alt="" className="size-7" />
+          </Link>
+          <Link
+            to="/console"
+            onClick={onClose}
+            className="flex min-w-0 items-center gap-2.5 rounded-chat-md focus-visible:outline-chat-brand"
+          >
+            <span className="truncate text-[15px] font-semibold tracking-tight text-chat-ink">
+              관리자 콘솔
+            </span>
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center rounded-chat-sm border border-chat-border bg-chat-surface px-1.5 py-0.5 text-chat-subtle"
+            >
+              <Code2 className="size-3.5" />
+            </span>
+          </Link>
+        </div>
         {onClose && (
           <Button
             variant="ghost"
