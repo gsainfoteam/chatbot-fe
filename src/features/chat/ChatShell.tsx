@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChatShellContext } from "./chatShellContext";
 import ChatSidebar from "./components/ChatSidebar";
 import ChatSidebarRail from "./components/ChatSidebarRail";
-import { Menu } from "lucide-react";
+import TopBar from "./components/TopBar";
 import { hideWidgetLauncher, showWidgetLauncher } from "./widgetLauncher";
 import { useSidebarSwipe } from "./useSidebarSwipe";
 
@@ -172,19 +172,8 @@ export default function ChatShell() {
 
         <main ref={mainRef} className="relative bg-chat-surface flex min-w-0 flex-1 flex-col">
           {location.pathname.startsWith("/c/") && (
-            <div className="flex h-12 shrink-0 items-center px-3 lg:hidden">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                onClick={() => openSidebar()}
-                aria-label="사이드바 열기"
-                aria-expanded={drawerOpen}
-                aria-haspopup="dialog"
-                aria-controls="chat-sidebar-drawer"
-                className="flex size-11 items-center justify-center rounded-chat-md text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"
-              >
-                <Menu className="size-6" strokeWidth={1.8} aria-hidden="true" />
-              </button>
+            <div className="shrink-0 lg:hidden">
+              <TopBar />
             </div>
           )}
           <Outlet />

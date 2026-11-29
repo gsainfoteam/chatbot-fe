@@ -7,7 +7,7 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
 /**
- * 모바일 홈 상단 바: 로고 · GIST 챗봇 / 햄버거 메뉴 버튼(사이드바 드로어 열기).
+ * 모바일 홈·채팅 공통 상단 바: 로고 · GIST 챗봇 / 햄버거 메뉴 버튼(사이드바 드로어 열기).
  * 데스크톱(lg 이상)에서는 쓰지 않습니다. 드로어가 닫히면 포커스가 메뉴 버튼으로 돌아옵니다.
  */
 export default function TopBar() {
@@ -28,6 +28,7 @@ export default function TopBar() {
         aria-label="메뉴 열기"
         aria-expanded={drawerOpen}
         aria-haspopup="dialog"
+        aria-controls="chat-sidebar-drawer"
         className={cn(
           "-mr-2 flex size-11 shrink-0 items-center justify-center rounded-chat-md text-chat-ink transition-colors hover:bg-chat-hover",
           FOCUS_RING,
