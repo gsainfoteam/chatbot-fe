@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,8 +18,6 @@ export interface ComposerProps {
   disabled?: boolean;
   placeholder: string;
   ariaLabel: string;
-  /** 하단 왼쪽, 첨부 버튼 옆 도구 영역 (예: 출처 공지 함께 보기 토글) */
-  tools?: ReactNode;
   autoFocus?: boolean;
   className?: string;
 }
@@ -51,7 +48,6 @@ export default function Composer({
   disabled = false,
   placeholder,
   ariaLabel,
-  tools,
   autoFocus = false,
   className,
 }: ComposerProps) {
@@ -152,7 +148,7 @@ export default function Composer({
     <form
       onSubmit={handleSubmit}
       className={cn(
-        // 예전 홈 입력창(f86537a) 모양: radius 26, 브랜드 그림자, 아래 줄 [첨부 · 도구 … 전송]
+        // 예전 홈 입력창(f86537a) 모양: radius 26, 브랜드 그림자, 아래 줄 [첨부 … 전송]
         "flex w-full max-w-[832px] flex-col gap-2.5 rounded-chat-xl border border-chat-border bg-chat-surface px-[22px] pt-[18px] pr-[18px] pb-3 shadow-chat-composer",
         TEXTAREA_FOCUS_RING,
         className,
@@ -160,10 +156,7 @@ export default function Composer({
     >
       {textarea}
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {attachButton}
-          {tools}
-        </div>
+        {attachButton}
         {actionButton}
       </div>
     </form>

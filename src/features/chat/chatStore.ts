@@ -53,8 +53,6 @@ export interface ChatState {
   streaming: Record<string, StreamingState>;
   /** 피드백 요청 중인 messageId 집합 (중복 클릭 방지) */
   feedbackBusy: Record<string, true>;
-  /** "출처 공지 함께 보기" 토글 */
-  showSources: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,7 +141,6 @@ let state: ChatState = {
   threads: loadThreads(),
   streaming: {},
   feedbackBusy: {},
-  showSources: true,
 };
 
 const listeners = new Set<() => void>();
@@ -539,6 +536,3 @@ export function renameThread(threadId: string, title: string): void {
   updateThread(threadId, (thread) => ({ ...thread, title: next }));
 }
 
-export function setShowSources(showSources: boolean): void {
-  setState({ showSources });
-}

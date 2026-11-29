@@ -49,7 +49,7 @@ export default function ThreadView() {
   const { threadId } = useParams();
   const thread = useThread(threadId);
   const streaming = useStreaming(threadId);
-  const { showSources, streaming: streamingByThread } = useChatStore();
+  const { streaming: streamingByThread } = useChatStore();
   const { sidebarCollapsed, drawerOpen, toggleSidebar, menuButtonRef } = useChatShell();
   const [value, setValue] = useState("");
   const [copied, setCopied] = useState(false);
@@ -169,7 +169,7 @@ export default function ThreadView() {
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-y-auto px-4 pt-8 pb-4 sm:px-6 lg:px-12 lg:pt-14"
       >
-        <MessageList thread={thread} streaming={streaming} showSources={showSources} />
+        <MessageList thread={thread} streaming={streaming} />
       </div>
 
       <div className="flex shrink-0 justify-center px-4 pt-2 pb-5 sm:px-6 lg:px-12">

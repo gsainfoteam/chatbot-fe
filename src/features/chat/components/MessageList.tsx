@@ -6,14 +6,12 @@ import AssistantMessage from "./AssistantMessage";
 interface MessageListProps {
   thread: ChatThread;
   streaming: StreamingState | undefined;
-  showSources: boolean;
 }
 
 /** 대화 메시지 열 (Figma 최종 03: 832px 컬럼, 메시지 간 28px) */
 export default function MessageList({
   thread,
   streaming,
-  showSources,
 }: MessageListProps) {
   const { feedbackBusy } = useChatStore();
 
@@ -29,7 +27,6 @@ export default function MessageList({
             message={message}
             isStreaming={streaming?.messageId === message.id}
             statusText={streaming?.statusText ?? ""}
-            showSources={showSources}
             feedbackBusy={!!feedbackBusy[message.id]}
           />
         ),

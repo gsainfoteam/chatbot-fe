@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
 import TopBar from "./TopBar";
 import Composer from "./Composer";
 import ChatFooter from "./ChatFooter";
@@ -9,18 +7,15 @@ import CursorGlow from "./CursorGlow";
 import RepelHeading from "./RepelHeading";
 import SuggestionTabsCard from "./SuggestionTabsCard";
 import TrendingQuestionsCard from "./TrendingQuestionsCard";
-import { hasActiveStream, sendMessage, setShowSources, useChatStore } from "../chatStore";
+import { hasActiveStream, sendMessage, useChatStore } from "../chatStore";
 import { useSuggestedQuestions } from "../useSuggestedQuestions";
-
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand";
 
 /**
  * 홈(새 대화) 메인 영역: 인사말 → 입력창 (Figma 최종 01·02) → 추천 질문 (Figma '02 후') → 푸터
  */
 export default function HomeView() {
   const navigate = useNavigate();
-  const { showSources, streaming } = useChatStore();
+  const { streaming } = useChatStore();
   const [value, setValue] = useState("");
   const trending = useSuggestedQuestions();
 
@@ -36,26 +31,6 @@ export default function HomeView() {
     setValue("");
     navigate(`/c/${id}`);
   };
-
-  const sourcesToggle = (
-    <button
-      type="button"
-      aria-pressed={showSources}
-      onClick={() => setShowSources(!showSources)}
-      className={cn(
-        "flex h-[34px] min-w-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors",
-        showSources
-          ? "border-chat-brand-100 bg-chat-brand-50 text-chat-brand-strong"
-          : "border-chat-border bg-chat-surface text-chat-ink-2 hover:bg-chat-hover",
-        FOCUS_RING,
-      )}
-    >
-      {showSources && (
-        <Check className="size-[15px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-      )}
-      <span className="truncate">출처 공지 함께 보기</span>
-    </button>
-  );
 
   return (
     <>
@@ -101,7 +76,6 @@ export default function HomeView() {
               disabled={blocked}
               placeholder="수강신청, 기숙사, 학교생활… 편하게 물어보세요"
               ariaLabel="질문 입력"
-              tools={sourcesToggle}
               autoFocus
             />
 

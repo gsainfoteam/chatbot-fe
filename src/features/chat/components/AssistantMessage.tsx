@@ -13,7 +13,6 @@ interface AssistantMessageProps {
   isStreaming: boolean;
   /** 생성 중 안내 문구 (자료를 찾아보는 중 …) */
   statusText: string;
-  showSources: boolean;
   /** 이 메시지의 피드백 요청이 진행 중인지 */
   feedbackBusy: boolean;
 }
@@ -30,7 +29,6 @@ export default function AssistantMessage({
   message,
   isStreaming,
   statusText,
-  showSources,
   feedbackBusy,
 }: AssistantMessageProps) {
   // 위젯 세션이 하나라 어느 대화든 생성 중이면 후속 질문을 보낼 수 없다
@@ -39,7 +37,7 @@ export default function AssistantMessage({
   const sources = message.sources ?? [];
   const isComplete = !isStreaming && !message.error;
   const showWarning = isComplete && sources.length > 0;
-  const showCards = showSources && sources.length > 0 && !isStreaming;
+  const showCards = sources.length > 0 && !isStreaming;
   const showFeedback = !!message.serverId && isComplete;
 
   let body;
