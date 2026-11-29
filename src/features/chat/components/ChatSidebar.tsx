@@ -186,7 +186,7 @@ export default function ChatSidebar({
               }}
               className={cn(
                 "absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-chat-subtle transition-colors hover:bg-chat-hover hover:text-chat-ink pointer-coarse:size-8",
-                ROW_FOCUS_RING,
+                FOCUS_RING,
               )}
             >
               <X className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
