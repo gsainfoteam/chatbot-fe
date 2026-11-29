@@ -145,7 +145,7 @@ export default function ChatSidebar({
             <Popover.Portal>
               <Popover.Positioner side="right" sideOffset={6} className="isolate z-[80]">
                 <Popover.Popup className="tooltip-content max-w-72 rounded-chat-md border px-3.5 py-2.5 font-chat text-xs leading-relaxed shadow-md outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
-                  같은 기기에서는 대화 기록이 보존돼요.
+                  대화 기록은 같은 기기에서만 저장돼요.
                 </Popover.Popup>
               </Popover.Positioner>
             </Popover.Portal>
