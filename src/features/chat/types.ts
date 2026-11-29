@@ -17,11 +17,21 @@ export interface ChatFeedbackComment {
   submittedAt: number;
 }
 
+/** 이미지 원본은 IndexedDB에, ID·이름은 대화 기록에 저장합니다. URL·상태는 메모리 전용입니다. */
+export interface ChatMessageImage {
+  id: string;
+  name: string;
+  previewUrl?: string;
+  storageStatus?: "loading" | "saving" | "saved" | "missing" | "error";
+}
+
 export interface ThreadMessage {
   id: string;
   role: ChatRole;
   text: string;
   createdAt: number;
+  /** 사용자가 보낸 첨부 이미지. 새로고침하면 IndexedDB에서 미리보기를 복원합니다. */
+  images?: ChatMessageImage[];
   /** RAG 응답 출처 (assistant 전용) */
   sources?: ChatSource[];
   /** 백엔드에 저장된 메시지 ID — 피드백 API 호출용 */

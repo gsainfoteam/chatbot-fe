@@ -7,6 +7,7 @@ import type {
   FeedbackRating,
   MessageFeedbackResponse,
   PaginatedWidgetMessagesResponse,
+  ChatImageUpload,
   SendChatRequest,
   SendChatResponse,
   SuggestedQuestionResponse,
@@ -55,14 +56,21 @@ async function streamWidgetChatResponse(
 ): Promise<void> {
   const sessionToken = getSessionToken();
 
+  // 이미지가 있으면 FormData. Content-Type을 직접 넣으면 boundary가 빠져 Fastify가 거절한다.
+  const isMultipart = typeof FormData !== "undefined" && body instanceof FormData;
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
       // 본문 없이 Content-Type: application/json을 보내면 Fastify가 400을 반환함
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(!isMultipart && body !== undefined
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(body !== undefined
+      ? { body: isMultipart ? body : JSON.stringify(body) }
+      : {}),
     signal: options?.signal,
   });
 
@@ -271,6 +279,24 @@ async function streamWidgetChatResponse(
 }
 
 /**
+ * 이미지가 있을 때만 multipart.
+ * payload = { question?, images: [{ id }] }, 파일 필드 = image_<id>.
+ * 질문만 있으면 기존 JSON { question }을 유지한다.
+ */
+function buildMultipartChatBody(
+  payload: { question?: string; images: Array<{ id: string }> },
+  images: ChatImageUpload[],
+): FormData {
+  const body = new FormData();
+  body.append("payload", JSON.stringify(payload));
+  for (const image of images) {
+    const filename = image.name?.trim() || `${image.id}.jpg`;
+    body.append(`image_${image.id}`, image.file, filename);
+  }
+  return body;
+}
+
+/**
  * 채팅 메시지 전송 (스트리밍)
  * POST /api/v1/widget/messages/chat/stream
  */
@@ -280,9 +306,22 @@ export async function sendWidgetChatMessage(
   onComplete?: (response: SendChatResponse) => void,
   options?: { signal?: AbortSignal }
 ): Promise<void> {
+  const images = request.images ?? [];
+  const question = request.question.trim();
+  const body =
+    images.length > 0
+      ? buildMultipartChatBody(
+          {
+            ...(question ? { question } : {}),
+            images: images.map((image) => ({ id: image.id })),
+          },
+          images,
+        )
+      : { question: request.question };
+
   return streamWidgetChatResponse(
     "/v1/widget/messages/chat/stream",
-    request,
+    body,
     onChunk,
     onComplete,
     options

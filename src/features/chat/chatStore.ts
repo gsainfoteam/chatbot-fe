@@ -11,7 +11,7 @@
 // - 429(세션당 질문 횟수 초과) 안내와 입력 잠금 (streamAnswer의 TODO 참고)
 // - 후속 질문 제안(ThreadMessage.followUps) 수신
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   createWidgetSession,
   fetchLatestAssistantMessage,
@@ -23,9 +23,12 @@ import {
 } from "@/api/widgetChat";
 import type { SendChatResponse, SuggestedQuestionResponse } from "@/api/types";
 import { getWidgetKey } from "./widgetKey";
+import { revokeAttachmentUrls, type ChatImageAttachment } from "./imageAttachments";
+import { deleteChatImages, loadChatImages, resumeImageDeletions, saveChatImages } from "./imageStorage";
 import type {
   ChatFeedback,
   ChatFeedbackComment,
+  ChatMessageImage,
   ChatThread,
   StreamingState,
   ThreadMessage,
@@ -71,6 +74,48 @@ function isThread(value: unknown): value is ChatThread {
   );
 }
 
+/** localStorage에는 id·이름만 남긴다. blob: URL은 새로고침 후 깨지고, 바이트를 넣으면 용량을 넘긴다. */
+function persistedThreads(threads: ChatThread[]): ChatThread[] {
+  return threads.map((thread) => ({
+    ...thread,
+    messages: thread.messages.map((message) => {
+      if (!message.images?.length) return message;
+      return {
+        ...message,
+        images: message.images.map(({ id, name }) => ({ id, name })),
+      };
+    }),
+  }));
+}
+
+function sanitizeImages(value: unknown): ChatMessageImage[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const images: ChatMessageImage[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const image = item as { id?: unknown; name?: unknown };
+    if (typeof image.id !== "string" || image.id.length === 0) continue;
+    if (typeof image.name !== "string" || image.name.length === 0) continue;
+    images.push({ id: image.id, name: image.name, storageStatus: "loading" });
+  }
+  return images.length > 0 ? images : undefined;
+}
+
+function revokeThreadImages(thread: ChatThread | undefined): void {
+  if (!thread) return;
+  for (const message of thread.messages) {
+    revokeAttachmentUrls(message.images);
+  }
+}
+
+function removeThreadImages(thread: ChatThread): void {
+  revokeThreadImages(thread);
+  void deleteChatImages(thread.id).catch((error) => {
+    // The persisted cleanup job is retried on the next page load.
+    console.error("Failed to delete stored chat images:", error);
+  });
+}
+
 function isMessage(value: unknown): value is ThreadMessage {
   if (!value || typeof value !== "object") return false;
   const m = value as Partial<ThreadMessage>;
@@ -92,9 +137,13 @@ function loadThreads(): ChatThread[] {
     return parsed.threads.filter(isThread).map((thread) => ({
       ...thread,
       // 형식이 깨진 메시지와, 새로고침 전에 생성 중이던 빈 답변은 남기지 않는다
-      messages: thread.messages.filter(
-        (m) => isMessage(m) && (m.role === "user" || m.text.trim().length > 0),
-      ),
+      messages: thread.messages
+        .filter((m) => isMessage(m) && (m.role === "user" || m.text.trim().length > 0))
+        .map((message) => ({
+          ...message,
+          // 이전 blob: URL은 버리고, 대화를 열 때 원본에서 새 URL을 만든다
+          images: sanitizeImages(message.images),
+        })),
     }));
   } catch {
     return [];
@@ -111,7 +160,10 @@ function persistNow(): void {
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: STORAGE_VERSION, threads: state.threads }),
+      JSON.stringify({
+        version: STORAGE_VERSION,
+        threads: persistedThreads(state.threads),
+      }),
     );
   } catch (error) {
     // TODO(BE 연결): 저장 용량 초과(QuotaExceededError) 처리. 서버 저장으로 바뀌면 불필요
@@ -145,6 +197,8 @@ let state: ChatState = {
 
 const listeners = new Set<() => void>();
 
+resumeImageDeletions();
+
 function emit(): void {
   listeners.forEach((listener) => listener());
 }
@@ -168,6 +222,9 @@ export function useChatStore(): ChatState {
 }
 
 export function useThread(threadId: string | undefined): ChatThread | undefined {
+  useEffect(() => {
+    if (threadId) void restoreThreadImages(threadId);
+  }, [threadId]);
   return useSyncExternalStore(
     subscribe,
     () => (threadId ? state.threads.find((t) => t.id === threadId) : undefined),
@@ -254,6 +311,66 @@ function getMessage(threadId: string, messageId: string): ThreadMessage | undefi
   return state.threads
     .find((thread) => thread.id === threadId)
     ?.messages.find((message) => message.id === messageId);
+}
+
+const restoringImages = new Map<string, Promise<void>>();
+
+/** Only load blobs for an opened thread, and never resurrect a deleted thread. */
+async function restoreThreadImages(threadId: string): Promise<void> {
+  if (restoringImages.has(threadId)) return restoringImages.get(threadId);
+  const thread = state.threads.find((item) => item.id === threadId);
+  if (!thread?.messages.some((message) => message.images?.some((image) => !image.previewUrl))) return;
+
+  const task = (async () => {
+    try {
+      const records = new Map((await loadChatImages(threadId)).map((image) => [image.id, image]));
+      updateThread(threadId, (current) => ({
+        ...current,
+        messages: current.messages.map((message) => ({
+          ...message,
+          images: message.images?.map((image) => {
+            if (image.previewUrl) return image;
+            const record = records.get(image.id);
+            if (!record || !(record.blob instanceof Blob) || record.blob.size === 0) {
+              return { ...image, storageStatus: "missing" };
+            }
+            return { ...image, previewUrl: URL.createObjectURL(record.blob), storageStatus: "saved" };
+          }),
+        })),
+      }));
+    } catch (error) {
+      console.error("Failed to restore chat images:", error);
+      updateThread(threadId, (current) => ({
+        ...current,
+        messages: current.messages.map((message) => ({
+          ...message,
+          images: message.images?.map((image) => image.previewUrl ? image : { ...image, storageStatus: "error" }),
+        })),
+      }));
+    }
+  })();
+  restoringImages.set(threadId, task);
+  try {
+    await task;
+  } finally {
+    restoringImages.delete(threadId);
+  }
+}
+
+async function persistMessageImages(threadId: string, messageId: string, images: ChatImageAttachment[]): Promise<void> {
+  try {
+    await saveChatImages(threadId, images);
+    updateMessage(threadId, messageId, (message) => ({
+      ...message,
+      images: message.images?.map((image) => ({ ...image, storageStatus: "saved" })),
+    }));
+  } catch (error) {
+    console.error("Failed to store chat images:", error);
+    updateMessage(threadId, messageId, (message) => ({
+      ...message,
+      images: message.images?.map((image) => ({ ...image, storageStatus: "error" })),
+    }));
+  }
 }
 
 const abortControllers = new Map<string, AbortController>();
@@ -354,34 +471,62 @@ function applyFinalResponse(
 /**
  * 질문 전송. threadId가 없으면 새 대화를 만들고 그 ID를 돌려줍니다.
  * 스트리밍은 백그라운드로 이어지므로 호출 측은 바로 /c/:id 로 이동해도 됩니다.
- * 전송할 수 없는 상태(빈 문자열, 어느 대화든 답변 생성 중)면 null.
+ * 전송할 수 없는 상태(질문·이미지가 둘 다 없음, 어느 대화든 답변 생성 중)면 null.
  * options.prompt가 있으면 말풍선·대화 제목은 rawText로 두고, 채팅 요청에는 prompt를 보냅니다
  * (추천 질문: 보이는 질문과 실제로 보낼 요청문이 다름).
  */
 export function sendMessage(
   threadId: string | null,
   rawText: string,
-  options?: { prompt?: string | null },
+  options?: { prompt?: string | null; images?: ChatImageAttachment[] },
 ): string | null {
   const text = rawText.trim();
-  if (!text) return null;
+  const images = options?.images ?? [];
+  if (!text && images.length === 0) return null;
   if (hasActiveStream()) return null;
 
   const now = Date.now();
   let id = threadId;
   if (!id) {
     id = uid();
+    const titleSource =
+      text || (images.length === 1 ? images[0].name : "이미지 첨부");
     const thread: ChatThread = {
       id,
-      title: makeThreadTitle(text),
+      title: makeThreadTitle(titleSource),
       createdAt: now,
       updatedAt: now,
       messages: [],
     };
-    updateThreads((threads) => [thread, ...threads].slice(0, MAX_THREADS));
+    updateThreads((threads) => {
+      const next = [thread, ...threads];
+      for (const dropped of next.slice(MAX_THREADS)) removeThreadImages(dropped);
+      return next.slice(0, MAX_THREADS);
+    });
   }
 
-  appendMessage(id, { id: uid(), role: "user", text, createdAt: now });
+  const userMessageId = uid();
+  appendMessage(id, {
+    id: userMessageId,
+    role: "user",
+    text,
+    createdAt: now,
+    ...(images.length > 0
+      ? {
+          images: images.map(({ id: imageId, name, previewUrl }) => ({
+            id: imageId,
+            name,
+            previewUrl,
+            storageStatus: "saving",
+          })),
+        }
+      : {}),
+  });
+
+  // Save metadata immediately; blobs are committed independently of the network request.
+  // A storage failure keeps the current preview and does not block sending the question.
+  persistNow();
+  if (images.length) void persistMessageImages(id, userMessageId, images);
 
   const widgetKey = getWidgetKey();
   if (!widgetKey) {
@@ -405,7 +550,7 @@ export function sendMessage(
   });
 
   const prompt = options?.prompt?.trim();
-  void streamAnswer(id, assistantId, widgetKey, prompt || text);
+  void streamAnswer(id, assistantId, widgetKey, prompt || text, images);
   return id;
 }
 
@@ -430,6 +575,7 @@ async function streamAnswer(
   assistantId: string,
   widgetKey: string,
   question: string,
+  images: ChatImageAttachment[],
 ): Promise<void> {
   const controller = startStreaming(threadId, assistantId);
 
@@ -437,7 +583,16 @@ async function streamAnswer(
     await ensureSession(widgetKey);
 
     await sendWidgetChatMessage(
-      { question },
+      images.length > 0
+        ? {
+            question,
+            images: images.map((image) => ({
+              id: image.id,
+              file: image.file,
+              name: image.name,
+            })),
+          }
+        : { question },
       (streamedText) => {
         updateMessage(threadId, assistantId, (message) => ({
           ...message,
@@ -527,7 +682,10 @@ export function deleteThread(threadId: string): void {
     abortControllers.get(threadId)?.abort();
     finishStreaming(threadId);
   }
+  const thread = state.threads.find((item) => item.id === threadId);
   updateThreads((threads) => threads.filter((thread) => thread.id !== threadId));
+  persistNow();
+  if (thread) removeThreadImages(thread);
 }
 
 export function renameThread(threadId: string, title: string): void {

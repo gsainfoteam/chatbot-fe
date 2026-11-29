@@ -15,6 +15,7 @@ import {
   useStreaming,
   useThread,
 } from "../chatStore";
+import type { ChatImageAttachment } from "../imageAttachments";
 import type { ChatThread } from "../types";
 
 const COPIED_DURATION_MS = 1500;
@@ -29,10 +30,17 @@ const MENU_BUTTON =
 /** 공유용 평문 대화록: "질문: …\n답변: …\n\n" 반복 + 출처 한 줄 */
 function buildTranscript(thread: ChatThread): string {
   const body = thread.messages
-    .filter((message) => message.text.trim().length > 0)
-    .map((message) =>
-      message.role === "user" ? `질문: ${message.text}` : `답변: ${message.text}\n`,
+    .filter(
+      (message) =>
+        message.text.trim().length > 0 || (message.images?.length ?? 0) > 0,
     )
+    .map((message) => {
+      if (message.role !== "user") return `답변: ${message.text}\n`;
+      const imageNote = message.images?.length
+        ? `${message.text.trim() ? " " : ""}(첨부 이미지 ${message.images.length}장)`
+        : "";
+      return `질문: ${message.text}${imageNote}`;
+    })
     .join("\n");
   return `${body}\nGIST 챗봇 · ${window.location.origin}`;
 }
@@ -66,7 +74,7 @@ export default function ThreadView() {
         ? thread.messages
             .map(
               (m) =>
-                `${m.id}:${m.role}:${m.text.length}:${m.sources?.length ?? 0}`,
+                `${m.id}:${m.role}:${m.text.length}:${m.images?.length ?? 0}:${m.sources?.length ?? 0}`,
             )
             .join("|")
         : "",
@@ -109,8 +117,10 @@ export default function ThreadView() {
     }
   };
 
-  const handleSubmit = () => {
-    if (sendMessage(thread.id, value)) setValue("");
+  const handleSubmit = (images: ChatImageAttachment[]) => {
+    if (!sendMessage(thread.id, value, { images })) return false;
+    setValue("");
+    return true;
   };
 
   return (

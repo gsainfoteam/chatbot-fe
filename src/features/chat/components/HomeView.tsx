@@ -95,7 +95,13 @@ export default function HomeView() {
             <Composer
               value={value}
               onChange={setValue}
-              onSubmit={() => submit(value)}
+              onSubmit={(images) => {
+                const id = sendMessage(null, value, { images });
+                if (!id) return false;
+                setValue("");
+                navigate(`/c/${id}`);
+                return true;
+              }}
               disabled={blocked}
               placeholder="수강신청, 기숙사, 학교생활… 편하게 물어보세요"
               ariaLabel="질문 입력"

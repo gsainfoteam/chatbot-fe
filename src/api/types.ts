@@ -164,8 +164,17 @@ export interface CreateSessionResponse {
   expiresIn: number;
 }
 
+/** 채팅 요청에 함께 보내는 이미지. id는 payload.images[].id, 파일 필드는 image_<id> */
+export interface ChatImageUpload {
+  id: string;
+  file: Blob;
+  name?: string;
+}
+
 export interface SendChatRequest {
   question: string;
+  /** 있으면 multipart(payload JSON + image_<id> 파일)로 전송한다 */
+  images?: ChatImageUpload[];
 }
 
 export interface SendChatResponse {
