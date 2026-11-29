@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/common";
+import { Popover } from "@base-ui/react/popover";
 import { useChatStore } from "../chatStore";
 import { filterThreads, groupThreadsByDate } from "../threadGroups";
 import type { ChatThread } from "../types";
@@ -105,38 +105,19 @@ export default function ChatSidebar({
       </div>
 
       {/*
-        새 질문 + 질문 검색: 같은 높이(36px)·안쪽 여백(12px)·radius로 호버 바탕 크기와 시작점을 맞춘다
+        새 질문: 기본은 배경·테두리 없이, 호버하면 연한 브랜드 바탕
       */}
-      <div className="flex shrink-0 flex-col gap-1.5">
+      <div className="flex shrink-0 flex-col">
         <Link
           to="/"
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            // 기본은 배경·테두리 없이, 호버하면 연한 브랜드 바탕
             "flex h-9 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
             FOCUS_RING,
           )}
         >
           <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />새 질문
         </Link>
-
-        <label
-          className={cn(
-            "flex h-9 items-center gap-2 rounded-chat-md px-3 text-chat-sidebar-muted transition-colors hover:bg-chat-hover focus-within:bg-chat-hover pointer-coarse:min-h-11",
-            "focus-within:outline-1 focus-within:outline-offset-1 focus-within:outline-chat-brand",
-          )}
-        >
-          <Search className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="질문 검색"
-            placeholder="질문 검색"
-            className="min-w-0 flex-1 bg-transparent text-sm font-medium text-chat-sidebar-ink outline-none placeholder:text-chat-sidebar-muted"
-          />
-        </label>
       </div>
 
       {/* 질문 기록 (포커스 링이 잘리지 않도록 목록에 -mx-1 px-1 여유를 둠) */}
@@ -145,20 +126,47 @@ export default function ChatSidebar({
           <h2 id="chat-history-heading" className="text-sm leading-normal font-semibold">
             질문 기록
           </h2>
-          {/* 호버·포커스하면 회색 원 배경 + 안내 툴팁 (Figma '02 후 (2)') */}
-          <Tooltip content="같은 기기에서는 대화 기록이 보존돼요." side="right" className="font-chat">
-            <button
-              type="button"
-              aria-label="질문 기록 안내: 같은 기기에서는 대화 기록이 보존돼요."
+          {/*
+            도움말 (Figma '02 후 (2)' 안내 상자 모양): 호버가 아니라 클릭하면 안내가 열리고, 커서를 옮겨도 그 자리에 남는다.
+            다시 누르거나 바깥을 누르거나 Esc를 누르면 닫힌다
+          */}
+          <Popover.Root>
+            <Popover.Trigger
+              aria-label="질문 기록 안내"
               className={cn(
-                "flex size-6 items-center justify-center rounded-full text-chat-sidebar-muted transition-colors hover:bg-chat-sidebar-border focus-visible:bg-chat-sidebar-border",
+                "flex size-6 items-center justify-center rounded-full text-chat-sidebar-muted transition-colors hover:bg-chat-sidebar-border data-[popup-open]:bg-chat-sidebar-border",
                 FOCUS_RING,
               )}
             >
               <QuestionCircleIcon className="size-4" aria-hidden="true" />
-            </button>
-          </Tooltip>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner side="right" sideOffset={8} className="isolate z-[70]">
+                <Popover.Popup className="rounded-chat-md border border-chat-sidebar-border bg-chat-surface px-4 py-2 font-chat text-[13px] leading-normal font-medium whitespace-nowrap text-chat-sidebar-muted shadow-chat-menu outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+                  같은 기기에서는 대화 기록이 보존돼요.
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </div>
+
+        {/* 질문 검색: 공용 검색 입력과 같은 모양 (회색 테두리, 포커스 시 브랜드 테두리 + 연한 링) */}
+        <label className="relative block shrink-0">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-chat-subtle"
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="질문 검색"
+            placeholder="질문 검색"
+            className="h-9 w-full rounded-chat-md border border-chat-border bg-chat-surface pr-3 pl-9 text-sm text-chat-ink outline-none transition-colors placeholder:text-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20 pointer-coarse:min-h-11"
+          />
+        </label>
         <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]">
           {emptyText ? (
             <p className="text-[13px] leading-normal text-chat-sidebar-muted">{emptyText}</p>

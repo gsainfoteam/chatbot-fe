@@ -53,8 +53,9 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
       </div>
 
       {/*
-        펼친 사이드바와 행 높이·간격을 똑같이 둬서(로고 행 아래 16px → 새 질문 36px → 6px → 검색 36px)
-        여닫을 때 아이콘의 세로 위치가 그대로 유지되게 한다
+        펼친 사이드바와 같은 세로 위치에 아이콘을 둬서 여닫을 때 움직이지 않게 한다.
+        새 질문: 로고 행 아래 16px. 검색: 펼친 사이드바에서는 '질문 기록' 제목 줄(24px) 아래에 있으므로
+        새 질문 아래 48px(간격 16 + 제목 줄 24 + 간격 8) 지점에 둔다
       */}
       <nav aria-label="바로 가기" className="mt-4 flex shrink-0 flex-col items-center gap-1.5">
         <div className="flex h-9 items-center pointer-coarse:min-h-11">
@@ -73,7 +74,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
             </Link>
           </Tooltip>
         </div>
-        <div className="flex h-9 items-center pointer-coarse:min-h-11">
+        <div className="mt-[42px] flex h-9 items-center pointer-coarse:min-h-11">
           <Tooltip content="질문 검색" side="right" className="font-chat">
             <button
               type="button"
