@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/common";
+import { useChatShell } from "../chatShellContext";
 import DevConsoleButton from "./DevConsoleButton";
 import { SidebarToggleIcon } from "./SidebarIcons";
 
@@ -26,6 +27,7 @@ const RAIL_BUTTON = cn(
  */
 export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
   const { pathname } = useLocation();
+  const { startNewQuestion } = useChatShell();
   const onHome = pathname === "/";
 
   return (
@@ -61,6 +63,7 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
           <Tooltip content="새 질문" side="right" className="font-chat">
             <Link
               to="/"
+              onClick={startNewQuestion}
               aria-label="새 질문"
               aria-current={onHome ? "page" : undefined}
               className={cn(

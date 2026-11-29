@@ -37,7 +37,9 @@ export default function ChatShell() {
   const [drawerPathname, setDrawerPathname] = useState(location.pathname);
   // 레일의 검색 아이콘으로 열었을 때 채팅 검색에 포커스를 주기 위한 카운터
   const [focusSearchToken, setFocusSearchToken] = useState(0);
+  const [composerFocusToken, setComposerFocusToken] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusComposerOnDrawerCloseRef = useRef(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
@@ -66,6 +68,23 @@ export default function ChatShell() {
     }
   }, []);
 
+  const startNewQuestion = useCallback(() => {
+    if (drawerOpen) focusComposerOnDrawerCloseRef.current = true;
+    setDrawerOpen(false);
+    setComposerFocusToken((token) => token + 1);
+  }, [drawerOpen]);
+
+  // 드로어는 닫힘 애니메이션이 끝난 뒤에 메뉴 버튼으로 포커스를 되돌린다.
+  // 새 질문으로 닫힌 경우에는 그 시점에 홈 입력창으로 보낸다.
+  const resolveDrawerFinalFocus = useCallback(() => {
+    if (!focusComposerOnDrawerCloseRef.current) return menuButtonRef.current;
+    const input = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="질문 입력"]');
+    queueMicrotask(() => {
+      focusComposerOnDrawerCloseRef.current = false;
+    });
+    return input ?? menuButtonRef.current;
+  }, []);
+
   const openSidebar = useCallback(
     (options?: { focusSearch?: boolean }) => {
       const isDesktop = window.matchMedia(DESKTOP_QUERY).matches;
@@ -81,8 +100,10 @@ export default function ChatShell() {
       drawerOpen,
       openSidebar,
       menuButtonRef,
+      composerFocusToken,
+      startNewQuestion,
     }),
-    [drawerOpen, openSidebar],
+    [drawerOpen, openSidebar, composerFocusToken, startNewQuestion],
   );
 
   useSidebarSwipe({
@@ -151,7 +172,7 @@ export default function ChatShell() {
               ref={drawerRef}
               aria-label="사이드바"
               initialFocus={focusDrawerClose}
-              finalFocus={menuButtonRef}
+              finalFocus={resolveDrawerFinalFocus}
               className={cn(
                 "fixed inset-y-0 left-0 z-50 w-[min(240px,85vw)] font-chat text-chat-ink shadow-chat-menu outline-none antialiased lg:hidden",
                 "data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left data-closed:fill-mode-forwards",
