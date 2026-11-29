@@ -69,13 +69,21 @@ export default function ThreadView() {
           <button
             type="button"
             onClick={scrollToLatest}
-            aria-label="최신 답변으로 이동"
+            aria-label={streaming ? "답변 생성 중, 최신 답변으로 이동" : "최신 답변으로 이동"}
             className={cn(
               "absolute bottom-3 left-1/2 z-10 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-chat-border bg-chat-surface text-chat-muted shadow-md transition-colors hover:bg-chat-hover active:scale-95",
               FOCUS_RING,
             )}
           >
-            <ArrowDown className="size-[18px]" aria-hidden="true" />
+            {streaming ? (
+              <span className="flex items-center gap-0.5" aria-hidden="true">
+                <span className="thinking-dot" />
+                <span className="thinking-dot" />
+                <span className="thinking-dot" />
+              </span>
+            ) : (
+              <ArrowDown className="size-[18px]" aria-hidden="true" />
+            )}
           </button>
         )}
       </div>

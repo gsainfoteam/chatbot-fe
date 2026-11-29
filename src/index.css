@@ -342,6 +342,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .thinking-dot,
   .suggestion-enter-right,
   .suggestion-enter-left {
     animation: none;
