@@ -4,7 +4,10 @@ export interface AdminSuggestedQuestion {
   id: string;
   question: string;
   prompt: string | null;
+  /** 생성 주체. 목록 필터도 이 값을 쓴다. */
   source: QuestionSource;
+  /** 실제 출처. ziggle, etc, 그리고 이후에 추가되는 문자열. */
+  sourceProvider: string;
   status: QuestionStatus;
   noticeId: number | null;
   noticeTitle: string | null;

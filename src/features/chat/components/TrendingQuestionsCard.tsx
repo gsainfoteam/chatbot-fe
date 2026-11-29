@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils";
 import type { SuggestedQuestionResponse } from "@/api/types";
+import {
+  isZiggleSuggestedSource,
+  suggestedSourceLabel,
+} from "@/features/suggested-questions/sourceLabel";
 import { TRENDING_LIMIT, type SuggestedQuestionsState } from "../useSuggestedQuestions";
 import {
   SUGGESTION_CARD_CLASS,
@@ -16,21 +20,23 @@ interface TrendingQuestionsCardProps {
   className?: string;
 }
 
-/** 불꽃 그림 (Figma 'Fire_animation'). 그림자 여백까지 담긴 원본이라 24px 칸 밖으로 넘치게 둔다 */
-function FireMark() {
+/** 출처 마크. ziggle은 지글 로고, etc와 아직 모르는 출처는 챗봇 로고. */
+function SourceMark({ source }: { source: string }) {
+  const ziggle = isZiggleSuggestedSource(source);
+  const label = suggestedSourceLabel(source);
   return (
-    <span aria-hidden="true" className="relative size-6 shrink-0">
+    <span className="flex size-6 shrink-0 items-center justify-center">
       <img
-        src="/icons/fire.svg"
-        alt=""
-        className="absolute inset-[-144.07%_-152.96%_-181.56%_-152.75%] block size-auto max-w-none"
+        src={ziggle ? "/chat-icons/ziggle.svg" : "/logo-mark.svg"}
+        alt={label}
+        className="size-5 object-contain"
       />
     </span>
   );
 }
 
 /**
- * '요즘 뜨는 질문' 카드 (Figma '02 후'): 추천 질문 API(관리자 질문 → 공지 기반 질문)에서 받은 질문.
+ * '요즘 뜨는 질문' 카드. generationSource가 ADMIN인 질문이 먼저 오고, 각 행 로고는 source를 따른다.
  * 좌측 분류 카드와 헤더·행 높이·패딩을 동일하게 맞춰 나란히 섰을 때 상·하단과 각 행의 기준선이 일치한다.
  */
 export default function TrendingQuestionsCard({
@@ -71,7 +77,7 @@ export default function TrendingQuestionsCard({
                 onClick={() => onPick(item)}
                 className={SUGGESTION_ROW_CLASS}
               >
-                <FireMark />
+                <SourceMark source={item.source} />
                 <span className="min-w-0 break-keep">{item.question}</span>
               </button>
             </li>

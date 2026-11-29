@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import { Button, Select } from "@/components/common";
 import { adminErrorMessage } from "@/api/adminError";
 import { getAdminSuggestedQuestions, suggestedQuestionKeys } from "./api";
+import { suggestedSourceLabel } from "./sourceLabel";
 import type { SuggestedQuestionFilters } from "./types";
 import { displayDate, STATUS_LABELS } from "./utils";
 import QuestionEditor from "./QuestionEditor";
@@ -174,6 +175,8 @@ export default function SuggestedQuestionsPage() {
                     </span>
                     <span className="text-chat-subtle">
                       {item.source === "AI" ? "AI 생성" : "관리자 등록"}
+                      {" · "}
+                      {suggestedSourceLabel(item.sourceProvider)}
                     </span>
                     {item.expired && (
                       <span className="text-red-600">기한 만료</span>

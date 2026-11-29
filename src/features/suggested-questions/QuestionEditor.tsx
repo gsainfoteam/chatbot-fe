@@ -9,6 +9,7 @@ import {
   suggestedQuestionKeys,
   updateAdminSuggestedQuestion,
 } from "./api";
+import { suggestedSourceLabel } from "./sourceLabel";
 import type { AdminSuggestedQuestion } from "./types";
 import {
   createQuestionPayload,
@@ -110,6 +111,8 @@ function QuestionForm({
             <div className="flex flex-wrap gap-2">
               <span className="font-medium text-chat-ink">
                 {item.source === "AI" ? "AI 생성" : "관리자 등록"}
+                {" · "}
+                {suggestedSourceLabel(item.sourceProvider)}
               </span>
               <span>
                 · {STATUS_LABELS[item.status]}

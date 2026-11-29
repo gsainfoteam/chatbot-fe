@@ -378,7 +378,8 @@ export async function fetchLatestAssistantMessage(): Promise<WidgetMessageRespon
 }
 
 /**
- * 추천 질문 목록 (관리자 질문 최대 2개 → 공지 기반 질문 최대 2개, 요청마다 무작위)
+ * 추천 질문 목록. generationSource ADMIN 최대 2개 다음 AI 최대 2개.
+ * 부족하면 4개 미만이거나 빈 배열이다. source는 출처 문자열이다.
  * GET /api/v1/widget/suggested-questions
  */
 export async function fetchSuggestedQuestions(): Promise<SuggestedQuestionResponse[]> {

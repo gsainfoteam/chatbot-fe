@@ -186,6 +186,9 @@ export interface SendChatResponse {
   }>;
 }
 
+/** 질문을 만든 주체. 목록은 ADMIN이 먼저이고, 출처(source)와는 별개다. */
+export type SuggestedQuestionGenerationSource = "ADMIN" | "AI";
+
 // 추천 질문 (GET /api/v1/widget/suggested-questions)
 export interface SuggestedQuestionResponse {
   id: string;
@@ -193,8 +196,13 @@ export interface SuggestedQuestionResponse {
   question: string;
   /** 눌렀을 때 질문 대신 채팅 요청에 보낼 문장. null이면 question을 그대로 보낸다 */
   prompt: string | null;
-  /** ADMIN: 관리자가 쓴 질문, AI: 지글 공지에서 만든 질문 (ADMIN이 먼저 옴) */
-  source: "ADMIN" | "AI";
+  /**
+   * 질문이 참고한 출처. ziggle, etc, 그리고 이후에 추가되는 문자열.
+   * 화면 분기는 이 값을 두 개로 제한하지 않는다.
+   */
+  source: string;
+  /** ADMIN: 관리자가 등록, AI: 자동 생성 */
+  generationSource: SuggestedQuestionGenerationSource;
 }
 
 // 답변 피드백 관련 타입
