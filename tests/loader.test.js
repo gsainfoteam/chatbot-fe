@@ -434,3 +434,62 @@ test("updateColors updates the launcher CSS variable and validates input", () =>
   assert.equal(launcherHost.style["--chatbot-button-color"], "#123abc");
   assert.equal(window.ChatbotWidget.getConfig().primaryColor, "df3326");
 });
+
+test("configures image attachment by default and supports disabling via data-enable-image-attachment", () => {
+  const enabled = loadWidget({ widgetKey: "wk_img" });
+  const enabledIframe = enabled.panel.children[0];
+  assert.equal(enabled.window.ChatbotWidget.getConfig().enableImageAttachment, true);
+  assert.equal(new URL(enabledIframe.src).searchParams.get("enableImageAttachment"), null);
+  assert.equal(enabledIframe.allow, "clipboard-read; clipboard-write; camera");
+
+  const enabledMessages = [];
+  enabledIframe.contentWindow.postMessage = (data) => enabledMessages.push(data);
+  enabled.window.ChatbotWidget.open();
+  enabled.window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: enabledIframe.contentWindow,
+    data: { type: "WM_WIDGET_READY" },
+  });
+  const enabledInit = enabledMessages.find((d) => d.type === "WM_INIT");
+  assert.equal(enabledInit.enableImageAttachment, true);
+
+  const disabled = loadWidget({
+    widgetKey: "wk_no_img",
+    enableImageAttachment: "false",
+  });
+  const disabledIframe = disabled.panel.children[0];
+  assert.equal(disabled.window.ChatbotWidget.getConfig().enableImageAttachment, false);
+  assert.equal(new URL(disabledIframe.src).searchParams.get("enableImageAttachment"), "false");
+  assert.equal(disabledIframe.allow, "clipboard-read; clipboard-write");
+
+  const disabledMessages = [];
+  disabledIframe.contentWindow.postMessage = (data) => disabledMessages.push(data);
+  disabled.window.ChatbotWidget.open();
+  disabled.window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: disabledIframe.contentWindow,
+    data: { type: "WM_WIDGET_READY" },
+  });
+  const disabledInit = disabledMessages.find((d) => d.type === "WM_INIT");
+  assert.equal(disabledInit.enableImageAttachment, false);
+});
+
+test("forwards imageCount from WM_MESSAGE_SENT to onMessageSent listeners", () => {
+  const { window, panel } = loadWidget();
+  const iframeWindow = panel.children[0].contentWindow;
+  const sentEvents = [];
+  window.ChatbotWidget.on("onMessageSent", (payload) =>
+    sentEvents.push({ ...payload }),
+  );
+
+  window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: iframeWindow,
+    data: { type: "WM_MESSAGE_SENT", message: "", imageCount: 2 },
+  });
+
+  assert.deepEqual(sentEvents, [{ message: "", role: "user", imageCount: 2 }]);
+});

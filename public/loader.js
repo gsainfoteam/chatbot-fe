@@ -124,6 +124,7 @@
     launcherLabel: ds.launcherLabel || "무엇이든 물어보세요",
     hideButton: launcher === "none",
     resizable: parseBoolean(ds.resizable, true),
+    enableImageAttachment: parseBoolean(ds.enableImageAttachment, true),
     theme: ds.theme || "light",
     buttonIcon: buttonIcon,
     // 색상 옵션들
@@ -520,10 +521,16 @@
 
   const iframe = document.createElement("iframe");
   // pageUrl 을 URL 에 포함시켜 postMessage 타이밍에 의존하지 않고 즉시 사용 가능하게 함
-  iframe.src = IFRAME_URL + "?pageUrl=" + encodeURIComponent(location.href);
+  const iframeQuery =
+    "?pageUrl=" +
+    encodeURIComponent(location.href) +
+    (config.enableImageAttachment ? "" : "&enableImageAttachment=false");
+  iframe.src = IFRAME_URL + iframeQuery;
   iframe.title = "Chatbot";
   iframe.style.cssText = "width:100%; height:100%; border:0; background:transparent;";
-  iframe.allow = "clipboard-read; clipboard-write";
+  iframe.allow = config.enableImageAttachment
+    ? "clipboard-read; clipboard-write; camera"
+    : "clipboard-read; clipboard-write";
   wrap.appendChild(iframe);
 
   // 데스크톱에서 드래그하여 패널 크기를 조절한다 (data-resizable, 기본 켜짐).
@@ -639,6 +646,7 @@
       theme: config.theme,
       position: config.position,
       colors: colorsPayload(),
+      enableImageAttachment: config.enableImageAttachment,
     });
   }
 
@@ -849,7 +857,13 @@
 
     if (data.type === "WM_MESSAGE_SENT") {
       setGenerating(true);
-      const payload = { message: data.message, role: "user" };
+      const payload = {
+        message: data.message,
+        role: "user",
+        ...(typeof data.imageCount === "number"
+          ? { imageCount: data.imageCount }
+          : {}),
+      };
       dispatchEvent("onMessageSent", payload);
       dispatchEvent("onMessage", payload);
     }

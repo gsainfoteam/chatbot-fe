@@ -26,11 +26,27 @@ import {
   StopIcon,
   InfoIcon,
   FlagIcon,
+  PlusIcon,
   ThumbsUpIcon,
   ThumbsDownIcon,
 } from "@/components/Icons";
 import { getSessionExpiresAt, openWidgetResource } from "@/api/widgetChat";
 import frequentQuestions from "./frequentQuestions";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  imageValidationErrorMessage,
+  MAX_IMAGE_ATTACHMENTS,
+  revokeAttachmentUrls,
+  validateImageFile,
+  type ImageValidationError,
+  type WidgetImageAttachment,
+} from "./imageAttachments";
+import {
+  AttachmentErrorBanner,
+  AttachmentPreviewStrip,
+  ImagePreviewLightbox,
+  UserMessageImages,
+} from "./WidgetImageAttachmentUI";
 
 // 출처 배지 컴포넌트
 function SourceBadge({ source }: { source: Source }) {
@@ -222,7 +238,17 @@ export default function ChatWidget({
   className,
 }: ChatWidgetProps = {}) {
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<WidgetImageAttachment[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [pickingImages, setPickingImages] = useState(false);
+  const [previewImage, setPreviewImage] =
+    useState<WidgetImageAttachment | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const isComposingRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const attachmentsRef = useRef<WidgetImageAttachment[]>([]);
+  const dragDepthRef = useRef(0);
+  attachmentsRef.current = attachments;
   // iframe 환경인지 확인 (React 앱 내부에서는 false)
   const isInIframe = typeof window !== "undefined" && window.parent !== window;
 
@@ -257,6 +283,18 @@ export default function ChatWidget({
   // 미리보기 모드 확인 (URL 파라미터)
   const isPreviewMode =
     new URLSearchParams(window.location.search).get("preview") === "true";
+
+  // loader.js가 비활성화 플래그를 쿼리로 전달한 경우 초기 렌더부터 반영
+  const imageAttachmentFromUrl = useMemo(() => {
+    const raw = new URLSearchParams(window.location.search).get(
+      "enableImageAttachment",
+    );
+    if (raw == null) return undefined;
+    return !["false", "0", "no", "off"].includes(raw.toLowerCase());
+  }, []);
+
+  const enableImageAttachment =
+    ctx.enableImageAttachment ?? imageAttachmentFromUrl ?? true;
 
   // pageUrl: loader가 iframe URL에 포함시키므로 postMessage 타이밍에 의존하지 않음
   const pageUrlFromUrl = useMemo(() => {
@@ -296,25 +334,131 @@ export default function ChatWidget({
     preview: isPreviewMode,
     inIframe: isInIframe,
   });
+
+  // 언마운트 시 아직 전송하지 않은 첨부 미리보기 URL 정리
+  useEffect(() => {
+    return () => {
+      revokeAttachmentUrls(attachmentsRef.current);
+    };
+  }, []);
+
   const loadingMessage = "답변을 준비하고 있어요";
-  const questionLength = [...input.trim()].length;
+  const trimmedInput = input.trim();
+  const questionLength = Math.max(trimmedInput.length, [...trimmedInput].length);
   const canSend =
-    questionLength > 0 &&
+    (questionLength > 0 || attachments.length > 0) &&
     questionLength <= 4000 &&
     !loading &&
+    !pickingImages &&
     !feedbackBusyId &&
     !isPreviewMode &&
     !limitReached;
+  const attachDisabled =
+    loading ||
+    pickingImages ||
+    !!feedbackBusyId ||
+    isPreviewMode ||
+    limitReached ||
+    attachments.length >= MAX_IMAGE_ATTACHMENTS;
   const showFrequentQuestions = messages.every((m) => m.role === "assistant");
+
+  const addImageFiles = useCallback(
+    async (incoming: FileList | File[]) => {
+      if (!enableImageAttachment || loading || feedbackBusyId || isPreviewMode || limitReached) {
+        return;
+      }
+      const files = Array.from(incoming);
+      if (files.length === 0) return;
+
+      const remaining = MAX_IMAGE_ATTACHMENTS - attachmentsRef.current.length;
+      if (remaining <= 0) {
+        setAttachmentError(imageValidationErrorMessage("maxCount"));
+        return;
+      }
+
+      setPickingImages(true);
+      setAttachmentError(null);
+      let overflowed = false;
+      let firstError: Exclude<ImageValidationError, "maxCount"> | null = null;
+      const added: WidgetImageAttachment[] = [];
+
+      try {
+        for (const file of files) {
+          if (added.length >= remaining) {
+            overflowed = true;
+            break;
+          }
+          const result = await validateImageFile(file);
+          if (result.attachment) {
+            added.push(result.attachment);
+          } else if (result.error) {
+            firstError ??= result.error;
+          }
+        }
+      } finally {
+        setPickingImages(false);
+      }
+
+      if (added.length > 0) {
+        setAttachments((prev) => {
+          const slotsLeft = Math.max(0, MAX_IMAGE_ATTACHMENTS - prev.length);
+          const accepted = added.slice(0, slotsLeft);
+          const dropped = added.slice(slotsLeft);
+          if (dropped.length > 0) {
+            overflowed = true;
+            revokeAttachmentUrls(dropped);
+          }
+          return accepted.length > 0 ? [...prev, ...accepted] : prev;
+        });
+      }
+
+      if (firstError) {
+        setAttachmentError(imageValidationErrorMessage(firstError));
+      } else if (overflowed) {
+        setAttachmentError(imageValidationErrorMessage("maxCount"));
+      }
+    },
+    [enableImageAttachment, loading, feedbackBusyId, isPreviewMode, limitReached],
+  );
+
+  const removeAttachment = useCallback((id: string) => {
+    setAttachments((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) revokeAttachmentUrls([target]);
+      return prev.filter((item) => item.id !== id);
+    });
+    setPreviewImage((current) => (current?.id === id ? null : current));
+    setAttachmentError(null);
+  }, []);
 
   const send = async (overrideText?: string) => {
     const text = (overrideText ?? input).trim();
-    if (!text || loading || feedbackBusyId || isPreviewMode) return;
-    if ([...text].length > 4000) return;
-    setInput("");
+    const pendingImages =
+      overrideText === undefined ? attachmentsRef.current : [];
+    if (
+      (!text && pendingImages.length === 0) ||
+      loading ||
+      pickingImages ||
+      feedbackBusyId ||
+      isPreviewMode
+    )
+      return;
+    if (text.length > 4000 || [...text].length > 4000) return;
+    if (overrideText === undefined) {
+      setInput("");
+      setAttachments([]);
+      setAttachmentError(null);
+    }
     resumeAutoScroll();
-    const sent = await sendQuestion(text);
-    if (!sent) setInput((current) => current || text);
+    const sent = await sendQuestion(text, pendingImages);
+    if (!sent && overrideText === undefined) {
+      setInput((current) => current || text);
+      if (pendingImages.length > 0) {
+        setAttachments((current) =>
+          current.length > 0 ? current : pendingImages,
+        );
+      }
+    }
   };
 
   // 툴팁 바깥 클릭 시 닫기
@@ -355,6 +499,10 @@ export default function ChatWidget({
             widgetKey: data.widgetKey,
             pageUrl: data.pageUrl,
             colors: colors,
+            enableImageAttachment:
+              typeof data.enableImageAttachment === "boolean"
+                ? data.enableImageAttachment
+                : undefined,
           });
         }
         if (data.type === "WM_UPDATE_COLORS") {
@@ -391,7 +539,7 @@ export default function ChatWidget({
       messages
         .map(
           (m) =>
-            `${m.id}:${m.role}:${m.text}:${m.sources?.length ?? 0}:${m.externalSources?.length ?? 0}:${m.webSources?.length ?? 0}:${m.steps?.map((s) => s.status).join(",") ?? ""}:${m.serverId ?? ""}:${m.regeneratedAnswer ? 1 : 0}`,
+            `${m.id}:${m.role}:${m.text}:${m.images?.length ?? 0}:${m.imageCount ?? 0}:${m.sources?.length ?? 0}:${m.externalSources?.length ?? 0}:${m.webSources?.length ?? 0}:${m.steps?.map((s) => s.status).join(",") ?? ""}:${m.serverId ?? ""}:${m.regeneratedAnswer ? 1 : 0}`,
         )
         .join("|"),
     [messages],
@@ -432,13 +580,41 @@ export default function ChatWidget({
     lastScrollTopRef.current = el.scrollTop;
   };
 
+  const canDropImages =
+    enableImageAttachment && !isPreviewMode && !limitReached && !loading;
+
   return (
     <div className={className || "h-screen w-screen bg-transparent p-0"}>
       <div
-        className="h-full w-full bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)] overflow-hidden flex flex-col"
+        className="relative h-full w-full bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)] overflow-hidden flex flex-col"
         style={{
           borderRadius: "24px",
           border: "1px solid var(--color-border, #e2e8f0)",
+        }}
+        onDragEnter={(e) => {
+          if (!canDropImages || !e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          dragDepthRef.current += 1;
+          setIsDraggingFile(true);
+        }}
+        onDragOver={(e) => {
+          if (!canDropImages || !e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        }}
+        onDragLeave={(e) => {
+          if (!canDropImages) return;
+          e.preventDefault();
+          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+          if (dragDepthRef.current === 0) setIsDraggingFile(false);
+        }}
+        onDrop={(e) => {
+          dragDepthRef.current = 0;
+          setIsDraggingFile(false);
+          if (!canDropImages) return;
+          if (!e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+          e.preventDefault();
+          void addImageFiles(e.dataTransfer.files);
         }}
       >
         {/* Header */}
@@ -663,6 +839,25 @@ export default function ChatWidget({
                             </span>
                           </div>
                         ) : null
+                      ) : (m.images?.length ?? 0) > 0 ||
+                        (m.imageCount ?? 0) > 0 ? (
+                        <div className="flex flex-col gap-1.5">
+                          <UserMessageImages
+                            images={m.images}
+                            imageCount={m.imageCount}
+                            onPreview={setPreviewImage}
+                          />
+                          {m.text &&
+                            !(
+                              (!m.images || m.images.length === 0) &&
+                              (m.imageCount ?? 0) > 0 &&
+                              m.text.trim() === "[이미지 첨부]"
+                            ) && (
+                              <span className="whitespace-pre-wrap">
+                                {m.text}
+                              </span>
+                            )}
+                        </div>
                       ) : (
                         m.text
                       )}
@@ -897,7 +1092,17 @@ export default function ChatWidget({
         {limitReached && (
           <QuestionLimitNotice
             retryAt={getSessionExpiresAt()}
-            onRestartSession={restartSession}
+            onRestartSession={
+              restartSession
+                ? () => {
+                    revokeAttachmentUrls(attachmentsRef.current);
+                    setAttachments([]);
+                    setAttachmentError(null);
+                    setPreviewImage(null);
+                    return restartSession();
+                  }
+                : undefined
+            }
             restartDisabled={loading || !!feedbackBusyId}
           />
         )}
@@ -910,7 +1115,7 @@ export default function ChatWidget({
 
         {/* Input */}
         <form
-          className="border-t p-2 flex gap-2 items-center"
+          className="border-t p-2 flex flex-col gap-2"
           style={{
             borderColor: "var(--color-border, #e2e8f0)",
             backgroundColor: "var(--color-background, #ffffff)",
@@ -920,91 +1125,209 @@ export default function ChatWidget({
             send();
           }}
         >
-          <textarea
-            className="flex-1 resize-none border rounded-2xl px-4 py-2.5 text-sm outline-none transition min-h-10"
-            style={{
-              borderColor: "var(--color-border, #e2e8f0)",
-              color: "var(--color-text, #1e293b)",
-            }}
-            onFocus={(e) => {
-              if (isPreviewMode) return;
-              e.currentTarget.style.borderColor =
-                "var(--color-primary, #df3326)";
-              e.currentTarget.style.boxShadow =
-                "0 0 0 2px color-mix(in srgb, var(--color-primary, #df3326) 30%, transparent)";
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor =
-                "var(--color-border, #e2e8f0)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-            rows={1}
-            placeholder="메시지를 입력하세요"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-            }}
-            onCompositionStart={() => {
-              isComposingRef.current = true;
-            }}
-            onCompositionEnd={() => {
-              // 조합이 완료된 후 약간의 지연을 두어 확실하게 처리
-              setTimeout(() => {
-                isComposingRef.current = false;
-              }, 0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                // 미리보기 모드에서는 전송 비활성화
-                if (isPreviewMode) {
-                  e.preventDefault();
-                  return;
-                }
-                // 한글 입력 조합 중일 때는 전송하지 않음
-                if (
-                  isComposingRef.current ||
-                  (e.nativeEvent as KeyboardEvent).isComposing
-                ) {
-                  return;
-                }
-                e.preventDefault();
-                send();
-              }
-            }}
-          />
-          {loading ? (
-            <button
-              type="button"
-              onClick={stop}
-              disabled={
-                !messages.some((m) =>
-                  ["waiting", "researching", "streaming"].includes(
-                    m.status ?? "",
-                  ),
-                )
-              }
-              className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white active:scale-[0.98] transition hover:opacity-90"
-              style={{
-                backgroundColor: "var(--color-primary, #df3326)",
-              }}
-              aria-label="응답 중지"
-            >
-              <StopIcon className="w-5 h-5" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!canSend}
-              className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition"
-              style={{
-                backgroundColor: "var(--color-primary, #ff4500)",
-              }}
-              aria-label="전송"
-            >
-              <ArrowUpIcon className="w-6 h-6" />
-            </button>
+          {enableImageAttachment && attachmentError && (
+            <AttachmentErrorBanner
+              message={attachmentError}
+              onDismiss={() => setAttachmentError(null)}
+            />
           )}
+          {enableImageAttachment && attachments.length > 0 && (
+            <AttachmentPreviewStrip
+              attachments={attachments}
+              onRemove={removeAttachment}
+              onPreview={setPreviewImage}
+            />
+          )}
+          <div className="flex gap-2 items-center">
+            {enableImageAttachment && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ALLOWED_IMAGE_MIME_TYPES.join(",")}
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (files && files.length > 0) {
+                      void addImageFiles(files);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={attachDisabled}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="shrink-0 w-10 h-10 rounded-full border flex items-center justify-center transition active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  style={{
+                    borderColor: "var(--color-border, #e2e8f0)",
+                    backgroundColor: "var(--color-background, #ffffff)",
+                    color: "var(--color-text, #1e293b)",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (attachDisabled) return;
+                    e.currentTarget.style.backgroundColor =
+                      "rgba(0, 0, 0, 0.04)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor =
+                      "var(--color-background, #ffffff)";
+                  }}
+                  aria-label="이미지 첨부"
+                  title={
+                    attachments.length >= MAX_IMAGE_ATTACHMENTS
+                      ? `이미지는 최대 ${MAX_IMAGE_ATTACHMENTS}장까지 첨부할 수 있습니다`
+                      : "이미지 첨부 (JPEG, PNG, WebP)"
+                  }
+                >
+                  <PlusIcon className="w-5 h-5" />
+                </button>
+              </>
+            )}
+            <textarea
+              className="flex-1 resize-none border rounded-2xl px-4 py-2.5 text-sm outline-none transition min-h-10"
+              style={{
+                borderColor: "var(--color-border, #e2e8f0)",
+                color: "var(--color-text, #1e293b)",
+              }}
+              onFocus={(e) => {
+                if (isPreviewMode) return;
+                e.currentTarget.style.borderColor =
+                  "var(--color-primary, #df3326)";
+                e.currentTarget.style.boxShadow =
+                  "0 0 0 2px color-mix(in srgb, var(--color-primary, #df3326) 30%, transparent)";
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor =
+                  "var(--color-border, #e2e8f0)";
+                e.currentTarget.style.boxShadow = "none";
+              }}
+              rows={1}
+              placeholder="메시지를 입력하세요"
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+              }}
+              onPaste={(e) => {
+                if (
+                  !enableImageAttachment ||
+                  isPreviewMode ||
+                  limitReached ||
+                  loading
+                )
+                  return;
+                const items = Array.from(e.clipboardData?.items ?? []);
+                const pastedImages: File[] = [];
+                for (const item of items) {
+                  if (item.kind === "file" && item.type.startsWith("image/")) {
+                    const file = item.getAsFile();
+                    if (file) pastedImages.push(file);
+                  }
+                }
+                if (pastedImages.length > 0) {
+                  e.preventDefault();
+                  void addImageFiles(pastedImages);
+                }
+              }}
+              onCompositionStart={() => {
+                isComposingRef.current = true;
+              }}
+              onCompositionEnd={() => {
+                // 조합이 완료된 후 약간의 지연을 두어 확실하게 처리
+                setTimeout(() => {
+                  isComposingRef.current = false;
+                }, 0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  // 미리보기 모드에서는 전송 비활성화
+                  if (isPreviewMode) {
+                    e.preventDefault();
+                    return;
+                  }
+                  // 한글 입력 조합 중일 때는 전송하지 않음
+                  if (
+                    isComposingRef.current ||
+                    (e.nativeEvent as KeyboardEvent).isComposing
+                  ) {
+                    return;
+                  }
+                  e.preventDefault();
+                  send();
+                }
+              }}
+            />
+            {loading ? (
+              <button
+                type="button"
+                onClick={stop}
+                disabled={
+                  !messages.some((m) =>
+                    ["waiting", "researching", "streaming"].includes(
+                      m.status ?? "",
+                    ),
+                  )
+                }
+                className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white active:scale-[0.98] transition hover:opacity-90"
+                style={{
+                  backgroundColor: "var(--color-primary, #df3326)",
+                }}
+                aria-label="응답 중지"
+              >
+                <StopIcon className="w-5 h-5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!canSend}
+                className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition"
+                style={{
+                  backgroundColor: "var(--color-primary, #ff4500)",
+                }}
+                aria-label="전송"
+              >
+                <ArrowUpIcon className="w-6 h-6" />
+              </button>
+            )}
+          </div>
         </form>
+
+        {/* 파일 드래그 앤 드롭 오버레이 */}
+        {isDraggingFile && canDropImages && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center p-6"
+            style={{ backgroundColor: "rgba(255, 255, 255, 0.88)" }}
+          >
+            <div
+              className="w-full h-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 text-center px-4"
+              style={{
+                borderColor: "var(--color-primary, #df3326)",
+                color: "var(--color-text, #1e293b)",
+              }}
+            >
+              <PlusIcon className="w-7 h-7" />
+              <span className="text-sm font-semibold">
+                여기에 이미지를 놓아 첨부하세요
+              </span>
+              <span
+                className="text-xs"
+                style={{ color: "var(--color-text-secondary, #64748b)" }}
+              >
+                JPEG · PNG · WebP, 최대 {MAX_IMAGE_ATTACHMENTS}장 (장당 10MB)
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* 첨부 이미지 확대 오버레이 */}
+        {previewImage && (
+          <ImagePreviewLightbox
+            attachment={previewImage}
+            onClose={() => setPreviewImage(null)}
+          />
+        )}
       </div>
     </div>
   );

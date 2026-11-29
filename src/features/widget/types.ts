@@ -6,8 +6,15 @@ import type {
   ExternalSource,
   WebSource,
 } from "@/api/widgetStreamEvents";
+import type { WidgetImageAttachment } from "./imageAttachments";
 
-export type { AgentStep, AgentStepStatus, ExternalSource, WebSource };
+export type {
+  AgentStep,
+  AgentStepStatus,
+  ExternalSource,
+  WebSource,
+  WidgetImageAttachment,
+};
 
 export type Role = "user" | "assistant";
 
@@ -26,6 +33,8 @@ export interface ChatMessage {
   id: string;
   role: Role;
   text: string;
+  images?: WidgetImageAttachment[]; // 현재 세션에서 사용자가 첨부한 이미지 (브라우저 메모리)
+  imageCount?: number; // 서버 이력에서 복원된 첨부 이미지 수 (원본 바이트 없음)
   sources?: Source[]; // 출처 정보 (리소스 센터 문서)
   externalSources?: ExternalSource[]; // Ziggle 공지
   webSources?: WebSource[]; // 웹 검색 출처 (공식 도메인 여부 포함)
@@ -54,4 +63,5 @@ export interface WidgetContext {
   widgetKey?: string;
   pageUrl?: string;
   colors?: ColorTheme;
+  enableImageAttachment?: boolean;
 }

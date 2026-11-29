@@ -413,3 +413,34 @@ test("히스토리의 선택 metadata 및 camelCase webSources를 검증하고 U
   );
   assert.ok(new WidgetStreamError("server", "diagnostic") instanceof Error);
 });
+
+test("message_metadata 이벤트와 히스토리 platform.images 개수를 파싱한다", () => {
+  const event = parseStreamEvent(
+    JSON.stringify({
+      type: "message_metadata",
+      userMessageId: "u-123",
+      answerMessageId: "a-456",
+      imageSummary: "포스터 이미지 요약",
+      outcome: "answered",
+    }),
+  );
+  assert.deepEqual(event, {
+    type: "message_metadata",
+    metadata: {
+      userMessageId: "u-123",
+      answerMessageId: "a-456",
+      imageSummary: "포스터 이미지 요약",
+      outcome: "answered",
+    },
+  });
+
+  const historyMeta = parseHistoryMetadata({
+    platform: {
+      images: [
+        { id: "1", width: 800, height: 600, size: 12345 },
+        { id: "2", width: 400, height: 400, size: 6789 },
+      ],
+    },
+  });
+  assert.equal(historyMeta.imageCount, 2);
+});

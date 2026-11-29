@@ -30,6 +30,13 @@ export interface RawResource {
   url: string;
 }
 
+export interface MessageMetadata {
+  userMessageId?: string | null;
+  answerMessageId?: string;
+  imageSummary?: string | null;
+  outcome?: string;
+}
+
 export type StreamEvent =
   | { type: "done" }
   | { type: "content"; content: string }
@@ -37,6 +44,7 @@ export type StreamEvent =
   | { type: "resources"; resources: RawResource[] }
   | { type: "sources"; sources: ExternalSource[] }
   | { type: "web_sources"; sources: WebSource[] }
+  | { type: "message_metadata"; metadata: MessageMetadata }
   | { type: "error"; error: string };
 
 const SERVER_STEP_STATUSES = ["running", "done", "failed"];
@@ -160,9 +168,13 @@ export function parseStreamEvent(data: string): StreamEvent | null {
 
   if (
     parsed.type !== undefined &&
-    !["step", "resources", "sources", "web_sources"].includes(
-      String(parsed.type),
-    )
+    ![
+      "step",
+      "resources",
+      "sources",
+      "web_sources",
+      "message_metadata",
+    ].includes(String(parsed.type))
   )
     return null;
 
@@ -187,6 +199,25 @@ export function parseStreamEvent(data: string): StreamEvent | null {
   }
   if (parsed.type === "web_sources") {
     return { type: "web_sources", sources: parseWebSources(parsed.sources) };
+  }
+  if (parsed.type === "message_metadata") {
+    return {
+      type: "message_metadata",
+      metadata: {
+        userMessageId:
+          typeof parsed.userMessageId === "string" && parsed.userMessageId
+            ? parsed.userMessageId
+            : null,
+        answerMessageId:
+          typeof parsed.answerMessageId === "string" && parsed.answerMessageId
+            ? parsed.answerMessageId
+            : undefined,
+        imageSummary:
+          typeof parsed.imageSummary === "string" ? parsed.imageSummary : null,
+        outcome:
+          typeof parsed.outcome === "string" ? parsed.outcome : undefined,
+      },
+    };
   }
   return null;
 }
@@ -236,6 +267,10 @@ export function parseResources(raw: unknown): RawResource[] {
 
 export function parseHistoryMetadata(metadata: unknown) {
   const raw = isRecord(metadata) ? metadata : {};
+  const platform = isRecord(raw.platform) ? raw.platform : undefined;
+  const imageCount = Array.isArray(platform?.images)
+    ? platform.images.length
+    : 0;
   return {
     steps: Array.isArray(raw.steps)
       ? raw.steps.flatMap((step) =>
@@ -249,6 +284,7 @@ export function parseHistoryMetadata(metadata: unknown) {
       typeof raw.regeneratedFromMessageId === "string"
         ? raw.regeneratedFromMessageId
         : undefined,
+    imageCount,
   };
 }
 
