@@ -1,6 +1,6 @@
 // 메인 App 컴포넌트 - 라우팅 관리
 
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { ChatWidget } from "@/features/widget";
 import { ChatShell } from "@/features/chat";
 import LoginPage from "./pages/login/LoginPage.tsx";
@@ -11,34 +11,55 @@ import { ProtectedRoute } from "@/features/auth";
 import HomePage from "./pages/home/HomePage.tsx";
 import ThreadPage from "./pages/thread/ThreadPage.tsx";
 import DocsPage from "./pages/docs/DocsPage.tsx";
-import Header from "./components/Header.tsx";
-import Footer from "./components/Footer.tsx";
+import UnansweredQuestionsPage from "./features/console/UnansweredQuestionsPage";
+import WidgetLimitsPage from "./features/widget-limits/WidgetLimitsPage";
+import SuggestedQuestionsPage from "./features/suggested-questions/SuggestedQuestionsPage";
+import SuperAdminRoute from "./features/auth/SuperAdminRoute";
+import ConsoleLayout from "./features/console/ConsoleLayout";
 
 export default function App() {
-  const location = useLocation();
-  const isWidgetPage = location.pathname.startsWith("/widget");
-  // 홈(새 채팅)과 대화 화면은 자체 사이드바 레이아웃을 쓰므로 공통 헤더·푸터를 숨긴다
-  const isChatPage =
-    location.pathname === "/" || location.pathname.startsWith("/c/");
-  const showChrome = !isWidgetPage && !isChatPage;
-
   return (
-    <>
-      {showChrome && <Header />}
+    <Routes>
+      {/* 채팅 위젯 */}
+      <Route path="/widget/*" element={<ChatWidget />} />
 
-      <Routes>
-        {/* 채팅 위젯 */}
-        <Route path="/widget/*" element={<ChatWidget />} />
+      {/* 홈(새 채팅) + 대화 */}
+      <Route element={<ChatShell />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/c/:threadId" element={<ThreadPage />} />
+      </Route>
 
-        {/* 홈(새 채팅) + 대화 */}
-        <Route element={<ChatShell />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/c/:threadId" element={<ThreadPage />} />
-        </Route>
-
+      <Route element={<ConsoleLayout />}>
+        <Route path="/console" element={<Navigate to="/dashboard" replace />} />
         {/* 문서 페이지 */}
         <Route path="/docs/*" element={<DocsPage />} />
 
+        <Route
+          path="/unanswered"
+          element={
+            <ProtectedRoute>
+              <UnansweredQuestionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/limits"
+          element={
+            <ProtectedRoute>
+              <WidgetLimitsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/suggested-questions"
+          element={
+            <ProtectedRoute>
+              <SuperAdminRoute>
+                <SuggestedQuestionsPage />
+              </SuperAdminRoute>
+            </ProtectedRoute>
+          }
+        />
         {/* 관리자 영역 */}
         <Route path="/login" element={<LoginPage />} />
         <Route
@@ -65,9 +86,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-      </Routes>
-
-      {showChrome && <Footer />}
-    </>
+      </Route>
+    </Routes>
   );
 }
