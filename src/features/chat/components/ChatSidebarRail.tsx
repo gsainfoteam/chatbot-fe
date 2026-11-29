@@ -53,11 +53,11 @@ export default function ChatSidebarRail({ onOpen }: ChatSidebarRailProps) {
       </div>
 
       {/*
-        펼친 사이드바와 행 높이·간격을 똑같이 둬서(로고 행 아래 16px → 새 질문 40px → 6px → 검색 36px)
+        펼친 사이드바와 행 높이·간격을 똑같이 둬서(로고 행 아래 16px → 새 질문 36px → 6px → 검색 36px)
         여닫을 때 아이콘의 세로 위치가 그대로 유지되게 한다
       */}
       <nav aria-label="바로 가기" className="mt-4 flex shrink-0 flex-col items-center gap-1.5">
-        <div className="flex h-10 items-center pointer-coarse:min-h-11">
+        <div className="flex h-9 items-center pointer-coarse:min-h-11">
           <Tooltip content="새 질문" side="right" className="font-chat">
             <Link
               to="/"

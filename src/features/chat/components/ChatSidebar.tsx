@@ -105,7 +105,7 @@ export default function ChatSidebar({
       </div>
 
       {/*
-        새 질문 + 질문 검색: 아이콘과 글자를 왼쪽 정렬하고 같은 안쪽 여백(12px)으로 두 행의 시작점을 맞춘다
+        새 질문 + 질문 검색: 같은 높이(36px)·안쪽 여백(12px)·radius로 호버 바탕 크기와 시작점을 맞춘다
       */}
       <div className="flex shrink-0 flex-col gap-1.5">
         <Link
@@ -113,7 +113,7 @@ export default function ChatSidebar({
           aria-current={onHome ? "page" : undefined}
           className={cn(
             // 기본은 배경·테두리 없이, 호버하면 연한 브랜드 바탕
-            "flex h-10 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
+            "flex h-9 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
             FOCUS_RING,
           )}
         >
