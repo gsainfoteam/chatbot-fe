@@ -1,10 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  isPdfFile,
-  isWithinSizeLimit,
-  MAX_FILE_SIZE_MB,
-} from "@/api/upload";
-import { UploadIcon } from "@/components/Icons";
+import { isPdfFile, isWithinSizeLimit, MAX_FILE_SIZE_MB } from "@/api/upload";
+import { Upload as UploadIcon } from "lucide-react";
 import { Button } from "@/components/common";
 import type { KnowledgeInjectType } from "../types";
 import { formatFileSize } from "../utils";
@@ -113,7 +109,7 @@ export default function KnowledgeInjectForm({
       <div
         role="tablist"
         aria-label="지식 주입 방식"
-        className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1"
+        className="grid grid-cols-2 gap-1 rounded-chat-md bg-chat-hover p-1"
       >
         <button
           type="button"
@@ -124,10 +120,10 @@ export default function KnowledgeInjectForm({
             setTab("text");
             setFormError(null);
           }}
-          className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+          className={`rounded-chat-md px-3 py-2 text-sm font-medium transition-colors ${
             tab === "text"
-              ? "bg-white text-gray-900 shadow-sm"
-              : "text-gray-600 hover:text-gray-900"
+              ? "bg-chat-surface text-chat-ink shadow-sm"
+              : "text-chat-muted hover:text-chat-ink"
           }`}
         >
           텍스트
@@ -141,10 +137,10 @@ export default function KnowledgeInjectForm({
             setTab("pdf");
             setFormError(null);
           }}
-          className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+          className={`rounded-chat-md px-3 py-2 text-sm font-medium transition-colors ${
             tab === "pdf"
-              ? "bg-white text-gray-900 shadow-sm"
-              : "text-gray-600 hover:text-gray-900"
+              ? "bg-chat-surface text-chat-ink shadow-sm"
+              : "text-chat-muted hover:text-chat-ink"
           }`}
         >
           PDF
@@ -154,7 +150,7 @@ export default function KnowledgeInjectForm({
       {tab === "text" ? (
         <div className="space-y-3">
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-gray-700">
+            <span className="mb-2 block text-sm font-medium text-chat-ink-2">
               지식 내용
             </span>
             <textarea
@@ -166,7 +162,7 @@ export default function KnowledgeInjectForm({
               disabled={disabled || submitting}
               rows={7}
               placeholder="이 질문에 답할 수 있는 지식을 입력하세요."
-              className="w-full resize-y rounded-md border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none transition-all duration-150 placeholder:text-gray-400 focus:border-transparent focus:ring-2 focus:ring-[#df3326] disabled:cursor-not-allowed disabled:bg-gray-50"
+              className="w-full resize-y rounded-chat-md border border-chat-border px-3 py-2.5 text-sm text-chat-ink outline-none transition-all duration-150 placeholder:text-chat-subtle focus:border-transparent focus:ring-2 focus:ring-[#df3326] disabled:cursor-not-allowed disabled:bg-chat-sidebar"
             />
           </label>
           <Button
@@ -204,12 +200,12 @@ export default function KnowledgeInjectForm({
               if (!disabled && !submitting) setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            className={`flex min-h-[155px] flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-5 text-center transition-colors ${
+            className={`flex min-h-[155px] flex-col items-center justify-center rounded-chat-lg border-2 border-dashed px-5 py-5 text-center transition-colors ${
               disabled || submitting
-                ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-60"
+                ? "cursor-not-allowed border-chat-border bg-chat-sidebar opacity-60"
                 : isDragging
                   ? "cursor-pointer border-[#df3326] bg-red-50"
-                  : "cursor-pointer border-gray-300 bg-gray-50/40 hover:border-gray-400 hover:bg-gray-50"
+                  : "cursor-pointer border-chat-border bg-chat-sidebar/40 hover:border-gray-400 hover:bg-chat-sidebar"
             }`}
           >
             <input
@@ -223,18 +219,18 @@ export default function KnowledgeInjectForm({
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-[#df3326]">
               <UploadIcon className="h-6 w-6" />
             </span>
-            <p className="mt-3.5 text-sm font-semibold text-gray-900">
+            <p className="mt-3.5 text-sm font-semibold text-chat-ink">
               PDF를 선택하거나 여기에 놓으세요
             </p>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-chat-subtle">
               파일당 최대 {MAX_FILE_SIZE_MB}MB
             </p>
           </div>
 
           {file && (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-3 text-sm">
-              <p className="font-medium text-gray-900">{file.name}</p>
-              <p className="mt-1 text-xs text-gray-500">
+            <div className="rounded-chat-md border border-chat-border bg-chat-sidebar px-3.5 py-3 text-sm">
+              <p className="font-medium text-chat-ink">{file.name}</p>
+              <p className="mt-1 text-xs text-chat-subtle">
                 {formatFileSize(file.size)}
               </p>
             </div>
@@ -263,7 +259,7 @@ export default function KnowledgeInjectForm({
       {formError && (
         <p
           role="alert"
-          className="whitespace-pre-line rounded-lg border border-red-100 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+          className="whitespace-pre-line rounded-chat-md border border-red-100 bg-red-50 px-3.5 py-3 text-sm text-red-700"
         >
           {formError}
         </p>
