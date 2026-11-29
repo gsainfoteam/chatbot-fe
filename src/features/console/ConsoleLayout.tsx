@@ -4,10 +4,6 @@ import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import ConsoleSidebar from "./ConsoleSidebar";
-import {
-  hideWidgetLauncher,
-  showWidgetLauncher,
-} from "@/features/chat/widgetLauncher";
 
 const DRAWER_MOTION =
   "duration-300 ease-out motion-reduce:transition-none motion-reduce:animate-none";
@@ -24,14 +20,12 @@ export default function ConsoleLayout() {
   }
 
   useEffect(() => {
-    hideWidgetLauncher();
     const media = window.matchMedia("(min-width: 64rem)");
     const closeOnDesktop = () => {
       if (media.matches) setDrawerOpen(false);
     };
     media.addEventListener("change", closeOnDesktop);
     return () => {
-      showWidgetLauncher();
       media.removeEventListener("change", closeOnDesktop);
     };
   }, []);

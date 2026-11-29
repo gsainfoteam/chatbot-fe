@@ -6,7 +6,6 @@ import { ChatShellContext } from "./chatShellContext";
 import ChatSidebar from "./components/ChatSidebar";
 import ChatSidebarRail from "./components/ChatSidebarRail";
 import TopBar from "./components/TopBar";
-import { hideWidgetLauncher, showWidgetLauncher } from "./widgetLauncher";
 import { useSidebarSwipe } from "./useSidebarSwipe";
 
 const SIDEBAR_COLLAPSED_KEY = "gist-chatbot:sidebar-collapsed";
@@ -47,12 +46,6 @@ export default function ChatShell() {
     setDrawerPathname(location.pathname);
     setDrawerOpen(false);
   }
-
-  // 홈이 곧 채팅 앱이므로 떠 있는 동안 플로팅 런처는 숨긴다
-  useEffect(() => {
-    hideWidgetLauncher();
-    return () => showWidgetLauncher();
-  }, []);
 
   // 드로어가 열린 채 lg 이상으로 넓어지면 닫는다 (다시 좁힐 때 튀어나오지 않도록)
   useEffect(() => {
