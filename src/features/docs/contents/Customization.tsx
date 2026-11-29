@@ -1,18 +1,21 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 import LauncherIconGallery from "../LauncherIconGallery";
 
 export default function Customization() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Customization</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        위젯의 색상, 레이아웃, 위치 등을 자유롭게 커스터마이징하세요.
-      </p>
+      <ConsolePageHeader
+        title="Customization"
+        description={
+          <>위젯의 색상, 레이아웃, 위치 등을 자유롭게 커스터마이징하세요.</>
+        }
+      />
 
       <div className="space-y-8">
         {/* 레이아웃 옵션 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             레이아웃 옵션
           </h2>
           <div className="overflow-x-auto">
@@ -90,8 +93,8 @@ export default function Customization() {
                     data-launcher
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    기본 런처 형태. icon(아이콘) / pill(아이콘 + 문구) / none(그리지
-                    않음, 커스텀 트리거 전용)
+                    기본 런처 형태. icon(아이콘) / pill(아이콘 + 문구) /
+                    none(그리지 않음, 커스텀 트리거 전용)
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-500">icon</td>
                 </tr>
@@ -111,8 +114,8 @@ export default function Customization() {
                     data-mode
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    패널 위치. corner(런처 위 카드) / center(화면 중앙 모달). 모바일은
-                    항상 하단 시트
+                    패널 위치. corner(런처 위 카드) / center(화면 중앙 모달).
+                    모바일은 항상 하단 시트
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-500">corner</td>
                 </tr>
@@ -141,7 +144,7 @@ export default function Customization() {
 
         {/* 런처 아이콘 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             런처 아이콘
           </h2>
           <p className="text-gray-700 mb-4">
@@ -165,7 +168,7 @@ export default function Customization() {
 
         {/* 색상 커스터마이징 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             색상 커스터마이징 옵션
           </h2>
           <div className="overflow-x-auto mb-4">
@@ -272,7 +275,7 @@ export default function Customization() {
 
         {/* 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             커스터마이징 예제
           </h2>
           <CodeBlock

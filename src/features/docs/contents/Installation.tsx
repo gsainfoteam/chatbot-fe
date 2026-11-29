@@ -1,3 +1,4 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import { Link } from "react-router-dom";
 import CodeBlock from "@/components/CodeBlock";
 
@@ -20,22 +21,27 @@ const DocLink = ({ to, children }: { to: string; children: string }) => (
 export default function Installation() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Installation</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        챗봇 위젯은 스크립트 한 줄로 설치됩니다. 어떤 환경에 어디에 넣는지, 설치
-        후 무엇이 생기는지, 기본 버튼 대신 자체 버튼을 쓰는 방법을 정리했습니다.
-      </p>
+      <ConsolePageHeader
+        title="Installation"
+        description={
+          <>
+            챗봇 위젯은 스크립트 한 줄로 설치됩니다. 어떤 환경에 어디에 넣는지,
+            설치 후 무엇이 생기는지, 기본 버튼 대신 자체 버튼을 쓰는 방법을
+            정리했습니다.
+          </>
+        }
+      />
 
       <div className="space-y-8">
         {/* 기본 설치 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             기본 설치
           </h2>
           <p className="text-gray-700 mb-4">
-            <Code>&lt;body&gt;</Code> 태그 하단에 스크립트를 추가하세요. 스크립트가
-            실행되면 화면 모서리에 런처 버튼이 나타나고, 채팅 패널은 숨겨진 채로
-            준비됩니다.
+            <Code>&lt;body&gt;</Code> 태그 하단에 스크립트를 추가하세요.
+            스크립트가 실행되면 화면 모서리에 런처 버튼이 나타나고, 채팅 패널은
+            숨겨진 채로 준비됩니다.
           </p>
           <CodeBlock
             code={`<script
@@ -46,15 +52,15 @@ export default function Installation() {
           />
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <p className="text-sm text-blue-900">
-              💡 <TipCode>data-widget-key</TipCode>는 관리자 페이지에서 발급받습니다. 키에
-              등록된 도메인에서만 동작합니다.
+              💡 <TipCode>data-widget-key</TipCode>는 관리자 페이지에서
+              발급받습니다. 키에 등록된 도메인에서만 동작합니다.
             </p>
           </div>
         </section>
 
         {/* 환경별 위치 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             환경별 설치 위치
           </h2>
           <div className="overflow-x-auto">
@@ -88,8 +94,8 @@ export default function Installation() {
                 <tr>
                   <td className="px-4 py-3 text-sm text-gray-900">Next.js</td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    루트 레이아웃에서 <Code>next/script</Code>로 삽입
-                    (strategy: afterInteractive)
+                    루트 레이아웃에서 <Code>next/script</Code>로 삽입 (strategy:
+                    afterInteractive)
                   </td>
                 </tr>
                 <tr>
@@ -115,13 +121,13 @@ export default function Installation() {
 
         {/* 자체 버튼 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             기본 버튼 대신 자체 버튼 쓰기
           </h2>
           <p className="text-gray-700 mb-4">
-            사이트 헤더의 "문의하기" 버튼처럼 이미 있는 요소로 챗봇을 열고 싶다면
-            기본 런처를 끄고, 그 요소에 속성 하나만 붙이면 됩니다. 요소가 나중에
-            렌더링되어도 동작합니다.
+            사이트 헤더의 "문의하기" 버튼처럼 이미 있는 요소로 챗봇을 열고
+            싶다면 기본 런처를 끄고, 그 요소에 속성 하나만 붙이면 됩니다. 요소가
+            나중에 렌더링되어도 동작합니다.
           </p>
           <CodeBlock
             code={`<!-- 기본 런처를 그리지 않음 -->
@@ -137,15 +143,16 @@ export default function Installation() {
           />
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <p className="text-sm text-blue-900">
-              💡 <TipCode>data-chatbot-open</TipCode>, <TipCode>data-chatbot-close</TipCode>도
-              있습니다. 기본 런처를 그대로 두고 트리거를 추가로 달아도 됩니다.
+              💡 <TipCode>data-chatbot-open</TipCode>,{" "}
+              <TipCode>data-chatbot-close</TipCode>도 있습니다. 기본 런처를
+              그대로 두고 트리거를 추가로 달아도 됩니다.
             </p>
           </div>
         </section>
 
         {/* 속성 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             필수 속성과 자주 쓰는 옵션
           </h2>
           <div className="overflow-x-auto">
@@ -205,11 +212,10 @@ export default function Installation() {
                     data-button-icon
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    런처 아이콘. logo, popo-headset, chat-sparkle, chat, search, question 등
+                    런처 아이콘. logo, popo-headset, chat-sparkle, chat, search,
+                    question 등
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
-                    logo
-                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-500">logo</td>
                 </tr>
               </tbody>
             </table>
@@ -223,17 +229,18 @@ export default function Installation() {
 
         {/* 설치 확인 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             설치 확인
           </h2>
           <ul className="space-y-3 text-gray-700 list-disc list-inside">
             <li>
               화면 모서리에 런처 버튼이 보이고, 누르면 채팅 패널이 열립니다.{" "}
-              <Code>data-launcher="none"</Code>이면 트리거 요소를 눌러 확인하세요.
+              <Code>data-launcher="none"</Code>이면 트리거 요소를 눌러
+              확인하세요.
             </li>
             <li>
-              브라우저 콘솔에서 <Code>window.ChatbotWidget</Code>을 입력하면 제어
-              객체가 보입니다. <Code>ChatbotWidget.getState()</Code>로 현재
+              브라우저 콘솔에서 <Code>window.ChatbotWidget</Code>을 입력하면
+              제어 객체가 보입니다. <Code>ChatbotWidget.getState()</Code>로 현재
               상태를 확인할 수 있습니다.
             </li>
             <li>
@@ -245,9 +252,7 @@ export default function Installation() {
 
         {/* 주의사항 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
-            주의사항
-          </h2>
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">주의사항</h2>
           <ul className="space-y-3 text-gray-700 list-disc list-inside">
             <li>
               <Code>loader.js</Code>는 반드시 <strong>HTTPS 환경</strong>에서

@@ -1,12 +1,15 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function QuickStart() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Quick Start</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        챗봇 위젯을 웹사이트에 통합하는 가장 빠른 방법을 알아보세요.
-      </p>
+      <ConsolePageHeader
+        title="Quick Start"
+        description={
+          <>챗봇 위젯을 웹사이트에 통합하는 가장 빠른 방법을 알아보세요.</>
+        }
+      />
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8 space-y-2">
         <p className="text-sm text-blue-900">
@@ -34,7 +37,7 @@ export default function QuickStart() {
       <div className="space-y-8">
         {/* Step 1 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               1
             </span>
@@ -58,7 +61,7 @@ export default function QuickStart() {
 
         {/* Step 2 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               2
             </span>
@@ -74,15 +77,15 @@ export default function QuickStart() {
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-sm text-blue-900">
               💡 <strong>Widget Key란?</strong> 위젯을 설치한 서비스를 식별하기
-              위한 고유 키입니다. 이를 통해 도메인/앱 ID 제한, 사용량 관리
-              등이 가능합니다.
+              위한 고유 키입니다. 이를 통해 도메인/앱 ID 제한, 사용량 관리 등이
+              가능합니다.
             </p>
           </div>
         </section>
 
         {/* Step 3 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               3
             </span>
@@ -103,9 +106,13 @@ export default function QuickStart() {
           <div className="bg-green-50 border border-green-200 rounded-lg p-4">
             <p className="text-sm text-green-900">
               ✅ 정상적으로 로드되면 브라우저 콘솔에서{" "}
-              <code className="bg-green-100 px-1 rounded">window.ChatbotWidget</code>
+              <code className="bg-green-100 px-1 rounded">
+                window.ChatbotWidget
+              </code>
               을 확인할 수 있습니다. 동작 로그가 필요하면{" "}
-              <code className="bg-green-100 px-1 rounded">data-debug="true"</code>
+              <code className="bg-green-100 px-1 rounded">
+                data-debug="true"
+              </code>
               를 붙이세요.
             </p>
           </div>
@@ -113,7 +120,7 @@ export default function QuickStart() {
 
         {/* 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             전체 예제
           </h2>
           <CodeBlock
@@ -139,7 +146,7 @@ export default function QuickStart() {
 
         {/* 다음 단계 */}
         <section className="border-t border-gray-200 pt-8">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             다음 단계
           </h2>
           <ul className="space-y-2 text-gray-700">

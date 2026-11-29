@@ -1,17 +1,18 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function Security() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Security</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        챗봇 위젯의 보안 구조와 주의사항을 알아보세요.
-      </p>
+      <ConsolePageHeader
+        title="Security"
+        description={<>챗봇 위젯의 보안 구조와 주의사항을 알아보세요.</>}
+      />
 
       <div className="space-y-8">
         {/* 보안 구조 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             보안 구조 개요
           </h2>
           <ul className="space-y-3 text-gray-700 list-disc list-inside mb-4">
@@ -35,7 +36,7 @@ export default function Security() {
 
         {/* Widget Key 보안 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Widget Key 보안
           </h2>
           <p className="text-gray-700 mb-4">
@@ -82,7 +83,7 @@ export default function Security() {
 
         {/* HTTPS 필수 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             HTTPS 필수
           </h2>
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -102,7 +103,7 @@ export default function Security() {
 
         {/* CSP 개요 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Content Security Policy (CSP) 개요
           </h2>
           <p className="text-gray-700 mb-4">
@@ -130,7 +131,7 @@ export default function Security() {
 
         {/* 필수 CSP Directive */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             필수 CSP Directive
           </h2>
           <p className="text-gray-700 mb-4">
@@ -209,7 +210,7 @@ export default function Security() {
 
         {/* 전체 CSP 설정 예시 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             전체 CSP 설정 예시
           </h2>
           <p className="text-gray-700 mb-4">
@@ -230,7 +231,7 @@ export default function Security() {
 
         {/* 서버별 CSP 설정 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             서버별 CSP 설정 방법
           </h2>
 
@@ -391,7 +392,7 @@ module.exports = {
 
         {/* Nonce 기반 CSP */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Nonce 기반 CSP 설정 (고급)
           </h2>
           <p className="text-gray-700 mb-4">
@@ -455,7 +456,7 @@ app.get('/', (req, res) => {
 
         {/* CSP 위반 리포팅 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             CSP 위반 리포팅
           </h2>
           <p className="text-gray-700 mb-4">
@@ -522,7 +523,7 @@ Content-Security-Policy:
 
         {/* CSP 트러블슈팅 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             CSP 트러블슈팅
           </h2>
           <p className="text-gray-700 mb-4">
@@ -719,7 +720,7 @@ because it violates the following Content Security Policy directive:
 
         {/* 추가 보안 헤더 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             추가 권장 보안 헤더
           </h2>
           <p className="text-gray-700 mb-4">
@@ -746,7 +747,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()`}
 
         {/* 자주 묻는 질문 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             CSP 관련 FAQ
           </h2>
 

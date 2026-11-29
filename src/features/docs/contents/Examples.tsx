@@ -1,17 +1,18 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function Examples() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">Examples</h1>
-      <p className="text-lg text-gray-600 mb-8">
-        다양한 상황에서 사용할 수 있는 예제들을 확인하세요.
-      </p>
+      <ConsolePageHeader
+        title="Examples"
+        description={<>다양한 상황에서 사용할 수 있는 예제들을 확인하세요.</>}
+      />
 
       <div className="space-y-12">
         {/* 기본 사용 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             기본 사용 예제
           </h2>
           <p className="text-gray-700 mb-4">
@@ -28,7 +29,7 @@ export default function Examples() {
 
         {/* 커스터마이징 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             커스터마이징 예제
           </h2>
           <p className="text-gray-700 mb-4">
@@ -52,7 +53,7 @@ export default function Examples() {
 
         {/* 이벤트 추적 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Google Analytics 연동 예제
           </h2>
           <p className="text-gray-700 mb-4">
@@ -101,7 +102,7 @@ export default function Examples() {
 
         {/* 프로그래밍 방식 제어 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             프로그래밍 방식 제어 예제
           </h2>
           <p className="text-gray-700 mb-4">
@@ -145,7 +146,7 @@ export default function Examples() {
 
         {/* 동적 색상 변경 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             동적 색상 변경 예제
           </h2>
           <p className="text-gray-700 mb-4">
@@ -199,7 +200,7 @@ export default function Examples() {
 
         {/* 조건부 로딩 예제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             조건부 로딩 예제
           </h2>
           <p className="text-gray-700 mb-4">

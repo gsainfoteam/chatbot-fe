@@ -12,7 +12,7 @@ export default function DocsTOC() {
 
   // 페이지의 헤딩 요소들을 스캔
   const scanHeadings = useCallback(() => {
-    const contentArea = document.querySelector("main");
+    const contentArea = document.querySelector("[data-docs-content]");
     if (!contentArea) return;
 
     const elements = contentArea.querySelectorAll("h2, h3");
@@ -49,12 +49,15 @@ export default function DocsTOC() {
     const handleScroll = () => {
       if (headings.length === 0) return;
 
-      const scrollPosition = window.scrollY + 100; // offset for header
+      const scrollPosition = window.scrollY + 80; // offset for header
 
       // 현재 보이는 섹션 찾기
       for (let i = headings.length - 1; i >= 0; i--) {
         const element = document.getElementById(headings[i].id);
-        if (element && element.offsetTop <= scrollPosition) {
+        if (
+          element &&
+          element.getBoundingClientRect().top + window.scrollY <= scrollPosition
+        ) {
           setActiveId(headings[i].id);
           break;
         }
@@ -80,7 +83,7 @@ export default function DocsTOC() {
       setTimeout(scanHeadings, 100);
     });
 
-    const contentArea = document.querySelector("main");
+    const contentArea = document.querySelector("[data-docs-content]");
     if (contentArea) {
       observer.observe(contentArea, { childList: true, subtree: true });
     }
@@ -91,8 +94,9 @@ export default function DocsTOC() {
   const handleClick = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      const offset = 80; // header height
-      const elementPosition = element.offsetTop - offset;
+      const offset = 76; // header height
+      const elementPosition =
+        element.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({
         top: elementPosition,
         behavior: "smooth",
@@ -106,10 +110,10 @@ export default function DocsTOC() {
   }
 
   return (
-    <aside className="hidden xl:block w-64 shrink-0">
-      <div className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto">
-        <nav className="pl-4 border-l border-gray-200">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3">목차</h4>
+    <aside className="hidden xl:block w-48 shrink-0">
+      <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto">
+        <nav className="pl-4 border-l border-chat-border">
+          <h4 className="text-sm font-semibold text-chat-ink mb-3">목차</h4>
           <ul className="space-y-2">
             {headings.map((heading) => (
               <li
@@ -121,7 +125,7 @@ export default function DocsTOC() {
                   className={`text-left text-sm transition-colors duration-200 hover:text-[#df3326] line-clamp-2 ${
                     activeId === heading.id
                       ? "text-[#df3326] font-medium"
-                      : "text-gray-600"
+                      : "text-chat-muted"
                   }`}
                 >
                   {heading.text}

@@ -1,3 +1,4 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 const configParams = [
@@ -97,16 +98,16 @@ const colorFields = [
 export default function FlutterAPI() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">
-        Flutter API & 설정
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        gist_chatbot_flutter 패키지의 API와 설정 옵션을 알아보세요.
-      </p>
+      <ConsolePageHeader
+        title="Flutter API & 설정"
+        description={
+          <>gist_chatbot_flutter 패키지의 API와 설정 옵션을 알아보세요.</>
+        }
+      />
 
       <div className="space-y-8">
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             GistChatbot 메서드
           </h2>
           <p className="text-gray-700 mb-4">
@@ -144,7 +145,7 @@ export default function FlutterAPI() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             GistChatbotConfig
           </h2>
           <p className="text-gray-700 mb-4">
@@ -195,7 +196,7 @@ export default function FlutterAPI() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             색상 커스터마이징 (GistChatbotColors)
           </h2>
           <p className="text-gray-700 mb-4">
@@ -259,11 +260,13 @@ export default function FlutterAPI() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             주요 기능
           </h2>
           <ul className="space-y-3 text-gray-700 list-disc list-inside">
-            <li>SSE 스트리밍 기반 마크다운 답변 (스트리밍 중 중지 버튼 지원)</li>
+            <li>
+              SSE 스트리밍 기반 마크다운 답변 (스트리밍 중 중지 버튼 지원)
+            </li>
             <li>단계별 로딩 인디케이터</li>
             <li>답변 피드백 (도움됨 / 도움 안 됨)</li>
             <li>세션 유지 및 대화 기록 관리</li>
@@ -272,7 +275,7 @@ export default function FlutterAPI() {
         </section>
 
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             플랫폼 지원
           </h2>
           <p className="text-gray-700 mb-4">
