@@ -634,22 +634,10 @@ export default function ChatWidget({
             />
             <div className="min-w-0">
               <div
-                className="flex items-center gap-1.5 text-[15px] font-semibold tracking-tight truncate"
+                className="truncate text-[15px] font-semibold tracking-tight"
                 style={{ color: "var(--color-text, #1e293b)" }}
               >
                 GIST 챗봇
-                <span
-                  className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none"
-                  style={{
-                    backgroundColor:
-                      "color-mix(in srgb, var(--color-primary, #df3326) 10%, transparent)",
-                    color: "var(--color-primary, #df3326)",
-                    boxShadow:
-                      "inset 0 0 0 1px color-mix(in srgb, var(--color-primary, #df3326) 20%, transparent)",
-                  }}
-                >
-                  Beta
-                </span>
               </div>
               <div
                 className="flex items-center gap-1 mt-0.5"
