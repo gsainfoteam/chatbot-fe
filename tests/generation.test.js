@@ -2,12 +2,44 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGenerationEventParser, applyGenerationEvent, GenerationHttpError, parseRetryAfter } from '../src/api/generationProtocol.ts';
 import { runGenerationConnection, GenerationConnectionError } from '../src/features/chat/generationConnection.ts';
+import { toAgentSteps } from '../src/features/chat/generationSteps.ts';
 
 const snapshot = (patch = {}) => ({ generationId: 'job', clientRequestId: 'request', kind: 'chat', originalAnswerMessageId: null,
   status: 'running', userMessageId: 'user', answerMessageId: null, text: '', sources: [], steps: [], lastEventId: 0,
   error: null, createdAt: '', updatedAt: '', finishedAt: null, expiresAt: null, ...patch });
 const event = (id, type, data = {}) => ({ id, type, data: { generationId: 'job', ...data } });
 const http = (status, code = '', retry = 1000) => new GenerationHttpError(status, { code }, retry);
+
+test('progress keeps first-seen tool order through updates and replay', () => {
+  let s = snapshot();
+  for (const [index, id] of ['research', 'documents', 'notices', 'documents'].entries()) {
+    s = applyGenerationEvent(s, event(index + 1, 'step', { step: {
+      id, kind: id, label: id, status: index === 3 ? 'done' : 'running',
+    } }));
+  }
+  assert.deepEqual(s.steps.map((step) => step.id), ['research', 'documents', 'notices']);
+  assert.equal(s.steps[1].status, 'done');
+  assert.equal(applyGenerationEvent(s, event(4, 'step', { step: s.steps[1] })), s);
+});
+
+test('restored terminal progress settles running steps without changing completed tools or the snapshot', () => {
+  const steps = [
+    { id: 'research', kind: 'research', label: '자료를 찾고 있어요', status: 'running' },
+    { id: 'documents', kind: 'search_documents', label: '문서 검색', status: 'done', resultCount: 0 },
+    { id: 'web', kind: 'search_web', label: '웹 검색', status: 'running', thought: '공식 자료 확인' },
+  ];
+  for (const [generation, expected] of [['completed', 'done'], ['cancelled', 'stopped'], ['failed', 'failed']]) {
+    const result = toAgentSteps(JSON.parse(JSON.stringify(steps)), generation);
+    assert.deepEqual(result.map((step) => step.status), [expected, 'done', expected]);
+    assert.equal(result[1].resultCount, 0);
+    assert.equal(result[2].thought, '공식 자료 확인');
+  }
+  assert.equal(toAgentSteps(steps, 'completed')[0].label, '자료를 찾아봤어요');
+  assert.deepEqual(toAgentSteps(steps, 'running'), steps);
+  assert.equal(steps[0].status, 'running');
+  assert.deepEqual(toAgentSteps(), []);
+  assert.equal(toAgentSteps([{ ...steps[0], status: 'completed' }])[0].status, 'done');
+});
 function harness(patch = {}) {
   let request = { clientRequestId: 'request', kind: 'chat', question: '질문' };
   const applied = [], waits = [], calls = [];

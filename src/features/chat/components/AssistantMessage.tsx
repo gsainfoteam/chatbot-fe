@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, type ComponentProps, type ReactNode } from "react";
+import { memo, useLayoutEffect, useMemo, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Streamdown, type Components } from "streamdown";
 import { code } from "@streamdown/code";
 import { resumeGeneration, sendMessage, STOPPED_SUFFIX, STOPPED_TEXT } from "../chatStore";
@@ -11,6 +11,15 @@ import FeedbackBar from "./FeedbackBar";
 import AnswerReportLink from "./AnswerReportLink";
 import FollowUpChips from "./FollowUpChips";
 import { recordGenerationCommit } from "../generationTiming";
+import AgentSteps from "../../widget/AgentSteps";
+import { toAgentSteps } from "../generationSteps";
+
+const progressTheme = {
+  "--color-text": "var(--chat-ink-2)",
+  "--color-text-secondary": "var(--chat-sidebar-muted)",
+  "--color-primary": "var(--chat-brand-text)",
+  "--color-border": "var(--chat-border)",
+} as CSSProperties;
 
 interface AssistantMessageProps {
   thread: ChatThread;
@@ -58,11 +67,17 @@ function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBu
   const isComplete = !isStreaming && !message.error && !stopped && (!message.generation || message.generation.status === "completed" || (message.generation.kind === "regenerate" && !!message.serverId));
   const citation = useMemo(() => prepareAnswerCitations(text, message.sources ?? []), [text, message.sources]);
   const showSources = citation.sources.length > 0 && !isStreaming;
+  const steps = useMemo(() => toAgentSteps(message.generationSteps, message.generation?.status), [message.generationSteps, message.generation?.status]);
 
   return (
     <div className="flex w-fit max-w-[90%] min-w-0 flex-col gap-1 self-start sm:max-w-[85%]">
       <article aria-label="챗봇 답변" aria-busy={isStreaming} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-chat-border bg-chat-surface px-3 py-2 text-chat-ink-2 sm:px-4 sm:py-3">
-        {!text && isStreaming ? (
+        {steps.length > 0 && (
+          <div className="min-w-0 text-sm leading-[21px]" style={progressTheme}>
+            <AgentSteps steps={steps} live={isStreaming && !text && !message.error} />
+          </div>
+        )}
+        {!text && isStreaming && steps.length === 0 ? (
           <div role="status" className="flex items-center gap-1.5 text-sm leading-[21px] text-chat-sidebar-muted">
             <span className="loading-text-shimmer">{statusText || "답변을 준비하고 있어요"}</span>
             <span aria-hidden="true" className="flex items-center gap-1 text-chat-subtle">
