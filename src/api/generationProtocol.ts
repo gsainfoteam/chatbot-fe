@@ -114,7 +114,10 @@ export function applyGenerationEvent(snapshot: GenerationSnapshot, event: Genera
     case "step": {
       const step = event.data.step as GenerationStep;
       if (!step || typeof step.id !== "string" || typeof step.label !== "string") throw new Error("Invalid step");
-      next.steps = [...snapshot.steps.filter((item) => item.id !== step.id), step];
+      // Keep the original process order when an existing tool finishes.
+      next.steps = snapshot.steps.some((item) => item.id === step.id)
+        ? snapshot.steps.map((item) => item.id === step.id ? step : item)
+        : [...snapshot.steps, step];
       break;
     }
     case "status":
