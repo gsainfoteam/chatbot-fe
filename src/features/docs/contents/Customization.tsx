@@ -86,7 +86,7 @@ export default function Customization() {
                   <td className="px-4 py-3 text-sm text-gray-700">
                     런처 버튼 아이콘. 아래 "런처 아이콘" 섹션의 키 중 하나
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">logo</td>
+                  <td className="px-4 py-3 text-sm text-gray-500">logo-right</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3 text-sm font-mono text-gray-900">
@@ -151,16 +151,17 @@ export default function Customization() {
             <code className="bg-gray-100 px-2 py-1 rounded text-sm">
               data-button-icon
             </code>
-            에 넣을 수 있는 값입니다. 마스코트 아이콘은 색이 고정되고, 나머지는
-            흰색 실루엣에 버튼색으로 디테일을 파낸 구조라 버튼색을 바꿔도 함께
-            따라갑니다. 말풍선 꼬리는 런처가 놓인 쪽 모서리를 향합니다.
+            에 넣을 수 있는 값입니다. Figma 디자인의 10종 아이콘이며,
+            기본값은 맨 위 왼쪽의 logo-right입니다. 각 행은 컬러 배경과 흰색
+            배경의 쌍입니다. 아이콘의 색상과 꼬리 방향은 디자인에 고정되어
+            있습니다. 이전 아이콘 키나 알 수 없는 값은 기본 아이콘으로 표시됩니다.
           </p>
           <LauncherIconGallery />
           <CodeBlock
             code={`<script
   src="https://chatbot.gistory.me/loader.js"
   data-widget-key="YOUR_WIDGET_KEY"
-  data-button-icon="chat-sparkle"
+  data-button-icon="logo-right"
 ></script>`}
             language="html"
           />
@@ -201,7 +202,7 @@ export default function Customization() {
                     data-button-color
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    런처 버튼 배경색
+                    런처가 열린 상태의 버튼 배경색 (아이콘 원본 색상은 고정)
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-500">primary</td>
                 </tr>

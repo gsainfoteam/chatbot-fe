@@ -86,44 +86,33 @@ test("data-launcher=none and legacy data-hide-button both hide the launcher", ()
   }
 });
 
-test("uses logo as the default icon and resolves aliases", () => {
-  const iconOf = (dataset) => loadWidget(dataset).window.ChatbotWidget.getConfig().buttonIcon;
-  assert.equal(iconOf({}), "logo");
-  assert.equal(iconOf({ buttonIcon: "spark" }), "chat-sparkle");
-  assert.equal(iconOf({ buttonIcon: "robot" }), "robot");
-  assert.equal(iconOf({ buttonIcon: "bot" }), "robot");
-  assert.equal(iconOf({ buttonIcon: "bubble" }), "chat");
-  assert.equal(iconOf({ buttonIcon: "logo" }), "logo");
-  assert.equal(iconOf({ buttonIcon: "chat-question" }), "chat-question");
-  assert.equal(iconOf({ buttonIcon: "popo" }), "popo-headset");
-  assert.equal(iconOf({ buttonIcon: "popo-headset-chat" }), "popo-headset-chat");
-  // 모르는 값이나 내부용 close 는 기본값으로
-  assert.equal(iconOf({ buttonIcon: "nope" }), "logo");
-  assert.equal(iconOf({ buttonIcon: "close" }), "logo");
-
-  const { launcher } = loadWidget({ buttonIcon: "chat-sparkle" });
-  assert.match(launcher.innerHTML, /data-icon="open" data-key="chat-sparkle"><svg viewBox="0 0 256 256"/);
-  assert.match(launcher.innerHTML, /class="cbw-star"/);
-  assert.match(launcher.innerHTML, /data-icon="close"><svg/);
+test("uses the top-left Figma design by default and retires the old icons", () => {
+  const iconOf = (buttonIcon) => loadWidget({ buttonIcon }).window.ChatbotWidget.getConfig().buttonIcon;
+  for (const key of [undefined, "logo", "g", "spark", "robot", "bot", "chat-sparkle", "popo-headset", "popo-headset-chat", "nope", "close"]) {
+    assert.equal(iconOf(key), "logo-right");
+  }
+  assert.equal(iconOf(" LOGO-LEFT-WHITE "), "logo-left-white");
+  assert.match(loadWidget().launcher.innerHTML, /data-icon="close"><svg/);
 });
 
-test("mascot icons keep their fixed colors and mark the slot with the icon key", () => {
-  const { launcher } = loadWidget({ buttonIcon: "popo-headset" });
-  assert.match(launcher.innerHTML, /data-icon="open" data-key="popo-headset"/);
-  assert.match(launcher.innerHTML, /viewBox="150 140 673 700"/);
-  assert.ok(!launcher.innerHTML.split('data-icon="close"')[0].includes("currentColor"));
+test("loads all ten Figma designs from the loader deployment, including on external hosts", () => {
+  const keys = ["logo-right", "logo-right-white", "logo-left", "logo-left-white",
+    "graduation", "graduation-white", "chat", "chat-white", "question", "question-white"];
+  for (const origin of ["https://stg.chatbot.gistory.me", "http://localhost:5173"]) {
+    for (const key of keys) {
+      const { window, launcher } = loadWidget({ buttonIcon: key }, { scriptSrc: `${origin}/loader.js` });
+      assert.equal(window.ChatbotWidget.getConfig().buttonIcon, key);
+      assert.ok(launcher.innerHTML.includes(`src="${origin}/launcher-icons/${key}.svg"`));
+      assert.equal(launcher.getAttribute("data-appearance"), key.endsWith("-white") ? "white" : "color");
+    }
+  }
 });
 
-test("points the bubble tail toward the launcher's corner", () => {
-  const flip = 'transform="matrix(-1 0 0 1 256 0)"';
-  const icon = "chat-sparkle"; // 말풍선 계열 아이콘 (기본 마스코트 아이콘은 반전 대상이 아님)
-  assert.ok(loadWidget({ buttonIcon: icon }).launcher.innerHTML.includes(flip));
-  assert.ok(loadWidget({ buttonIcon: icon, position: "right" }).launcher.innerHTML.includes(flip));
-  assert.ok(!loadWidget({ buttonIcon: icon, position: "left" }).launcher.innerHTML.includes(flip));
-  assert.ok(!loadWidget().launcher.innerHTML.includes(flip));
-  // 안쪽 기호(스파클)는 반전 그룹 밖에 있어 방향이 유지된다
-  const html = loadWidget({ buttonIcon: icon }).launcher.innerHTML;
-  assert.ok(html.indexOf("</g>") < html.indexOf('fill="var(--c)"'));
+test("keeps the selected logo direction regardless of launcher placement", () => {
+  for (const key of ["logo-right", "logo-left"]) {
+    assert.equal(loadWidget({ buttonIcon: key, position: "left" }).launcher.innerHTML,
+      loadWidget({ buttonIcon: key, position: "right" }).launcher.innerHTML);
+  }
 });
 
 test("picks a dark foreground for light button colors", () => {

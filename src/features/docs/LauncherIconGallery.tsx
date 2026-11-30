@@ -7,47 +7,26 @@ import {
 
 // 아이콘 키별 설명. 키 목록 자체는 loader.js 에서 생성된 launcherIcons.generated.ts 를 따른다.
 const LABELS: Record<string, string> = {
-  "popo-headset": "마스코트 상담원",
-  "popo-headset-chat": "마스코트 + 말풍선",
-  "chat-sparkle": "말풍선 + 스파클",
-  chat: "말풍선 + 점 3개",
-  "chat-text": "말풍선 + 텍스트 줄",
-  chats: "말풍선 두 개",
-  "chat-search": "말풍선 + 돋보기",
-  "chat-question": "말풍선 + 물음표",
-  sparkle: "스파클",
-  search: "돋보기",
+  "logo-right": "G 로고 · 오른쪽 꼬리",
+  "logo-right-white": "G 로고 · 오른쪽 꼬리 · 흰색 배경",
+  "logo-left": "G 로고 · 왼쪽 꼬리",
+  "logo-left-white": "G 로고 · 왼쪽 꼬리 · 흰색 배경",
+  graduation: "학사모",
+  "graduation-white": "학사모 · 흰색 배경",
+  chat: "말풍선",
+  "chat-white": "말풍선 · 흰색 배경",
   question: "물음표",
-  robot: "로봇",
-  headset: "헤드셋",
-  logo: "G 로고",
+  "question-white": "물음표 · 흰색 배경",
 };
 
-// loader.js 의 런처 크기 규칙과 동일 (마스코트 33px, 로고 28px, 그 외 30px)
-function iconSize(key: string) {
-  if (key.startsWith("popo")) return 33;
-  if (key === "logo") return 28;
-  return 30;
-}
-
-// 기본 아이콘을 맨 앞에 두고 나머지는 loader.js 정의 순서
-const ORDERED = [...LAUNCHER_ICONS].sort(
-  (a, b) =>
-    Number(b.key === DEFAULT_LAUNCHER_ICON) -
-    Number(a.key === DEFAULT_LAUNCHER_ICON),
-);
-
-const BRAND = "#df3326";
-
-// loader.js 의 런처 버튼 스타일을 미리보기용으로 축약한 것
 const buttonStyle: CSSProperties = {
-  ["--c" as string]: BRAND,
+  position: "relative",
   width: 56,
   height: 56,
-  borderRadius: 22,
-  color: "#ffffff",
-  background: `linear-gradient(180deg, color-mix(in srgb, ${BRAND} 82%, #fff) 0%, color-mix(in srgb, ${BRAND} 93%, #000) 100%)`,
-  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${BRAND} 86%, #fff), 0 2px 4px rgba(15,23,42,.10), 0 10px 24px -8px color-mix(in srgb, ${BRAND} 45%, transparent)`,
+  borderRadius: 20.4148,
+  // 실제 loader.js 런처와 같은 그림자로 흰색 버튼의 윤곽도 보여준다.
+  boxShadow:
+    "0 2px 4px rgba(15,23,42,.10), 0 10px 24px -8px rgba(15,23,42,.30)",
 };
 
 export default function LauncherIconGallery() {
@@ -55,26 +34,22 @@ export default function LauncherIconGallery() {
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 not-prose">
-        {ORDERED.map(({ key, svg }) => {
-          const size = iconSize(key);
+      <div className="grid grid-cols-2 gap-3 not-prose">
+        {LAUNCHER_ICONS.map(({ key, html }) => {
           const isDefault = key === DEFAULT_LAUNCHER_ICON;
           return (
             <div
               key={key}
               className="flex flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-4"
             >
-              <span
-                className="inline-flex shrink-0 items-center justify-center overflow-hidden"
-                style={buttonStyle}
-                aria-hidden="true"
-              >
+              <div className="mb-2 flex h-28 w-full items-center justify-center rounded-lg bg-gray-100">
                 <span
-                  className="block [&>svg]:block"
-                  style={{ width: size, height: size }}
-                  dangerouslySetInnerHTML={{ __html: svg }}
+                  className="inline-flex shrink-0 overflow-hidden"
+                  style={buttonStyle}
+                  aria-hidden="true"
+                  dangerouslySetInnerHTML={{ __html: html }}
                 />
-              </span>
+              </div>
               <code className="text-xs font-mono text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
                 {key}
               </code>
