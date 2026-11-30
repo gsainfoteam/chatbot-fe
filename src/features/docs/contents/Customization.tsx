@@ -151,7 +151,7 @@ export default function Customization() {
             <code className="bg-gray-100 px-2 py-1 rounded text-sm">
               data-button-icon
             </code>
-            에 넣을 수 있는 값입니다. Figma 디자인의 10종 아이콘이며,
+            에 넣을 수 있는 값입니다.
             기본값은 맨 위 왼쪽의 logo-right입니다. 각 행은 컬러 배경과 흰색
             배경의 쌍입니다. 아이콘의 색상과 꼬리 방향은 디자인에 고정되어
             있습니다. 이전 아이콘 키나 알 수 없는 값은 기본 아이콘으로 표시됩니다.
