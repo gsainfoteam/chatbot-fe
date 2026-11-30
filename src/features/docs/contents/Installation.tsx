@@ -212,10 +212,10 @@ export default function Installation() {
                     data-button-icon
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-700">
-                    런처 아이콘. logo, popo-headset, chat-sparkle, chat, search,
-                    question 등
+                    런처 아이콘. logo-right, logo-left, graduation, chat,
+                    question 및 각 아이콘의 -white 변형
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">logo</td>
+                  <td className="px-4 py-3 text-sm text-gray-500">logo-right</td>
                 </tr>
               </tbody>
             </table>
