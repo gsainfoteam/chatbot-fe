@@ -59,6 +59,8 @@ export interface ThreadMessage {
 
 export interface ChatThread {
   id: string;
+  /** Server context scope, persisted across reloads. */
+  conversationId?: string;
   title: string;
   createdAt: number;
   updatedAt: number;
