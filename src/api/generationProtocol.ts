@@ -35,6 +35,8 @@ export interface GenerationSnapshot {
 }
 export interface GenerationRequest {
   clientRequestId: string;
+  /** Stable conversation UUID, separate from retry identity. Omit for legacy widgets. */
+  conversationId?: string;
   kind: "chat" | "regenerate";
   question?: string;
   originalAnswerMessageId?: string;

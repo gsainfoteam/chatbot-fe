@@ -76,8 +76,8 @@ export async function runGenerationConnection(options: Options): Promise<Generat
           if (options.currentToken() !== token) throw new GenerationConnectionError("SESSION_EXPIRED");
           // Persist this marker before POST, including when the response is lost to a reload.
           options.saveRequest({ attempted: true });
-          const { clientRequestId, kind, question, originalAnswerMessageId } = request;
-          snapshot = await api.submitGeneration({ clientRequestId, kind, ...(question ? { question } : {}), ...(originalAnswerMessageId ? { originalAnswerMessageId } : {}) }, images, token, signal);
+          const { clientRequestId, conversationId, kind, question, originalAnswerMessageId } = request;
+          snapshot = await api.submitGeneration({ clientRequestId, ...(conversationId ? { conversationId } : {}), kind, ...(question ? { question } : {}), ...(originalAnswerMessageId ? { originalAnswerMessageId } : {}) }, images, token, signal);
         }
       }
       if (snapshot.clientRequestId !== request.clientRequestId || typeof snapshot.generationId !== "string" ||
