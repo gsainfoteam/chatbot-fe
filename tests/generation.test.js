@@ -227,3 +227,28 @@ test('legacy pending requests keep conversationId absent during submission', asy
   });
   await runGenerationConnection(h.options);
 });
+
+
+test('step updates preserve first-seen order and public details across replay', () => {
+  let s = snapshot();
+  s = applyGenerationEvent(s, event(1, 'step', { step: { id: 'research', kind: 'research', label: '조사 중', status: 'running' } }));
+  s = applyGenerationEvent(s, event(2, 'step', { step: { id: 'a', kind: 'search_web', label: '웹 검색 중', status: 'running' } }));
+  s = applyGenerationEvent(s, event(3, 'step', { step: { id: 'b', kind: 'search_notices', label: '공지 검색 중', status: 'running' } }));
+  const done = event(4, 'step', { step: { id: 'a', kind: 'search_web', label: '웹 근거 없음', status: 'done', resultCount: 0, thought: '공식 안내를 확인해요' } });
+  s = applyGenerationEvent(s, done);
+  assert.deepEqual(s.steps.map((step) => step.id), ['research', 'a', 'b']);
+  assert.equal(s.steps[1].resultCount, 0);
+  assert.equal(s.steps[1].thought, '공식 안내를 확인해요');
+  assert.equal(applyGenerationEvent(s, done), s);
+});
+
+
+test('paused connections stop pending progress without changing completed tools', () => {
+  const steps = [
+    { id: 'research', kind: 'research', label: '조사 중', status: 'running' },
+    { id: 'done', kind: 'search_web', label: '검색 완료', status: 'done' },
+  ];
+  assert.deepEqual(toAgentSteps(steps, 'running', false).map(step => step.status), ['stopped', 'done']);
+  assert.equal(toAgentSteps(steps, 'running', true)[0].status, 'running');
+  assert.equal(steps[0].status, 'running');
+});

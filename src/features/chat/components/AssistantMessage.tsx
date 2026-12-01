@@ -67,7 +67,7 @@ function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBu
   const isComplete = !isStreaming && !message.error && !stopped && (!message.generation || message.generation.status === "completed" || (message.generation.kind === "regenerate" && !!message.serverId));
   const citation = useMemo(() => prepareAnswerCitations(text, message.sources ?? []), [text, message.sources]);
   const showSources = citation.sources.length > 0 && !isStreaming;
-  const steps = useMemo(() => toAgentSteps(message.generationSteps, message.generation?.status), [message.generationSteps, message.generation?.status]);
+  const steps = useMemo(() => toAgentSteps(message.generationSteps, message.generation?.status, isStreaming), [message.generationSteps, message.generation?.status, isStreaming]);
 
   return (
     <div className="flex w-fit max-w-[90%] min-w-0 flex-col gap-1 self-start sm:max-w-[85%]">

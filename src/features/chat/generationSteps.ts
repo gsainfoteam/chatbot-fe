@@ -2,7 +2,7 @@ import type { GenerationStatus, GenerationStep } from "../../api/generationProto
 import type { AgentStep, AgentStepStatus } from "../../api/widgetStreamEvents";
 
 /** Adapt persisted generation snapshots to the shared widget progress UI. */
-export function toAgentSteps(steps: GenerationStep[] = [], generationStatus?: GenerationStatus): AgentStep[] {
+export function toAgentSteps(steps: GenerationStep[] = [], generationStatus?: GenerationStatus, active = true): AgentStep[] {
   return steps.flatMap((step): AgentStep[] => {
     let status: AgentStepStatus;
     switch (step.status) {
@@ -19,7 +19,7 @@ export function toAgentSteps(steps: GenerationStep[] = [], generationStatus?: Ge
         status = "done";
         if (step.kind === "research") label = "자료를 찾아봤어요";
       } else if (generationStatus === "failed") status = "failed";
-      else if (generationStatus === "cancelled") status = "stopped";
+      else if (generationStatus === "cancelled" || !active) status = "stopped";
     }
     return [{ ...step, status, label }];
   });
