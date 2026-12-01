@@ -197,3 +197,33 @@ test('stop during reconnect backoff interrupts the delay and cancels the accepte
   assert.equal((await runGenerationConnection(h.options)).status, 'cancelled');
   assert.equal(h.calls.filter(call => call === 'cancel').length, 1);
 });
+
+test('conversation scope survives POST retries without changing request identity', async () => {
+  const conversationId = '31e5ca10-7a5b-44c7-9601-1ddd8bf7041e';
+  const bodies = [];
+  const h = harness({
+    findGeneration: async () => { throw http(404); },
+    submitGeneration: async (body) => {
+      bodies.push(body);
+      if (bodies.length === 1) throw TypeError('connection lost before acceptance');
+      return snapshot();
+    },
+  });
+  h.options.saveRequest({ conversationId });
+  await runGenerationConnection(h.options);
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[0], bodies[1]);
+  assert.equal(bodies[1].conversationId, conversationId);
+  assert.equal(bodies[1].clientRequestId, 'request');
+});
+
+test('legacy pending requests keep conversationId absent during submission', async () => {
+  const h = harness({
+    findGeneration: async () => { throw http(404); },
+    submitGeneration: async (body) => {
+      assert.equal(Object.hasOwn(body, 'conversationId'), false);
+      return snapshot();
+    },
+  });
+  await runGenerationConnection(h.options);
+});

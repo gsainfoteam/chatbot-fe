@@ -464,6 +464,14 @@ export function sendMessage(
     });
   }
 
+  // Assign once, including older local threads with non-UUID UI IDs.
+  // Pending legacy requests keep their original payload for idempotent recovery.
+  const existingThread = state.threads.find((thread) => thread.id === id);
+  if (!existingThread) return null;
+  const conversationId = existingThread.conversationId ?? crypto.randomUUID();
+  if (!existingThread.conversationId)
+    updateThread(id, (thread) => ({ ...thread, conversationId }));
+
   const userMessageId = uid();
   appendMessage(id, {
     id: userMessageId,
@@ -499,7 +507,7 @@ export function sendMessage(
   }
 
   const assistantId = uid();
-  const request: LocalGeneration = { clientRequestId: uid(), kind: "chat", question: options?.prompt?.trim() || text, userMessageId, phase: "active" };
+  const request: LocalGeneration = { clientRequestId: uid(), conversationId, kind: "chat", question: options?.prompt?.trim() || text, userMessageId, phase: "active" };
   appendMessage(id, {
     id: assistantId,
     role: "assistant",
@@ -722,6 +730,8 @@ export async function regenerateAnswer(threadId: string, messageId: string): Pro
     regenerationError: undefined,
     generation: {
       clientRequestId: uid(), kind: "regenerate", originalAnswerMessageId: original.serverId,
+      // Regenerate in the scope of the original request, even after thread migration.
+      ...(previousGeneration?.conversationId ? { conversationId: previousGeneration.conversationId } : {}),
       userMessageId: question.id, phase: "active", original: savedOriginal,
       sessionFingerprint: previousGeneration?.sessionFingerprint,
     },
