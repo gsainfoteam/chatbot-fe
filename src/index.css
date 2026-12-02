@@ -452,3 +452,15 @@
   border-color: var(--color-border, #e2e8f0);
   color: var(--color-text, #1e293b);
 }
+
+/* Source cards use the same neutral styling in the web chat and embedded widget. */
+.link-preview-card {
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--color-assistant-message-bg, #fff);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text, #1e293b);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 12%);
+}

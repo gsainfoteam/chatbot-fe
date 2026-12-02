@@ -2,9 +2,10 @@ import { useState, type ComponentProps, type MouseEvent } from "react";
 import { getSessionToken } from "@/api/widgetChat";
 import { fetchWidgetResource, sessionFingerprint } from "@/api/widgetGenerations";
 import { isWidgetResourcePath } from "../sourceUtils";
+import LinkPreview from "@/components/LinkPreview";
 
 /** Resource URLs require the owning widget session; external links remain ordinary anchors. */
-export default function SourceLink({ session, href, children, ...props }: ComponentProps<"a"> & { session?: string }) {
+export default function SourceLink({ session, previewTitle, preview = true, href, children, ...props }: ComponentProps<"a"> & { session?: string; previewTitle?: string; preview?: boolean }) {
   const [error, setError] = useState("");
   async function openResource(event: MouseEvent<HTMLAnchorElement>) {
     if (!href || !isWidgetResourcePath(href)) return;
@@ -33,9 +34,12 @@ export default function SourceLink({ session, href, children, ...props }: Compon
       setError(reason instanceof Error ? reason.message : "자료를 불러오지 못했어요.");
     }
   }
+  const link = <a {...props} href={href} target="_blank" rel="noopener noreferrer" onClick={openResource}
+    onAuxClick={(event) => { if (event.button === 1) void openResource(event); }}>{children}</a>;
   return <>
-    <a {...props} href={href} target="_blank" rel="noopener noreferrer" onClick={openResource}
-      onAuxClick={(event) => { if (event.button === 1) void openResource(event); }}>{children}</a>
-    {error && <span role="alert" className="block text-xs text-chat-sidebar-muted">{error}</span>}
+    {preview ? <LinkPreview href={href} title={previewTitle || (typeof children === "string" ? children : undefined)}>
+      {link}
+    </LinkPreview> : link}
+    {error && <span role="alert" className="mt-2 block text-xs leading-5 break-words text-chat-sidebar-muted">{error}</span>}
   </>;
 }

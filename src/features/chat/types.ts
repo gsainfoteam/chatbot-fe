@@ -55,6 +55,8 @@ export interface ThreadMessage {
   generation?: LocalGeneration;
   generationNotice?: string;
   generationSteps?: GenerationStep[];
+  /** Completed answer duration, persisted with the answer (also backed up on regeneration). */
+  answerDurationMs?: number;
 }
 
 export interface ChatThread {
@@ -76,6 +78,8 @@ export interface StreamingState {
 
 /** Persisted before POST. The session fingerprint binds recovery without storing another token. */
 export interface LocalGeneration extends GenerationRequest {
+  /** Local submission time; retained across reconnects, reset for regeneration. */
+  startedAt?: number;
   generationId?: string;
   userMessageId: string;
   sessionFingerprint?: string;

@@ -8,7 +8,7 @@ import {
 import { Globe2 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { code } from "@streamdown/code";
-import Tooltip from "@/components/common/Tooltip";
+import LinkPreview from "@/components/LinkPreview";
 import type { ChatMessage } from "./types";
 import {
   citationSourceFor,
@@ -68,14 +68,16 @@ function CitationLink({
     node?.properties?.dataCitationQuiet
   ) {
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="wrap-anywhere text-inherit decoration-current/20 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        {children}
-      </a>
+      <LinkPreview href={href} title={source?.title || children}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="wrap-anywhere text-inherit decoration-current/20 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          {children}
+        </a>
+      </LinkPreview>
     );
   }
   const label = link.isZiggleNotice ? "Ziggle" : link.hostname;
@@ -83,14 +85,7 @@ function CitationLink({
     ? source?.title || children
     : children || source?.title;
   return (
-    <Tooltip
-      side="top"
-      align="start"
-      className="compact-citation-tooltip max-w-52 rounded-md px-2 py-1.5 shadow-sm"
-      content={
-        <span className="line-clamp-2 text-[11px] leading-4">{title}</span>
-      }
-    >
+    <LinkPreview href={href} title={title}>
       <a
         href={href}
         target="_blank"
@@ -107,7 +102,7 @@ function CitationLink({
         <SourceMark link={link} />
         <span className="truncate">{label}</span>
       </a>
-    </Tooltip>
+    </LinkPreview>
   );
 }
 
@@ -166,9 +161,8 @@ export function ExternalSourceList({ sources }: { sources: CitationSource[] }) {
               href={source.url}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${source.title}\n${source.url}`}
               aria-label={`${source.title} — ${link.hostname}, 새 탭에서 열기`}
-              className="flex min-w-0 items-center gap-1.5 rounded-md border border-[var(--color-border,#e2e8f0)] bg-[var(--color-background,#fff)] px-2 py-1 text-[11px] leading-4 text-[var(--color-text-secondary,#64748b)] hover:text-[var(--color-text,#1e293b)] hover:border-[var(--color-text-secondary,#64748b)] focus-visible:outline-2 focus-visible:outline-offset-1"
+              className="flex min-w-0 items-center gap-1.5 rounded-md border border-[var(--color-border,#e2e8f0)] bg-[var(--color-background,#fff)] px-2 py-1 text-[11px] leading-4 text-[var(--color-text-secondary,#64748b)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-text-secondary,#64748b)_8%,var(--color-background,#fff))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary,#df3326)]"
             >
               <SourceMark link={link} />
               <span className="truncate">{label}</span>

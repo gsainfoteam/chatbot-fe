@@ -66,7 +66,7 @@ export async function runGenerationConnection(options: Options): Promise<Generat
             // A timed-out POST may still commit. Do not create a fresh job just to cancel it.
             cancellingUnknownSince ??= Date.now();
             if (Date.now() - cancellingUnknownSince > 60_000) throw new GenerationConnectionError("ACCEPTANCE_UNKNOWN");
-            options.onStatus("질문 접수 여부를 확인하는 중");
+            options.onStatus("질문 접수 여부를 확인하고 있어요");
             await wait(1000, signal);
             continue;
           }
@@ -127,7 +127,7 @@ export async function runGenerationConnection(options: Options): Promise<Generat
         if (++invalidStreams >= 3) throw new GenerationConnectionError("INVALID_STREAM");
       }
       if (snapshot.lastEventId > before) failures = 0;
-      options.onStatus("연결을 다시 확인하는 중");
+      options.onStatus("연결을 다시 확인하고 있어요");
       const cancelled = !!options.getRequest().cancelRequested;
       for (let left = Math.min(1000 * 2 ** failures++, 10_000); left > 0; left -= 1000) {
         await wait(Math.min(left, 1000), signal);
@@ -139,7 +139,7 @@ export async function runGenerationConnection(options: Options): Promise<Generat
       if (error instanceof GenerationHttpError) {
         if (error.status === 401) throw new GenerationConnectionError("SESSION_EXPIRED");
         if (error.code === "EVENTS_EXPIRED") {
-          options.onStatus("저장된 답변을 다시 불러오는 중");
+          options.onStatus("저장된 답변을 다시 불러오고 있어요");
           await wait(250, signal);
           continue;
         }
@@ -147,7 +147,7 @@ export async function runGenerationConnection(options: Options): Promise<Generat
       }
       options.onStatus(error instanceof GenerationHttpError && error.status === 429
         ? "요청이 많아 잠시 후 다시 연결할게요"
-        : "연결을 다시 확인하는 중");
+        : "연결을 다시 확인하고 있어요");
       const delay = error instanceof GenerationHttpError && error.status === 429
         ? error.retryAfterMs : Math.min(1000 * 2 ** failures++, 10_000);
       // Observe an explicit stop promptly even during a long Retry-After wait.

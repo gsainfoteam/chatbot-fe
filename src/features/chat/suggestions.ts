@@ -50,7 +50,7 @@ export const FOOTNOTE_TEXT =
   "GIST 챗봇은 AI로 생성된 답변이며 실수할 수 있습니다. 학사 일정·졸업 요건 등 중요한 정보는 공식 원문을 확인해 주세요.";
 
 export const FOOTNOTE_TEXT_SHORT =
-  "AI 답변은 부정확할 수 있어요. 중요한 정보는 공식 원문을 확인해 주세요.";
+  "AI 답변은 부정확할 수 있어요. 출처를 확인해 주세요.";
 
 export const FOOTNOTE_TEXT_THREAD =
   "GIST 챗봇은 실수할 수 있습니다. 중요한 학사·행정 정보는 출처 원문을 확인해 주세요.";

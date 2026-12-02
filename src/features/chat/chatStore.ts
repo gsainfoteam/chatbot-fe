@@ -36,15 +36,13 @@ import * as generationApi from "@/api/widgetGenerations";
 import { GenerationHttpError, generationFailureMessage, isGenerationTerminal, type GenerationSnapshot, type GenerationSource } from "@/api/generationProtocol";
 import { GenerationConnectionError, runGenerationConnection } from "./generationConnection";
 import { recordGenerationApply, recordGenerationReceive } from "./generationTiming";
+import { completedAnswerDuration } from "./answerDuration";
+import { ANSWER_PREPARING, generationProgressText } from "./generationProgress";
 
 const STORAGE_KEY = "gist-chatbot:threads";
 const STORAGE_VERSION = 1;
 const MAX_THREADS = 100;
 const TITLE_MAX_LENGTH = 40;
-
-export const STATUS_SEARCHING = "자료를 찾아보는 중";
-export const STATUS_READING = "파일을 읽어보는 중";
-export const STATUS_THINKING = "조금 더 생각 중";
 
 export const ERROR_NO_WIDGET_KEY =
   "챗봇 설정(위젯 키)을 찾을 수 없어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
@@ -392,7 +390,10 @@ function setStreaming(threadId: string, value: StreamingState | null): void {
 
 function startStreaming(threadId: string, messageId: string): AbortController {
   const controller = new AbortController();
-  setStreaming(threadId, { messageId, statusText: STATUS_SEARCHING });
+  const task = getMessage(threadId, messageId)?.generation;
+  setStreaming(threadId, { messageId, statusText: task?.attempted
+    ? "저장된 답변을 다시 불러오고 있어요"
+    : ANSWER_PREPARING });
 
   return controller;
 }
@@ -507,7 +508,7 @@ export function sendMessage(
   }
 
   const assistantId = uid();
-  const request: LocalGeneration = { clientRequestId: uid(), conversationId, kind: "chat", question: options?.prompt?.trim() || text, userMessageId, phase: "active" };
+  const request: LocalGeneration = { clientRequestId: uid(), conversationId, kind: "chat", question: options?.prompt?.trim() || text, userMessageId, phase: "active", startedAt: now };
   appendMessage(id, {
     id: assistantId,
     role: "assistant",
@@ -584,6 +585,7 @@ async function connectGeneration(
             kind: source.kind, title: source.title, url: source.url, sessionFingerprint: task.sessionFingerprint })),
           serverId: snapshot.status === "completed" ? snapshot.answerMessageId ?? undefined : undefined,
           generation: task, generationSteps: snapshot.steps, generationNotice: notice,
+          answerDurationMs: completedAnswerDuration(snapshot, task.startedAt, Date.now()),
           ...(task.kind === "regenerate" ? { regenerationAttempted: true,
             regeneratedAnswer: snapshot.status === "completed", feedback: null, feedbackComment: undefined,
             followUps: undefined, regenerationError: undefined } : {}),
@@ -591,9 +593,8 @@ async function connectGeneration(
       }),
     }));
     if (!terminal) {
-      const step = [...snapshot.steps].reverse().find((item) => item.status === "running");
-      patchStatus(threadId, snapshot.status === "cancelling" || task.cancelRequested ? "답변 생성을 중지하는 중"
-        : step?.label || (snapshot.status === "queued" ? "답변 생성을 기다리는 중" : "답변을 작성하는 중"));
+      patchStatus(threadId, snapshot.status === "cancelling" || task.cancelRequested ? "답변 생성을 멈추고 있어요"
+        : snapshot.status === "queued" ? ANSWER_PREPARING : generationProgressText(snapshot.steps));
     }
     if (terminal) persistNow();
   };
@@ -605,7 +606,7 @@ async function connectGeneration(
   };
   generationRuntimes.set(threadId, { flush, cancel: () => {
     saveTask({ cancelRequested: true }, false);
-    patchStatus(threadId, "답변 생성을 중지하는 중");
+    patchStatus(threadId, "답변 생성을 멈추고 있어요");
   } });
   try {
     saveTask({ phase: "active" });
@@ -652,6 +653,7 @@ async function connectGeneration(
           task = { ...task, phase: "finished", status: "completed", original: undefined };
           updateMessage(threadId, messageId, (message) => ({ ...message, generation: task,
             text: answer.content, serverId: answer.id, feedback: answer.feedback, generationNotice: undefined,
+            answerDurationMs: undefined,
             sources: Array.isArray(sources) ? (sources as GenerationSource[]).map((source) => ({
               type: source.kind === "image" ? "image" : "url", ...source, sessionFingerprint: task.sessionFingerprint,
             })) : message.sources,
@@ -728,11 +730,12 @@ export async function regenerateAnswer(threadId: string, messageId: string): Pro
     ...original,
     generationNotice: undefined,
     regenerationError: undefined,
+    answerDurationMs: undefined,
     generation: {
       clientRequestId: uid(), kind: "regenerate", originalAnswerMessageId: original.serverId,
       // Regenerate in the scope of the original request, even after thread migration.
       ...(previousGeneration?.conversationId ? { conversationId: previousGeneration.conversationId } : {}),
-      userMessageId: question.id, phase: "active", original: savedOriginal,
+      userMessageId: question.id, phase: "active", original: savedOriginal, startedAt: Date.now(),
       sessionFingerprint: previousGeneration?.sessionFingerprint,
     },
   }));
@@ -777,6 +780,6 @@ export function renameThread(threadId: string, title: string): void {
 for (const thread of state.threads) {
   const message = thread.messages.find((item) => item.generation?.phase === "active");
   if (!message) continue;
-  state.streaming[thread.id] = { messageId: message.id, statusText: "저장된 답변을 다시 불러오는 중" };
+  state.streaming[thread.id] = { messageId: message.id, statusText: "저장된 답변을 다시 불러오고 있어요" };
   queueMicrotask(() => { void connectGeneration(thread.id, message.id); });
 }
