@@ -95,7 +95,7 @@ function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBu
         )}
         {steps.length === 0 && durationLabel}
         {!text && isStreaming && steps.length === 0 ? (
-          <div role="status" className="flex items-center gap-1.5 text-xs leading-5 text-chat-sidebar-muted">
+          <div role="status" className="flex items-center gap-1.5 text-sm leading-[21px] text-chat-sidebar-muted">
             <span className="loading-text-shimmer">{statusText || ANSWER_PREPARING}</span>
             <span aria-hidden="true" className="flex items-center gap-1 text-chat-subtle">
               <span className="thinking-dot" /><span className="thinking-dot" /><span className="thinking-dot" />
