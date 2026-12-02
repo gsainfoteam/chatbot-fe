@@ -88,7 +88,7 @@ export default function ThreadView() {
         )}
       </div>
 
-      <div className="relative z-10 flex shrink-0 justify-center px-4 pb-2.5 sm:px-6 lg:px-12">
+      <div className="relative z-10 flex shrink-0 justify-center px-4 pb-1 sm:px-6 lg:px-12">
         <Composer
           variant="inline"
           value={value}
@@ -102,7 +102,7 @@ export default function ThreadView() {
         />
       </div>
 
-      <ChatFooter showCredit />
+      <ChatFooter showCredit compact />
     </>
   );
 }

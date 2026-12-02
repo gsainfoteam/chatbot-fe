@@ -17,6 +17,7 @@ export default function SourceCards({ sources }: { sources: ChatSource[] }) {
             <SourceLink
               session={source.sessionFingerprint}
               href={source.url}
+              preview={false}
               target="_blank"
               rel="noopener noreferrer"
               className="flex max-w-full items-center gap-1.5 rounded-chat-sm border border-chat-border bg-chat-surface px-2 py-1 text-xs leading-[18px] text-chat-muted transition-colors hover:bg-chat-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-brand"

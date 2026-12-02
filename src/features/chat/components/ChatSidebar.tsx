@@ -110,11 +110,15 @@ export default function ChatSidebar({
           onClick={startNewQuestion}
           aria-current={onHome ? "page" : undefined}
           className={cn(
-            "flex h-9 items-center gap-2 rounded-chat-md px-3 text-sm font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
+            "-ml-[2.5px] flex h-9 items-center gap-1.5 rounded-chat-md pr-3 text-sm leading-5 font-medium text-chat-sidebar-muted transition-colors hover:bg-chat-brand-50 hover:text-chat-brand-strong pointer-coarse:min-h-11",
             FOCUS_RING,
           )}
         >
-          <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />새 질문
+          {/* 36px icon slot shares the collapsed rail's center at x=31.5px. */}
+          <span className="flex size-9 shrink-0 items-center justify-center">
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span>새 질문</span>
         </Link>
       </div>
 

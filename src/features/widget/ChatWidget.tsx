@@ -16,6 +16,7 @@ import type {
 } from "./types";
 import { applyColorTheme } from "./utils";
 import AgentSteps from "./AgentSteps";
+import { ANSWER_PREPARING } from "../chat/generationProgress";
 import { AnswerContent, ExternalSourceList } from "./ChatSources";
 import { useWidgetConversation } from "./useWidgetConversation";
 import QuestionLimitNotice from "./QuestionLimitNotice";
@@ -342,7 +343,7 @@ export default function ChatWidget({
     };
   }, []);
 
-  const loadingMessage = "답변을 준비하고 있어요";
+  const loadingMessage = ANSWER_PREPARING;
   const trimmedInput = input.trim();
   const questionLength = Math.max(trimmedInput.length, [...trimmedInput].length);
   const canSend =
@@ -1046,7 +1047,7 @@ export default function ChatWidget({
                 color: "var(--color-text, #1e293b)",
               }}
               aria-label="맨 아래로 이동"
-              title={loading ? "답변 작성 중 · 맨 아래로 이동" : "맨 아래로 이동"}
+              title={loading ? "답변을 정리하고 있어요 · 맨 아래로 이동" : "맨 아래로 이동"}
             >
               {loading ? (
                 <span className="flex items-center gap-[3px]" aria-hidden="true">

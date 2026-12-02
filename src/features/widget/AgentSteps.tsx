@@ -1,6 +1,6 @@
 // 에이전트 진행 단계 표시 (SSE step 이벤트)
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ChevronDown,
   CircleCheck,
@@ -9,6 +9,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { AgentStep, AgentStepStatus } from "./types";
+import { generationProgressText } from "../chat/generationProgress";
 
 const RESEARCH_KIND = "research";
 
@@ -124,20 +125,20 @@ interface AgentStepsProps {
   steps: AgentStep[];
   // 답변 첫 조각이 오기 전 스트리밍 중이면 true (단계 목록을 펼쳐서 실시간 표시)
   live: boolean;
+  /** Connection/cancellation notices take priority over tool progress. */
+  liveText?: string;
+  /** Optional answer metadata, kept beside the summary without joining its toggle. */
+  summarySuffix?: ReactNode;
 }
 
-export default function AgentSteps({ steps, live }: AgentStepsProps) {
+export default function AgentSteps({ steps, live, liveText, summarySuffix }: AgentStepsProps) {
   const [expanded, setExpanded] = useState(false);
 
   const research = steps.find((s) => s.kind === RESEARCH_KIND);
   const toolSteps = steps.filter((s) => s.kind !== RESEARCH_KIND);
 
   if (live) {
-    // research가 닫혔는데 아직 답변이 안 왔으면 답변 생성 대기 중
-    const headerText =
-      !research || research.status === "running"
-        ? (research?.label ?? "자료를 더 찾아보고 있어요")
-        : "답변을 정리하고 있어요";
+    const headerText = liveText || generationProgressText(steps);
 
     return (
       <div className="flex flex-col gap-2" aria-live="polite">
@@ -186,27 +187,31 @@ export default function AgentSteps({ steps, live }: AgentStepsProps) {
         style={{ color: "var(--color-text-secondary, #64748b)" }}
       >
         {summary}
+        {summarySuffix}
       </div>
     );
   }
 
   return (
     <div className="mb-1.5">
-      <button
-        type="button"
-        className="flex items-center gap-1.5 max-w-full text-[12px] rounded-md transition hover:opacity-80 cursor-pointer"
-        style={{ color: "var(--color-text-secondary, #64748b)" }}
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-      >
-        {summary}
-        <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-            expanded ? "rotate-180" : ""
-          }`}
-          aria-hidden
-        />
-      </button>
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          className="flex min-w-0 items-center gap-1.5 max-w-full text-[12px] rounded-md transition hover:opacity-80 cursor-pointer"
+          style={{ color: "var(--color-text-secondary, #64748b)" }}
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+        >
+          {summary}
+          <ChevronDown
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+              expanded ? "rotate-180" : ""
+            }`}
+            aria-hidden
+          />
+        </button>
+        {summarySuffix}
+      </div>
       {expanded && (
         <div
           className="mt-2 mb-2.5 pl-2 border-l-2"
