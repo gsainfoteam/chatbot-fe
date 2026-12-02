@@ -107,10 +107,11 @@ function ToolStepList({ steps }: { steps: AgentStep[] }) {
 
 function ShimmerLine({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 text-xs leading-5">
       <span className="loading-text-shimmer">{text}</span>
       <span
-        className="flex items-center gap-1.5"
+        className="flex shrink-0 items-center gap-1.5"
+        aria-hidden="true"
         style={{ color: "var(--color-text-secondary, #64748b)" }}
       >
         <span className="thinking-dot"></span>

@@ -812,7 +812,7 @@ export default function ChatWidget({
                             }
                           />
                         ) : m.status === "waiting" ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 text-xs leading-5">
                             <span className="loading-text-shimmer">
                               {loadingMessage}
                             </span>
