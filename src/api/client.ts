@@ -5,6 +5,13 @@ import type { AxiosInstance } from "axios";
 import type { ApiResponse } from "./types";
 import { refreshAccessToken, getRefreshToken } from "./auth";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Surface authentication errors without replaying a long-running operation. */
+    skipAuthRefresh?: boolean;
+  }
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 
 // axios 인스턴스 생성
@@ -64,6 +71,8 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
     };
+
+    if (originalRequest?.skipAuthRefresh) return Promise.reject(error);
 
     // refresh 엔드포인트는 인터셉터에서 제외 (무한 루프 방지)
     if (

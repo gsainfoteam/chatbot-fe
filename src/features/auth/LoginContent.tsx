@@ -92,7 +92,7 @@ export default function LoginContent() {
     const returnTo = searchParams.get("returnTo");
     if (
       returnTo &&
-      /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|docs)([/?#]|$)/.test(returnTo)
+      /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|users|docs)([/?#]|$)/.test(returnTo)
     ) {
       sessionStorage.setItem("console_return_to", returnTo);
     } else {

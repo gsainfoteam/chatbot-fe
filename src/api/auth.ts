@@ -65,13 +65,14 @@ export function useLogin() {
   });
 }
 
-export function useVerifyToken(enabled: boolean = true) {
+export function useVerifyToken(enabled: boolean = true, refreshOnMount = false) {
   return useQuery({
     queryKey: ["auth", "verify"],
     queryFn: verifyToken,
     enabled,
     retry: false,
     staleTime: Infinity, // 토큰 검증은 자주 하지 않음
+    refetchOnMount: refreshOnMount ? "always" : true,
     refetchOnWindowFocus: false,
   });
 }
@@ -360,7 +361,7 @@ export function useTokenExchange() {
       sessionStorage.removeItem("console_return_to");
       sessionStorage.removeItem("oauth2_processing_code");
       const isConsolePath = returnTo &&
-        /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|docs)([/?#]|$)/.test(returnTo);
+        /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|users|docs)([/?#]|$)/.test(returnTo);
       window.location.replace(isConsolePath ? returnTo : "/");
 
       return backendResponse;

@@ -14,6 +14,7 @@ import DocsPage from "./pages/docs/DocsPage.tsx";
 import UnansweredQuestionsPage from "./features/console/UnansweredQuestionsPage";
 import WidgetLimitsPage from "./features/widget-limits/WidgetLimitsPage";
 import SuggestedQuestionsPage from "./features/suggested-questions/SuggestedQuestionsPage";
+import AdminUsersPage from "./features/admin-users/AdminUsersPage";
 import SuperAdminRoute from "./features/auth/SuperAdminRoute";
 import ConsoleLayout from "./features/console/ConsoleLayout";
 
@@ -54,8 +55,18 @@ export default function App() {
           path="/suggested-questions"
           element={
             <ProtectedRoute>
-              <SuperAdminRoute>
+              <SuperAdminRoute key="suggested-questions">
                 <SuggestedQuestionsPage />
+              </SuperAdminRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <SuperAdminRoute key="users">
+                <AdminUsersPage />
               </SuperAdminRoute>
             </ProtectedRoute>
           }

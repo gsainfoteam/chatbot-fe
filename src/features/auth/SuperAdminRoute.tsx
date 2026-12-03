@@ -7,8 +7,11 @@ import ConsolePageSkeleton from "@/features/console/ConsolePageSkeleton";
 /** ProtectedRoute 내부에서 사용하며, 검증된 최고 관리자에게만 관리 화면을 마운트합니다. */
 export default function SuperAdminRoute({ children }: { children: ReactNode }) {
   const hasToken = !!getToken();
-  const { data, isPending, isError } = useVerifyToken(hasToken);
-  if (hasToken && isPending) {
+  const { data, isPending, isError, isFetchedAfterMount } = useVerifyToken(
+    hasToken,
+    true,
+  );
+  if (hasToken && (isPending || !isFetchedAfterMount)) {
     return <ConsolePageSkeleton label="관리 권한을 확인하는 중…" />;
   }
   if (!hasToken || isError || !data?.uuid || !isSuperAdmin(data.role))
@@ -18,7 +21,7 @@ export default function SuperAdminRoute({ children }: { children: ReactNode }) {
           접근 권한이 없습니다
         </h1>
         <p className="mt-3 text-sm text-chat-muted">
-          추천 질문 관리는 최고 관리자 계정만 이용할 수 있습니다.
+          이 화면은 최고 관리자 계정만 이용할 수 있습니다.
         </p>
         <Link
           to="/dashboard"

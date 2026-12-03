@@ -1,10 +1,17 @@
 import { ConsolePage, ConsolePageHeader } from "@/features/console/ConsolePage";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
-import { Button, Select } from "@/components/common";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Button, ConfirmDialog, Select } from "@/components/common";
 import { adminErrorMessage } from "@/api/adminError";
-import { getAdminSuggestedQuestions, suggestedQuestionKeys } from "./api";
+import { getToken, useVerifyToken } from "@/api/auth";
+import { isSuperAdmin } from "@/api/roles";
+import {
+  generateAdminSuggestedQuestions,
+  getAdminSuggestedQuestions,
+  suggestedQuestionKeys,
+} from "./api";
+import { generationErrorMessage, generationResultMessage } from "./generation";
 import { suggestedSourceLabel } from "./sourceLabel";
 import type { SuggestedQuestionFilters } from "./types";
 import { displayDate, STATUS_LABELS } from "./utils";
@@ -17,6 +24,12 @@ const STATUS_COLORS = {
 };
 
 export default function SuggestedQuestionsPage() {
+  const queryClient = useQueryClient();
+  const hasToken = !!getToken();
+  const auth = useVerifyToken(hasToken);
+  const canGenerate =
+    hasToken && !auth.isError && !!auth.data?.uuid && isSuperAdmin(auth.data.role);
+  const [confirmGeneration, setConfirmGeneration] = useState(false);
   const [filters, setFilters] = useState<SuggestedQuestionFilters>({
     page: 1,
     status: "PENDING",
@@ -30,6 +43,17 @@ export default function SuggestedQuestionsPage() {
     queryFn: ({ signal }) => getAdminSuggestedQuestions(filters, signal),
     staleTime: 0,
   });
+  const refreshPendingQuestions = () => {
+    setFilters({ page: 1, status: "PENDING", source: "AI", expiry: "all" });
+    void queryClient.invalidateQueries({ queryKey: suggestedQuestionKeys.all });
+  };
+  const generation = useMutation({
+    mutationFn: generateAdminSuggestedQuestions,
+    retry: false,
+    // Do not queue an offline request for automatic execution on reconnect.
+    networkMode: "always",
+    onSuccess: () => refreshPendingQuestions(),
+  });
   const updateFilter = (patch: Partial<SuggestedQuestionFilters>) => {
     setFilters((current) => ({ ...current, ...patch, page: 1 }));
     setNotice("");
@@ -42,17 +66,75 @@ export default function SuggestedQuestionsPage() {
         title="추천 질문 관리"
         description="첫 화면에 노출할 질문을 등록하고, AI가 만든 질문을 검수하세요."
         actions={
-          <Button
-            leftIcon={<Plus className="size-4" />}
-            onClick={() => {
-              setNotice("");
-              setEditor({ id: null });
-            }}
-          >
-            질문 직접 등록
-          </Button>
+          <>
+            {canGenerate && (
+              <Button
+                variant="secondary"
+                leftIcon={<Sparkles className="size-4" />}
+                loading={generation.isPending}
+                loadingText="생성 중…"
+                onClick={() => setConfirmGeneration(true)}
+              >
+                공지 기반 질문 생성
+              </Button>
+            )}
+            <Button
+              leftIcon={<Plus className="size-4" />}
+              onClick={() => {
+                setNotice("");
+                setEditor({ id: null });
+              }}
+            >
+              질문 직접 등록
+            </Button>
+          </>
         }
       />
+      {canGenerate && (
+        <ConfirmDialog
+          open={confirmGeneration}
+          onOpenChange={setConfirmGeneration}
+          title="공지 기반 질문을 생성할까요?"
+          description="최신 공지 10건 중 미처리 공지를 대상으로 질문을 생성합니다. 완료까지 수 분이 걸릴 수 있습니다. 생성한 질문은 검수 대기로 등록되며, 승인 전까지 위젯에 노출되지 않습니다."
+          confirmLabel="질문 생성"
+          onConfirm={() => {
+            if (!canGenerate || generation.isPending) return;
+            setNotice("");
+            generation.mutate();
+          }}
+        />
+      )}
+      {generation.isPending && (
+        <p
+          role="status"
+          className="mb-5 rounded-chat-md border border-chat-border bg-chat-sidebar p-4 text-sm text-chat-ink"
+        >
+          생성 중… 완료까지 수 분이 걸릴 수 있습니다. 이 화면에서 결과를 기다려주세요.
+        </p>
+      )}
+      {generation.isSuccess && (
+        <p
+          role="status"
+          className={`mb-5 rounded-chat-md border p-4 text-sm ${
+            generation.data.failed > 0
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-green-100 bg-green-50 text-green-800"
+          }`}
+        >
+          {generationResultMessage(generation.data)}
+        </p>
+      )}
+      {generation.isError && (
+        <div
+          role="alert"
+          className="mb-5 space-y-3 rounded-chat-md border border-red-100 bg-red-50 p-4 text-sm text-red-700"
+        >
+          <p>{generationErrorMessage(generation.error)}</p>
+          <Button variant="secondary" onClick={refreshPendingQuestions}>
+            검수 대기 목록 확인
+          </Button>
+        </div>
+      )}
       {notice && (
         <p
           role="status"

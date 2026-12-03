@@ -1,5 +1,12 @@
 export type QuestionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type QuestionSource = "ADMIN" | "AI";
+export interface GenerateSuggestedQuestionsResponse {
+  pending: number;
+  processed: number;
+  saved: number;
+  skipped: number;
+  failed: number;
+}
 export interface AdminSuggestedQuestion {
   id: string;
   question: string;

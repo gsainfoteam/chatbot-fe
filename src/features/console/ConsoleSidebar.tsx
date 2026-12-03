@@ -105,9 +105,10 @@ export default function ConsoleSidebar({ onClose }: { onClose?: () => void }) {
             <ConsoleNavGroup
               label="서비스 운영"
               icon={Settings2}
-              active={pathname === "/suggested-questions"}
+              active={pathname === "/suggested-questions" || pathname === "/users"}
             >
               {navigationLink("/suggested-questions", "추천 질문 관리")}
+              {navigationLink("/users", "사용자 권한 관리")}
             </ConsoleNavGroup>
           )}
           <ConsoleNavGroup

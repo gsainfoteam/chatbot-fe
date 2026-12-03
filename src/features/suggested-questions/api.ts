@@ -2,12 +2,23 @@ import { apiClient } from "@/api/client";
 import type {
   AdminSuggestedQuestion,
   CreateSuggestedQuestion,
+  GenerateSuggestedQuestionsResponse,
   SuggestedQuestionFilters,
   SuggestedQuestionsResponse,
   UpdateSuggestedQuestion,
 } from "./types";
 
 const ENDPOINT = "/v1/admin/suggested-questions";
+
+export async function generateAdminSuggestedQuestions(): Promise<GenerateSuggestedQuestionsResponse> {
+  return (
+    await apiClient.post<GenerateSuggestedQuestionsResponse>(
+      `${ENDPOINT}/generate`,
+      undefined,
+      { timeout: 10 * 60 * 1000, skipAuthRefresh: true },
+    )
+  ).data;
+}
 export const suggestedQuestionKeys = {
   all: ["adminSuggestedQuestions"] as const,
   list: (filters: SuggestedQuestionFilters) =>

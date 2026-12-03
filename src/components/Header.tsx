@@ -17,6 +17,7 @@ const sections: Record<string, string[]> = {
   "/upload": ["지식 관리", "문서 관리"],
   "/unanswered": ["지식 관리", "미답변 질문"],
   "/suggested-questions": ["서비스 운영", "추천 질문 관리"],
+  "/users": ["서비스 운영", "사용자 권한 관리"],
   "/login": ["관리자 콘솔", "로그인"],
 };
 function breadcrumbs(path: string) {
