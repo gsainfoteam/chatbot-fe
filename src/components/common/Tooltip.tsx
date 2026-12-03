@@ -74,7 +74,7 @@ export default function Tooltip({
         align={align}
         sideOffset={6}
         className={cn(
-          "tooltip-content max-w-72 rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed shadow-md [&_[data-slot=tooltip-arrow]]:hidden",
+          "tooltip-content max-w-72 rounded-chat-md border px-3.5 py-2.5 text-xs leading-relaxed shadow-md [&_[data-slot=tooltip-arrow]]:hidden",
           className,
         )}
       >
@@ -84,8 +84,10 @@ export default function Tooltip({
   );
 }
 
-export interface InfoTooltipProps
-  extends Omit<TooltipProps, "children" | "className"> {
+export interface InfoTooltipProps extends Omit<
+  TooltipProps,
+  "children" | "className"
+> {
   /** 스크린리더용 버튼 레이블 */
   label?: string;
   iconClassName?: string;
@@ -105,7 +107,7 @@ export function InfoTooltip({
         type="button"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
-        className="-m-1 inline-flex shrink-0 cursor-default items-center justify-center rounded-md p-1 text-gray-400 transition-colors hover:bg-black/5 hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 focus-visible:outline-none data-[popup-open]:bg-black/5 data-[popup-open]:text-gray-600"
+        className="-m-1 inline-flex shrink-0 cursor-default items-center justify-center rounded-chat-md p-1 text-chat-subtle transition-colors hover:bg-black/5 hover:text-chat-muted focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1 focus-visible:outline-none data-[popup-open]:bg-black/5 data-[popup-open]:text-chat-muted"
       >
         <InfoIcon className={iconClassName} />
       </button>

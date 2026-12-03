@@ -6,7 +6,7 @@ import {
   uploadPdf,
 } from "@/api/upload";
 import type { DocumentItem, Organization } from "@/api/types";
-import { UploadIcon } from "@/components/Icons";
+import { Upload as UploadIcon } from "lucide-react";
 import { Button, Dialog, Select } from "@/components/common";
 import {
   formatKoreanDate,
@@ -20,11 +20,7 @@ const MAX_CONCURRENT_UPLOADS = 10;
 
 type PendingStatus = "pending" | "uploading" | "success" | "error";
 type PendingExpiryPreset =
-  | "current-semester"
-  | "next-semester"
-  | "one-year"
-  | "indefinite"
-  | "custom";
+  "current-semester" | "next-semester" | "one-year" | "indefinite" | "custom";
 
 interface PendingUpload {
   id: string;
@@ -273,7 +269,7 @@ export default function DocumentUploadSection({
     switch (status) {
       case "pending":
         return (
-          <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">
+          <span className="shrink-0 rounded bg-chat-hover px-1.5 py-0.5 text-xs font-medium text-chat-ink-2">
             대기
           </span>
         );
@@ -322,6 +318,7 @@ export default function DocumentUploadSection({
       open={open}
       onOpenChange={onOpenChange}
       title="PDF 업로드"
+      icon={<UploadIcon className="size-5" />}
       description={`최대 ${MAX_CONCURRENT_UPLOADS}개, 파일당 최대 ${MAX_FILE_SIZE_MB}MB까지 업로드할 수 있습니다.`}
       size="md"
       closeDisabled={isUploading}
@@ -329,14 +326,14 @@ export default function DocumentUploadSection({
       footerClassName="sm:flex-nowrap"
       footer={
         <>
-          <span className="mr-auto w-full self-center pb-2 text-sm text-gray-500 sm:w-auto sm:pb-0">
+          <span className="mr-auto w-full self-center pb-2 text-sm text-chat-subtle sm:w-auto sm:pb-0">
             업로드 대기 {pending.length}개
           </span>
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => onOpenChange(false)}
             disabled={isUploading}
-            className="min-w-20 flex-1 bg-gray-100 active:scale-[0.98] sm:flex-none"
+            className="min-w-20 flex-1 sm:flex-none"
           >
             취소
           </Button>
@@ -348,7 +345,7 @@ export default function DocumentUploadSection({
             disabled={!hasUploadable}
             loading={isUploading}
             loadingText="업로드 중..."
-            className="min-w-28 flex-1 active:scale-[0.98] sm:flex-none"
+            className="min-w-28 flex-1 sm:flex-none"
           >
             {pendingCount > 0 ? `업로드 (${pendingCount}개)` : "업로드"}
           </Button>
@@ -376,12 +373,12 @@ export default function DocumentUploadSection({
           if (canUpload) setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
-        className={`flex min-h-[155px] flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-5 text-center transition-colors sm:min-h-[165px] ${
+        className={`flex min-h-[155px] flex-col items-center justify-center rounded-chat-lg border-2 border-dashed px-5 py-5 text-center transition-colors sm:min-h-[165px] ${
           !canUpload
-            ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-60"
+            ? "cursor-not-allowed border-chat-border bg-chat-sidebar opacity-60"
             : isDragging
-              ? "cursor-pointer border-[#df3326] bg-red-50"
-              : "cursor-pointer border-gray-300 bg-gray-50/40 hover:border-gray-400 hover:bg-gray-50"
+              ? "cursor-pointer border-chat-brand bg-chat-brand-50"
+              : "cursor-pointer border-chat-border bg-chat-sidebar/40 hover:border-chat-subtle hover:bg-chat-sidebar"
         }`}
       >
         <input
@@ -393,26 +390,26 @@ export default function DocumentUploadSection({
           className="hidden"
           onChange={handleFileChange}
         />
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-[#df3326]">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-chat-brand-50 text-chat-brand-strong">
           <UploadIcon className="h-6 w-6" />
         </span>
-        <p className="mt-3.5 text-base font-semibold text-gray-900">
+        <p className="mt-3.5 text-base font-semibold text-chat-ink">
           {canUpload
             ? "클릭하거나 PDF를 드래그하세요"
             : "조직에 소속된 후 업로드할 수 있습니다"}
         </p>
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-chat-subtle">
           PDF만, 파일당 최대 {MAX_FILE_SIZE_MB}MB · 최대{" "}
           {MAX_CONCURRENT_UPLOADS}개
         </p>
       </div>
 
-      <section className="flex flex-col gap-2.5 rounded-xl bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-        <span className="shrink-0 text-sm font-semibold text-gray-600">
+      <section className="flex flex-col gap-2.5 rounded-chat-lg bg-chat-sidebar px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+        <span className="shrink-0 text-sm font-semibold text-chat-muted">
           업로드 조직
         </span>
         {organizations.length === 0 ? (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-chat-subtle">
             소속 조직이 없어 업로드할 수 없습니다.
           </p>
         ) : (
@@ -429,24 +426,24 @@ export default function DocumentUploadSection({
 
       {pending.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-gray-700 sm:text-base">
+          <h3 className="text-sm font-medium text-chat-ink-2 sm:text-base">
             선택한 파일
           </h3>
           <div className="mt-3 space-y-3">
             {pending.map((item) => (
               <article
                 key={item.id}
-                className="rounded-lg border border-gray-200 bg-gray-50/40 p-4"
+                className="rounded-chat-md border border-chat-border bg-chat-sidebar/40 p-4"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <p className="max-w-full truncate font-medium text-gray-900">
+                      <p className="max-w-full truncate font-medium text-chat-ink">
                         {item.file.name}
                       </p>
                       {renderPendingStatusBadge(item.status)}
                     </div>
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-chat-subtle">
                       {(item.file.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
@@ -478,10 +475,10 @@ export default function DocumentUploadSection({
                           applyPendingExpiryPreset(item.id, option.key)
                         }
                         disabled={item.status === "uploading"}
-                        className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        className={`cursor-pointer rounded-chat-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                           isSelected
-                            ? "border-[#df3326] bg-red-50 text-[#df3326]"
-                            : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                            ? "border-chat-brand bg-chat-brand-50 text-chat-brand-strong"
+                            : "border-chat-border bg-chat-surface text-chat-ink-2 hover:bg-chat-sidebar"
                         }`}
                       >
                         {option.label}
@@ -505,12 +502,12 @@ export default function DocumentUploadSection({
                         updatePendingExpiry(item.id, event.target.value)
                       }
                       disabled={item.status === "uploading"}
-                      className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 transition-all duration-150 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#df3326] disabled:opacity-50"
+                      className="w-full rounded-chat-md border border-chat-border bg-chat-surface px-3 py-2.5 text-sm text-chat-ink transition-all duration-150 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-chat-brand/20 disabled:opacity-50"
                     />
                   </label>
                 )}
 
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-chat-subtle">
                   {renderExpiryDescription(item)}
                 </p>
                 {item.expiryError && (
@@ -540,7 +537,7 @@ export default function DocumentUploadSection({
       {limitNotice && (
         <div
           aria-live="polite"
-          className="rounded-lg bg-red-50 px-4 py-3 text-center text-sm text-red-600"
+          className="rounded-chat-md bg-chat-brand-50 px-4 py-3 text-center text-sm text-red-600"
         >
           {limitNotice}
         </div>

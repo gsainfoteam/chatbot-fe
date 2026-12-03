@@ -1,6 +1,6 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 /**
  * shadcn(Base UI) Button.
@@ -12,39 +12,37 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]",
-        primary:
-          "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]",
+        default: "bg-chat-brand text-chat-on-brand hover:bg-chat-brand-strong",
+        primary: "bg-chat-brand text-chat-on-brand hover:bg-chat-brand-strong",
         secondary:
-          "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900",
+          "border-chat-border bg-chat-surface text-chat-ink-2 hover:bg-chat-sidebar hover:text-chat-ink",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground",
-        danger: "bg-red-600 text-white hover:bg-red-700",
+        danger: "bg-destructive text-chat-on-brand hover:bg-destructive/90",
         ghost:
-          "bg-transparent text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+          "bg-transparent text-chat-ink-2 hover:bg-chat-hover hover:text-chat-ink",
         accent:
-          "bg-red-50 text-[var(--color-primary)] hover:bg-red-100 hover:text-[var(--color-primary-hover)]",
-        link: "bg-transparent text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] hover:underline",
-        dangerLink: "bg-transparent text-red-500 hover:text-red-700",
+          "bg-chat-brand-50 text-chat-brand-strong hover:bg-chat-brand-100 hover:text-chat-brand-strong",
+        link: "bg-transparent text-chat-brand-strong hover:text-chat-brand-strong hover:underline",
+        dangerLink: "bg-transparent text-destructive hover:text-destructive/80",
       },
       size: {
-        default: "min-h-10 rounded-md px-4 py-2 text-sm",
-        inline: "min-h-0 rounded-md p-0 text-sm",
-        sm: "min-h-8 rounded-md px-3 py-1.5 text-sm",
-        md: "min-h-10 rounded-md px-4 py-2 text-sm",
-        lg: "min-h-11 rounded-lg px-5 py-2.5 text-base",
-        icon: "size-8 rounded-md",
-        "icon-sm": "size-7 rounded-md",
-        "icon-lg": "size-9 rounded-md",
+        default: "min-h-10 rounded-chat-md px-4 py-2 text-sm",
+        inline: "min-h-0 rounded-chat-md p-0 text-sm",
+        sm: "min-h-8 rounded-chat-md px-3 py-1.5 text-sm",
+        md: "min-h-10 rounded-chat-md px-4 py-2 text-sm",
+        lg: "min-h-11 rounded-chat-md px-5 py-2.5 text-base",
+        icon: "size-8 rounded-chat-md",
+        "icon-sm": "size-7 rounded-chat-md",
+        "icon-lg": "size-9 rounded-chat-md",
       },
     },
     defaultVariants: {
       variant: "primary",
       size: "md",
     },
-  }
-)
+  },
+);
 
 function Button({
   className,
@@ -58,8 +56,8 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
-  )
+  );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- shadcn 표준: calendar 등이 buttonVariants를 재사용
-export { Button, buttonVariants }
+export { Button, buttonVariants };

@@ -1,7 +1,9 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { Search as SearchIcon } from "lucide-react";
 import { getOrganizations } from "@/api/organizations";
-import { ConfirmDialog } from "@/components/common";
+import { ConfirmDialog, SegmentedControl } from "@/components/common";
 import { organizationQueryKeys } from "@/features/organizations";
 import {
   useInjectPdfKnowledge,
@@ -19,8 +21,21 @@ import UnansweredQuestionList from "./UnansweredQuestionList";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_QUESTIONS: UnansweredQuestion[] = [];
+const STATUS_FILTER_OPTIONS: Array<{
+  value: UnansweredQuestionStatusFilter;
+  label: string;
+}> = [
+  { value: "open", label: "미해결" },
+  { value: "resolved", label: "해결됨" },
+  { value: "all", label: "전체" },
+];
 
-export default function UnansweredQuestionsSection() {
+export default function UnansweredQuestionsSection({
+  standalone = false,
+}: {
+  standalone?: boolean;
+}) {
+  const Heading = standalone ? "h1" : "h2";
   const [searchInput, setSearchInput] = useState("");
   const [documentQuery, setDocumentQuery] = useState("");
   const [statusFilter, setStatusFilter] =
@@ -146,58 +161,97 @@ export default function UnansweredQuestionsSection() {
   };
 
   return (
-    <section aria-label="미답변 질문" className="mt-8 border-t border-gray-200 pt-8">
-      <header className="mb-4">
-        <h2 className="text-xl font-semibold text-gray-900">미답변 질문</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          참고 문서 없이 답변된 질문을 확인하고, 텍스트 또는 PDF로 지식을
-          등록할 수 있습니다.
-        </p>
-        {listQuery.data?.page != null && (
-          <p className="mt-1 text-xs text-gray-500">
-            {listQuery.data.page.filteredTotal}건
-            {listQuery.data.page.hasNext
-              ? " · 한 번에 최대 100건까지 표시됩니다. 검색으로 범위를 좁혀 주세요."
-              : ""}
+    <section
+      aria-label="미답변 질문"
+      className={
+        standalone ? undefined : "mt-8 border-t border-chat-border pt-8"
+      }
+    >
+      {standalone ? (
+        <ConsolePageHeader
+          title="미답변 질문"
+          description="참고 문서 없이 답변된 질문을 확인하고, 텍스트 또는 PDF로 지식을 등록할 수 있습니다."
+        />
+      ) : (
+        <header className="mb-4">
+          <Heading
+            className={
+              standalone
+                ? "text-3xl font-bold text-chat-ink"
+                : "text-xl font-semibold text-chat-ink"
+            }
+          >
+            미답변 질문
+          </Heading>
+          <p className="mt-1 text-sm text-chat-muted">
+            참고 문서 없이 답변된 질문을 확인하고, 텍스트 또는 PDF로 지식을
+            등록할 수 있습니다.
           </p>
-        )}
-      </header>
+        </header>
+      )}
 
       {successMessage && (
-        <div className="mb-4 rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">
+        <div
+          role="status"
+          className="mb-4 rounded-chat-md border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800"
+        >
           {successMessage}
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <UnansweredQuestionList
-          questions={questions}
-          selectedId={selectedQuestion?.id ?? null}
-          searchQuery={searchInput}
-          statusFilter={statusFilter}
-          listLoading={listQuery.isLoading}
-          listError={
-            listQuery.error instanceof Error
-              ? listQuery.error.message
-              : listQuery.isError
-                ? "목록을 불러오는데 실패했습니다."
-                : null
-          }
-          onSearchQueryChange={setSearchInput}
-          onStatusFilterChange={(status) => {
-            setStatusFilter(status);
+      {/* 상단 필터 툴바 */}
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <SegmentedControl
+          ariaLabel="질문 상태 필터"
+          value={statusFilter}
+          onValueChange={(nextStatus) => {
+            setStatusFilter(nextStatus);
             setSuccessMessage(null);
           }}
-          onSelect={(question) => {
-            selectionVersion.current += 1;
-            setSelectedId(question.id);
-            setSelectedSnapshot(question);
-            setSuccessMessage(null);
-          }}
-          onRetryFetch={() => {
-            void listQuery.refetch();
-          }}
+          options={STATUS_FILTER_OPTIONS}
         />
+
+        <label className="relative block min-w-0 sm:w-72 lg:w-80">
+          <span className="sr-only">질문 검색</span>
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-chat-subtle" />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="질문 검색"
+            className="h-10 w-full rounded-chat-md border border-chat-border bg-chat-surface pr-3.5 pl-9 text-sm text-chat-ink outline-none transition-colors placeholder:text-chat-subtle focus:border-chat-brand focus:ring-2 focus:ring-chat-brand/20"
+          />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <UnansweredQuestionList
+            questions={questions}
+            selectedId={selectedQuestion?.id ?? null}
+            searchQuery={searchInput}
+            statusFilter={statusFilter}
+            totalCount={listQuery.data?.page?.filteredTotal}
+            hasNext={listQuery.data?.page?.hasNext}
+            listLoading={listQuery.isLoading}
+            listError={
+              listQuery.error instanceof Error
+                ? listQuery.error.message
+                : listQuery.isError
+                  ? "목록을 불러오는데 실패했습니다."
+                  : null
+            }
+            onSelect={(question) => {
+              selectionVersion.current += 1;
+              setSelectedId(question.id);
+              setSelectedSnapshot(question);
+              setSuccessMessage(null);
+            }}
+            onRetryFetch={() => {
+              void listQuery.refetch();
+            }}
+          />
+        </div>
 
         {selectedQuestion && (
           <button
@@ -211,8 +265,8 @@ export default function UnansweredQuestionsSection() {
         <div
           className={
             selectedQuestion
-              ? "fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-hidden border-l border-gray-200 bg-white shadow-[0_24px_80px_-20px_rgba(15,23,42,0.35)] lg:static lg:z-auto lg:min-h-[480px] lg:max-w-none lg:rounded-lg lg:border lg:shadow-none"
-              : "hidden min-h-[480px] overflow-hidden rounded-lg border border-gray-200 lg:block"
+              ? "fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-hidden border-l border-chat-border bg-chat-surface shadow-[0_24px_80px_-20px_rgba(15,23,42,0.35)] lg:static lg:z-auto lg:col-span-7 lg:h-[calc(100dvh-260px)] lg:min-h-[460px] lg:max-h-[700px] lg:max-w-none lg:rounded-chat-lg lg:border lg:shadow-none"
+              : "hidden overflow-hidden rounded-chat-lg border border-chat-border bg-chat-surface lg:col-span-7 lg:flex lg:h-[calc(100dvh-260px)] lg:min-h-[460px] lg:max-h-[700px] lg:flex-col"
           }
         >
           <UnansweredQuestionDetail

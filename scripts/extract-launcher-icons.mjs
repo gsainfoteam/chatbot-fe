@@ -1,4 +1,4 @@
-// loader.js 에 인라인된 런처 아이콘을 문서용 TS 모듈로 추출한다.
+// loader.js 의 런처 아이콘 마크업을 문서용 TS 모듈로 추출한다.
 //   npm run icons:extract
 // 테스트(tests/launcherIcons.test.js)가 생성 파일과 loader.js 의 동기화를 검사한다.
 import { writeFileSync, readFileSync } from "node:fs";
@@ -23,27 +23,27 @@ function parseAliases(source) {
   );
 }
 
-function extractSvg(key) {
+function extractMarkup(key) {
   const { launcher } = loadWidget({ buttonIcon: key });
   const html = launcher.innerHTML;
   const marker = `data-icon="open" data-key="${key}">`;
   const from = html.indexOf(marker) + marker.length;
   const to = html.indexOf("</span>", from);
   if (from < marker.length || to < 0) throw new Error(`icon markup not found: ${key}`);
-  return html.slice(from, to);
+  return html.slice(from, to).replaceAll("https://chatbot.gistory.me/launcher-icons/", "/launcher-icons/");
 }
 
 export function generate() {
   const defaultIcon = /const DEFAULT_ICON = "([a-z0-9-]+)"/.exec(loaderSource)[1];
   const keys = parseIconKeys(loaderSource);
-  const icons = keys.map((key) => ({ key, svg: extractSvg(key) }));
+  const icons = keys.map((key) => ({ key, html: extractMarkup(key) }));
   const aliases = parseAliases(loaderSource);
   return (
     "// 이 파일은 scripts/extract-launcher-icons.mjs 가 public/loader.js 에서 생성합니다. 직접 수정하지 마세요.\n" +
     "// 갱신: npm run icons:extract\n\n" +
     `export const DEFAULT_LAUNCHER_ICON = ${JSON.stringify(defaultIcon)};\n\n` +
     `export const LAUNCHER_ICON_ALIASES: Record<string, string> = ${JSON.stringify(aliases, null, 2)};\n\n` +
-    "export const LAUNCHER_ICONS: { key: string; svg: string }[] = " +
+    "export const LAUNCHER_ICONS: { key: string; html: string }[] = " +
     JSON.stringify(icons, null, 2) +
     ";\n"
   );

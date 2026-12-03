@@ -11,17 +11,17 @@ export default function ResolutionRateTooltipContent() {
         판단된 대화의 비율입니다.
       </p>
 
-      <div className="mt-2.5 border-t border-[var(--color-primary)]/15 pt-2.5">
+      <div className="mt-2.5 border-t border-chat-brand/15 pt-2.5">
         <p className="font-medium">해결률은 다음과 같이 계산됩니다.</p>
         <div
           className="mt-2 flex items-center gap-2 leading-tight"
           role="math"
           aria-label="해결률(%) = 해결된 대화 수 ÷ 전체 대화 수 × 100"
         >
-          <span className="font-semibold text-[var(--color-primary)]">
+          <span className="font-semibold text-chat-brand-strong">
             해결률(%)
           </span>
-          <span className="text-gray-400">=</span>
+          <span className="text-chat-subtle">=</span>
           <span className="inline-flex flex-col items-center text-center text-[11px]">
             <span className="pb-1">해결된 대화 수</span>
             <span
@@ -30,7 +30,7 @@ export default function ResolutionRateTooltipContent() {
             />
             <span className="pt-1">전체 대화 수</span>
           </span>
-          <span className="text-gray-400">×</span>
+          <span className="text-chat-subtle">×</span>
           <span>100</span>
         </div>
       </div>

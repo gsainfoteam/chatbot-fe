@@ -8,6 +8,47 @@ import {
   clickOn,
 } from "./helpers/loaderStub.js";
 
+// 로더와 iframe은 같은 배포 환경을 사용해야 한다.
+for (const origin of [
+  "https://chatbot.gistory.me",
+  "https://stg.chatbot.gistory.me",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+]) {
+  test(`loads the widget and exchanges messages at the loader origin: ${origin}`, () => {
+    const { window, panel } = loadWidget(
+      { widgetKey: "wk_test" },
+      { scriptSrc: `${origin}/loader.js?v=test` },
+    );
+    const iframe = panel.children[0];
+    const iframeUrl = new URL(iframe.src);
+    assert.equal(iframeUrl.origin, origin);
+    assert.equal(iframeUrl.pathname, "/widget/");
+    assert.equal(iframeUrl.searchParams.get("pageUrl"), window.location.href);
+
+    const messages = [];
+    iframe.contentWindow.postMessage = (data, targetOrigin) =>
+      messages.push({ data, targetOrigin });
+    window.ChatbotWidget.open();
+
+    const postReady = (from, source = iframe.contentWindow) =>
+      window.dispatchEvent({
+        type: "message", origin: from, source, data: { type: "WM_WIDGET_READY" },
+      });
+    postReady(origin === "https://chatbot.gistory.me"
+      ? "https://stg.chatbot.gistory.me" : "https://chatbot.gistory.me");
+    assert.equal(window.ChatbotWidget.isReady(), false);
+    postReady(origin, window);
+    assert.equal(window.ChatbotWidget.isReady(), false);
+    postReady(origin);
+    assert.equal(window.ChatbotWidget.isReady(), true);
+    const init = messages.find(({ data }) => data.type === "WM_INIT");
+    assert.equal(init.targetOrigin, origin);
+    assert.equal(init.data.widgetKey, "wk_test");
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 기본 레이아웃 / 기존 옵션 호환
 // ---------------------------------------------------------------------------
@@ -45,44 +86,33 @@ test("data-launcher=none and legacy data-hide-button both hide the launcher", ()
   }
 });
 
-test("uses logo as the default icon and resolves aliases", () => {
-  const iconOf = (dataset) => loadWidget(dataset).window.ChatbotWidget.getConfig().buttonIcon;
-  assert.equal(iconOf({}), "logo");
-  assert.equal(iconOf({ buttonIcon: "spark" }), "chat-sparkle");
-  assert.equal(iconOf({ buttonIcon: "robot" }), "robot");
-  assert.equal(iconOf({ buttonIcon: "bot" }), "robot");
-  assert.equal(iconOf({ buttonIcon: "bubble" }), "chat");
-  assert.equal(iconOf({ buttonIcon: "logo" }), "logo");
-  assert.equal(iconOf({ buttonIcon: "chat-question" }), "chat-question");
-  assert.equal(iconOf({ buttonIcon: "popo" }), "popo-headset");
-  assert.equal(iconOf({ buttonIcon: "popo-headset-chat" }), "popo-headset-chat");
-  // 모르는 값이나 내부용 close 는 기본값으로
-  assert.equal(iconOf({ buttonIcon: "nope" }), "logo");
-  assert.equal(iconOf({ buttonIcon: "close" }), "logo");
-
-  const { launcher } = loadWidget({ buttonIcon: "chat-sparkle" });
-  assert.match(launcher.innerHTML, /data-icon="open" data-key="chat-sparkle"><svg viewBox="0 0 256 256"/);
-  assert.match(launcher.innerHTML, /class="cbw-star"/);
-  assert.match(launcher.innerHTML, /data-icon="close"><svg/);
+test("uses the top-left Figma design by default and retires the old icons", () => {
+  const iconOf = (buttonIcon) => loadWidget({ buttonIcon }).window.ChatbotWidget.getConfig().buttonIcon;
+  for (const key of [undefined, "logo", "g", "spark", "robot", "bot", "chat-sparkle", "popo-headset", "popo-headset-chat", "nope", "close"]) {
+    assert.equal(iconOf(key), "logo-right");
+  }
+  assert.equal(iconOf(" LOGO-LEFT-WHITE "), "logo-left-white");
+  assert.match(loadWidget().launcher.innerHTML, /data-icon="close"><svg/);
 });
 
-test("mascot icons keep their fixed colors and mark the slot with the icon key", () => {
-  const { launcher } = loadWidget({ buttonIcon: "popo-headset" });
-  assert.match(launcher.innerHTML, /data-icon="open" data-key="popo-headset"/);
-  assert.match(launcher.innerHTML, /viewBox="150 140 673 700"/);
-  assert.ok(!launcher.innerHTML.split('data-icon="close"')[0].includes("currentColor"));
+test("loads all ten Figma designs from the loader deployment, including on external hosts", () => {
+  const keys = ["logo-right", "logo-right-white", "logo-left", "logo-left-white",
+    "graduation", "graduation-white", "chat", "chat-white", "question", "question-white"];
+  for (const origin of ["https://stg.chatbot.gistory.me", "http://localhost:5173"]) {
+    for (const key of keys) {
+      const { window, launcher } = loadWidget({ buttonIcon: key }, { scriptSrc: `${origin}/loader.js` });
+      assert.equal(window.ChatbotWidget.getConfig().buttonIcon, key);
+      assert.ok(launcher.innerHTML.includes(`src="${origin}/launcher-icons/${key}.svg"`));
+      assert.equal(launcher.getAttribute("data-appearance"), key.endsWith("-white") ? "white" : "color");
+    }
+  }
 });
 
-test("points the bubble tail toward the launcher's corner", () => {
-  const flip = 'transform="matrix(-1 0 0 1 256 0)"';
-  const icon = "chat-sparkle"; // 말풍선 계열 아이콘 (기본 마스코트 아이콘은 반전 대상이 아님)
-  assert.ok(loadWidget({ buttonIcon: icon }).launcher.innerHTML.includes(flip));
-  assert.ok(loadWidget({ buttonIcon: icon, position: "right" }).launcher.innerHTML.includes(flip));
-  assert.ok(!loadWidget({ buttonIcon: icon, position: "left" }).launcher.innerHTML.includes(flip));
-  assert.ok(!loadWidget().launcher.innerHTML.includes(flip));
-  // 안쪽 기호(스파클)는 반전 그룹 밖에 있어 방향이 유지된다
-  const html = loadWidget({ buttonIcon: icon }).launcher.innerHTML;
-  assert.ok(html.indexOf("</g>") < html.indexOf('fill="var(--c)"'));
+test("keeps the selected logo direction regardless of launcher placement", () => {
+  for (const key of ["logo-right", "logo-left"]) {
+    assert.equal(loadWidget({ buttonIcon: key, position: "left" }).launcher.innerHTML,
+      loadWidget({ buttonIcon: key, position: "right" }).launcher.innerHTML);
+  }
 });
 
 test("picks a dark foreground for light button colors", () => {
@@ -181,6 +211,53 @@ test("shows the resize handle only for resizable desktop layouts", () => {
   assert.equal(resizeHandle.style.display, "none");
 
   assert.equal(loadWidget({ resizable: "false" }).resizeHandle.style.display, "none");
+});
+
+// 핸들을 (dx, dy) 만큼 끌었다 놓은 뒤의 패널 크기
+function dragHandle(env, direction, dx, dy) {
+  const handle = env.resizeHandles.find((h) => h.getAttribute("data-chatbot-resize") === direction);
+  handle.dispatchEvent({ type: "pointerdown", pointerId: 1, clientX: 500, clientY: 500, preventDefault() {} });
+  env.window.dispatchEvent({ type: "pointermove", clientX: 500 + dx, clientY: 500 + dy });
+  env.window.dispatchEvent({ type: "pointerup", pointerId: 1 });
+  const { width, height } = env.window.ChatbotWidget.getConfig();
+  return { width, height };
+}
+
+const handleDirections = (env) =>
+  env.resizeHandles.map((h) => h.getAttribute("data-chatbot-resize")).sort();
+
+test("corner mode offers resize handles on the sides facing free space", () => {
+  const right = loadWidget();
+  assert.deepEqual(handleDirections(right), ["n", "nw", "w"]);
+  assert.deepEqual(dragHandle(right, "n", 50, -40), { width: 360, height: 560 });
+  assert.deepEqual(dragHandle(right, "w", -40, 50), { width: 400, height: 560 });
+  assert.deepEqual(dragHandle(right, "nw", -20, -20), { width: 420, height: 580 });
+
+  const left = loadWidget({ position: "left" });
+  assert.deepEqual(handleDirections(left), ["e", "n", "ne"]);
+  assert.deepEqual(dragHandle(left, "e", 40, 50), { width: 400, height: 520 });
+  assert.deepEqual(dragHandle(left, "ne", 20, -20), { width: 420, height: 540 });
+
+  // 끌기가 끝나면 더 이상 크기가 바뀌지 않는다
+  left.window.dispatchEvent({ type: "pointermove", clientX: 900, clientY: 0 });
+  assert.equal(left.window.ChatbotWidget.getConfig().width, 420);
+});
+
+test("center mode offers resize handles on every side", () => {
+  const env = loadWidget({ mode: "center" });
+  assert.deepEqual(handleDirections(env), ["e", "n", "ne", "nw", "s", "se", "sw", "w"]);
+  // 중앙 기준으로 양쪽으로 커지므로 이동량의 2배
+  assert.deepEqual(dragHandle(env, "e", 20, 0), { width: 400, height: 520 });
+  assert.deepEqual(dragHandle(env, "s", 0, 20), { width: 400, height: 560 });
+  assert.deepEqual(dragHandle(env, "sw", -10, 10), { width: 420, height: 580 });
+  assert.deepEqual(dragHandle(env, "n", 0, 30), { width: 420, height: 520 });
+});
+
+test("shows every resize handle only for resizable desktop layouts", () => {
+  const { resizeHandles, mediaQuery } = loadWidget({}, { mobile: true });
+  assert.ok(resizeHandles.every((h) => h.style.display === "none"));
+  mediaQuery.setMatches(false);
+  assert.ok(resizeHandles.every((h) => h.style.display === "block"));
 });
 
 // ---------------------------------------------------------------------------
@@ -345,4 +422,63 @@ test("updateColors updates the launcher CSS variable and validates input", () =>
   window.ChatbotWidget.updateColors({ button: "#123abc", primary: "nope" });
   assert.equal(launcherHost.style["--chatbot-button-color"], "#123abc");
   assert.equal(window.ChatbotWidget.getConfig().primaryColor, "df3326");
+});
+
+test("configures image attachment by default and supports disabling via data-enable-image-attachment", () => {
+  const enabled = loadWidget({ widgetKey: "wk_img" });
+  const enabledIframe = enabled.panel.children[0];
+  assert.equal(enabled.window.ChatbotWidget.getConfig().enableImageAttachment, true);
+  assert.equal(new URL(enabledIframe.src).searchParams.get("enableImageAttachment"), null);
+  assert.equal(enabledIframe.allow, "clipboard-read; clipboard-write; camera");
+
+  const enabledMessages = [];
+  enabledIframe.contentWindow.postMessage = (data) => enabledMessages.push(data);
+  enabled.window.ChatbotWidget.open();
+  enabled.window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: enabledIframe.contentWindow,
+    data: { type: "WM_WIDGET_READY" },
+  });
+  const enabledInit = enabledMessages.find((d) => d.type === "WM_INIT");
+  assert.equal(enabledInit.enableImageAttachment, true);
+
+  const disabled = loadWidget({
+    widgetKey: "wk_no_img",
+    enableImageAttachment: "false",
+  });
+  const disabledIframe = disabled.panel.children[0];
+  assert.equal(disabled.window.ChatbotWidget.getConfig().enableImageAttachment, false);
+  assert.equal(new URL(disabledIframe.src).searchParams.get("enableImageAttachment"), "false");
+  assert.equal(disabledIframe.allow, "clipboard-read; clipboard-write");
+
+  const disabledMessages = [];
+  disabledIframe.contentWindow.postMessage = (data) => disabledMessages.push(data);
+  disabled.window.ChatbotWidget.open();
+  disabled.window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: disabledIframe.contentWindow,
+    data: { type: "WM_WIDGET_READY" },
+  });
+  const disabledInit = disabledMessages.find((d) => d.type === "WM_INIT");
+  assert.equal(disabledInit.enableImageAttachment, false);
+});
+
+test("forwards imageCount from WM_MESSAGE_SENT to onMessageSent listeners", () => {
+  const { window, panel } = loadWidget();
+  const iframeWindow = panel.children[0].contentWindow;
+  const sentEvents = [];
+  window.ChatbotWidget.on("onMessageSent", (payload) =>
+    sentEvents.push({ ...payload }),
+  );
+
+  window.dispatchEvent({
+    type: "message",
+    origin: "https://chatbot.gistory.me",
+    source: iframeWindow,
+    data: { type: "WM_MESSAGE_SENT", message: "", imageCount: 2 },
+  });
+
+  assert.deepEqual(sentEvents, [{ message: "", role: "user", imageCount: 2 }]);
 });

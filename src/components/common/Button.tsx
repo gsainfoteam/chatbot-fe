@@ -9,10 +9,13 @@ export type ButtonVariant =
   | "accent"
   | "link"
   | "dangerLink";
-export type ButtonSize = "inline" | "sm" | "md" | "lg";
+export type ButtonSize =
+  "inline" | "sm" | "md" | "lg" | "icon" | "icon-sm" | "icon-lg";
 
-export interface ButtonProps
-  extends Omit<ComponentProps<typeof UiButton>, "variant" | "size"> {
+export interface ButtonProps extends Omit<
+  ComponentProps<typeof UiButton>,
+  "variant" | "size"
+> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;

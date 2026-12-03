@@ -1,17 +1,16 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 export default function FAQ() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">
-        FAQ / Troubleshooting
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        자주 묻는 질문과 문제 해결 방법을 확인하세요.
-      </p>
+      <ConsolePageHeader
+        title="FAQ / Troubleshooting"
+        description={<>자주 묻는 질문과 문제 해결 방법을 확인하세요.</>}
+      />
 
       <div className="space-y-8">
         {/* 위젯이 표시되지 않는 경우 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             위젯이 표시되지 않아요
           </h2>
           <div className="space-y-4">
@@ -54,8 +53,8 @@ export default function FAQ() {
               </h3>
               <p className="text-gray-700 mb-2">
                 대시보드에서 현재 도메인이 허용 도메인 목록에 등록되어 있는지
-                확인하세요. Flutter 앱의 경우 앱 ID(Android applicationId /
-                iOS Bundle Identifier)가 허용 앱 ID 목록에 등록되어 있는지
+                확인하세요. Flutter 앱의 경우 앱 ID(Android applicationId / iOS
+                Bundle Identifier)가 허용 앱 ID 목록에 등록되어 있는지
                 확인하세요.
               </p>
             </div>
@@ -64,7 +63,7 @@ export default function FAQ() {
 
         {/* CORS 오류 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             CORS 오류가 발생해요
           </h2>
           <p className="text-gray-700 mb-4">
@@ -82,7 +81,7 @@ export default function FAQ() {
 
         {/* CSP 설정 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Content Security Policy (CSP) 오류
           </h2>
           <p className="text-gray-700 mb-4">
@@ -125,7 +124,7 @@ export default function FAQ() {
 
         {/* 이벤트가 발생하지 않는 경우 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             이벤트가 발생하지 않아요
           </h2>
           <div className="space-y-3">
@@ -158,7 +157,7 @@ export default function FAQ() {
 
         {/* Widget Key 관련 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             Widget Key를 잃어버렸어요
           </h2>
           <p className="text-gray-700 mb-4">
@@ -169,7 +168,7 @@ export default function FAQ() {
 
         {/* 성능 문제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             위젯이 페이지 로딩을 느리게 만들어요
           </h2>
           <p className="text-gray-700 mb-4">
@@ -200,7 +199,7 @@ export default function FAQ() {
 
         {/* 모바일에서 문제 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             모바일에서 위젯이 제대로 동작하지 않아요
           </h2>
           <div className="space-y-3">

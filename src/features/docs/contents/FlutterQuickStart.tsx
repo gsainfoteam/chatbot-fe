@@ -1,28 +1,31 @@
+import { ConsolePageHeader } from "@/features/console/ConsolePage";
 import CodeBlock from "@/components/CodeBlock";
 
 export default function FlutterQuickStart() {
   return (
     <div className="prose prose-slate max-w-none">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">
-        Flutter 시작하기
-      </h1>
-      <p className="text-lg text-gray-600 mb-8">
-        <a
-          href="https://pub.dev/packages/gist_chatbot_flutter"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[#df3326] hover:underline font-medium"
-        >
-          gist_chatbot_flutter
-        </a>{" "}
-        패키지를 사용하면 Flutter 앱에서도 웹과 동일한 챗봇 경험을 제공할 수
-        있습니다.
-      </p>
+      <ConsolePageHeader
+        title="Flutter 시작하기"
+        description={
+          <>
+            <a
+              href="https://pub.dev/packages/gist_chatbot_flutter"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#df3326] hover:underline font-medium"
+            >
+              gist_chatbot_flutter
+            </a>{" "}
+            패키지를 사용하면 Flutter 앱에서도 웹과 동일한 챗봇 경험을 제공할 수
+            있습니다.
+          </>
+        }
+      />
 
       <div className="space-y-8">
         {/* Step 1 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               1
             </span>
@@ -42,12 +45,15 @@ export default function FlutterQuickStart() {
           <p className="text-gray-700 mt-4 mb-4">
             또는 명령어 한 줄로 추가할 수 있습니다.
           </p>
-          <CodeBlock code={`flutter pub add gist_chatbot_flutter`} language="bash" />
+          <CodeBlock
+            code={`flutter pub add gist_chatbot_flutter`}
+            language="bash"
+          />
         </section>
 
         {/* Step 2 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               2
             </span>
@@ -90,8 +96,8 @@ export default function FlutterQuickStart() {
           </div>
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-sm text-blue-900">
-              💡 앱 ID를 등록하지 않으면 세션 발급이 거부됩니다. 등록한 앱
-              ID는 패키지가 실행 시{" "}
+              💡 앱 ID를 등록하지 않으면 세션 발급이 거부됩니다. 등록한 앱 ID는
+              패키지가 실행 시{" "}
               <code className="bg-blue-100 px-1.5 py-0.5 rounded text-xs">
                 package_info_plus
               </code>
@@ -102,7 +108,7 @@ export default function FlutterQuickStart() {
 
         {/* Step 3 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               3
             </span>
@@ -158,7 +164,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
         {/* Step 4 */}
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             <span className="inline-flex items-center justify-center w-8 h-8 bg-[#df3326] text-white rounded-full text-sm font-bold mr-3">
               4
             </span>
@@ -178,7 +184,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
         {/* 다음 단계 */}
         <section className="border-t border-gray-200 pt-8">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-xl font-semibold text-chat-ink mb-4">
             다음 단계
           </h2>
           <ul className="space-y-2 text-gray-700">

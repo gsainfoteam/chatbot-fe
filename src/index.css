@@ -67,6 +67,133 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/*
+ * GIST 챗봇 홈(채팅 앱) 디자인 토큰 — design/gist-chatbot-design/tokens/tokens.json 값 그대로.
+ * 위젯 테마 변수(--color-*)·shadcn 토큰(--border, --muted 등)과 이름이 겹치지 않도록 chat- 접두사를 씁니다.
+ * Tailwind 유틸리티는 아래 @theme inline 블록을 통해 bg-chat-brand, text-chat-ink, rounded-chat-lg 형태로 노출됩니다.
+ */
+:root {
+  --chat-brand: #d93d2a;
+  --chat-brand-strong: #c4321f;
+  --chat-brand-text: #d93d2a;
+  --chat-brand-50: #fff5f2;
+  --chat-brand-100: #fcdcd8;
+  --chat-bg: #fefcfc;
+  --chat-surface: #ffffff;
+  --chat-sidebar: #fafafa;
+  /* 사이드바 전용 (Figma '02 후' · '03 후'): 따뜻한 검정·회색 글자, 옅은 테두리 */
+  --chat-sidebar-ink: #251816;
+  --chat-sidebar-muted: #716a69;
+  --chat-sidebar-border: #e1e1e1;
+  --chat-hover: #f3f4f6;
+  --chat-border: #e6e7eb;
+  --chat-ink: #121827;
+  --chat-ink-2: #384151;
+  --chat-muted: #4c5564;
+  --chat-subtle: #6c7281;
+  --chat-on-brand: #ffffff;
+  --chat-code-bg: #292c33;
+  --chat-code-string: #a1c281;
+  --chat-code-keyword: #d17278;
+  --chat-shadow-sm: 0 1px 2px rgba(18, 24, 39, 0.06);
+  --chat-shadow-composer:
+    0 8px 28px rgba(217, 61, 42, 0.08), 0 1px 3px rgba(18, 24, 39, 0.06);
+  --chat-shadow-menu:
+    0 12px 32px rgba(18, 24, 39, 0.12), 0 1px 3px rgba(18, 24, 39, 0.06);
+}
+
+.dark {
+  --chat-brand: #c9483a;
+  --chat-brand-strong: #ef6b5e;
+  --chat-brand-text: #ef6b5e;
+  --chat-brand-50: #2a1d1d;
+  --chat-brand-100: #43282a;
+  --chat-bg: #15171c;
+  --chat-surface: #1d2027;
+  --chat-sidebar: #111317;
+  --chat-sidebar-ink: #f3f4f6;
+  --chat-sidebar-muted: #a9afba;
+  --chat-sidebar-border: #2c3038;
+  --chat-hover: #262a32;
+  --chat-border: #2c3038;
+  --chat-ink: #f3f4f6;
+  --chat-ink-2: #d2d5db;
+  --chat-muted: #a9afba;
+  --chat-subtle: #8b919d;
+  --chat-on-brand: #ffffff;
+  --chat-code-bg: #0d0f12;
+  --chat-code-string: #a1c281;
+  --chat-code-keyword: #d17278;
+  --chat-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --chat-shadow-composer: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --chat-shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+@theme inline {
+  --color-chat-brand: var(--chat-brand);
+  --color-chat-brand-strong: var(--chat-brand-strong);
+  --color-chat-brand-text: var(--chat-brand-text);
+  --color-chat-brand-50: var(--chat-brand-50);
+  --color-chat-brand-100: var(--chat-brand-100);
+  --color-chat-bg: var(--chat-bg);
+  --color-chat-surface: var(--chat-surface);
+  --color-chat-sidebar: var(--chat-sidebar);
+  --color-chat-sidebar-ink: var(--chat-sidebar-ink);
+  --color-chat-sidebar-muted: var(--chat-sidebar-muted);
+  --color-chat-sidebar-border: var(--chat-sidebar-border);
+  --color-chat-hover: var(--chat-hover);
+  --color-chat-border: var(--chat-border);
+  --color-chat-ink: var(--chat-ink);
+  --color-chat-ink-2: var(--chat-ink-2);
+  --color-chat-muted: var(--chat-muted);
+  --color-chat-subtle: var(--chat-subtle);
+  --color-chat-on-brand: var(--chat-on-brand);
+  --color-chat-code-bg: var(--chat-code-bg);
+  --color-chat-code-string: var(--chat-code-string);
+  --color-chat-code-keyword: var(--chat-code-keyword);
+  --font-chat:
+    Pretendard, "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR",
+    system-ui, sans-serif;
+  --radius-chat-sm: 6px;
+  --radius-chat-md: 10px;
+  --radius-chat-lg: 16px;
+  --radius-chat-xl: 26px;
+  --shadow-chat-sm: var(--chat-shadow-sm);
+  --shadow-chat-composer: var(--chat-shadow-composer);
+  --shadow-chat-menu: var(--chat-shadow-menu);
+}
+
+/*
+ * 홈 배경: 따뜻한 바탕과 은은한 글로우 위에, 빈 여백에만 48px 격자를 깐다.
+ * 격자 선은 시안(#f8f0ef)보다 브랜드를 조금 섞어 흰 바탕에서도 결이 보이게 하고,
+ * 가운데는 가려 인사말·입력창·추천 카드 위로 선이 지나가지 않게 한다.
+ * 글로우 위치는 시안의 radialGradient(1512×917 기준)를 영역 대비 비율로 옮긴 값이다.
+ */
+.chat-home-bg {
+  background-color: var(--chat-bg);
+  background-image:
+    radial-gradient(100% 38% at 20% 30%, rgb(255 53 22 / 0.08), transparent),
+    radial-gradient(100% 38% at 80% 70%, rgb(255 152 0 / 0.08), transparent),
+    radial-gradient(70% 27% at 50% 50%, rgb(255 122 103 / 0.08), transparent);
+}
+
+.chat-home-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--chat-brand) 14%, var(--chat-bg)) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--chat-brand) 14%, var(--chat-bg)) 1px, transparent 1px);
+  background-size: 48px 48px;
+  /* 가운데 콘텐츠와 하단 푸터는 걷고, 넓은 여백에만 격자를 남긴다. */
+  mask-image:
+    radial-gradient(ellipse 130% 100% at 50% 46%, transparent 0%, transparent 44%, #000 74%),
+    linear-gradient(#000 0%, #000 calc(100% - 88px), transparent 100%);
+  mask-composite: intersect;
+}
+
 /* 툴팁 색상 (shadcn Tooltip 위에 프로젝트 테마 적용) */
 .tooltip-content {
   background-color: color-mix(
@@ -94,124 +221,10 @@
   [data-slot="dialog-content"],
   [data-slot="select-content"],
   [data-slot="popover-content"],
+  [data-slot="menu-content"],
   [data-slot="tooltip-content"] {
     animation: none !important;
   }
-}
-
-/* Partners Marquee */
-@keyframes partners-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.partners-marquee-track {
-  animation: partners-marquee 32s linear infinite;
-}
-
-.partners-marquee:hover .partners-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .partners-marquee-track {
-    animation: none;
-  }
-}
-
-/* Animated Background Keyframes */
-@keyframes gradientShift {
-  0% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.6;
-  }
-}
-
-@keyframes orbFloat1 {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  25% {
-    transform: translate(50px, -50px) scale(1.1);
-  }
-  50% {
-    transform: translate(100px, 0) scale(0.9);
-  }
-  75% {
-    transform: translate(50px, 50px) scale(1.05);
-  }
-}
-
-@keyframes orbFloat2 {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(-60px, 60px) scale(1.15);
-  }
-  66% {
-    transform: translate(-120px, -30px) scale(0.85);
-  }
-}
-
-@keyframes orbFloat3 {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.2) rotate(180deg);
-  }
-}
-
-@keyframes lineMove {
-  0% {
-    transform: translate(0, 0);
-  }
-  100% {
-    transform: translate(40px, 40px);
-  }
-}
-
-@keyframes pulseColor {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-}
-
-/* Loading Spinner Animations */
-@keyframes spinner-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.loading-spinner {
-  animation: spinner-spin 1s linear infinite;
-}
-
-/* Glassmorphism backdrop for loading spinner */
-.loading-overlay {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(8px) saturate(130%);
-  -webkit-backdrop-filter: blur(8px) saturate(130%);
 }
 
 /* Header sticky fix for iOS Safari momentum scrolling */
@@ -269,17 +282,6 @@
   }
 }
 
-/* Hero 커서 추적 글로우 - GPU 가속 */
-.hero-cursor-glow {
-  will-change: left, top;
-}
-
-@media (hover: none) {
-  .hero-cursor-glow {
-    opacity: 0.35 !important;
-  }
-}
-
 .loading-text-shimmer {
   position: relative;
   display: inline-block;
@@ -307,6 +309,45 @@
 /* 스크롤바 숨기기 유틸리티 */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* 홈 추천 질문 카테고리 전환 애니메이션 */
+@keyframes suggestion-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes suggestion-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.suggestion-enter-right {
+  animation: suggestion-slide-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.suggestion-enter-left {
+  animation: suggestion-slide-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-dot,
+  .suggestion-enter-right,
+  .suggestion-enter-left {
+    animation: none;
+  }
 }
 
 @theme inline {
@@ -403,4 +444,23 @@
   body {
     position: relative;
   }
+}
+
+/* Citation previews stay neutral and small, independently of the widget accent. */
+.tooltip-content.compact-citation-tooltip {
+  background-color: var(--color-assistant-message-bg, #fff);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text, #1e293b);
+}
+
+/* Source cards use the same neutral styling in the web chat and embedded widget. */
+.link-preview-card {
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--color-assistant-message-bg, #fff);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text, #1e293b);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 12%);
 }

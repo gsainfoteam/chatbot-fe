@@ -53,14 +53,9 @@
 
   // ---- origin / 실행 가드 ----------------------------------------------------
   // 위젯 origin 은 스크립트가 로드된 origin 기반으로 결정 (data-* 로 조작 불가)
+  // staging / 로컬에서도 해당 배포의 iframe과 API 설정을 사용한다.
   const scriptOrigin = scriptEl.src ? new URL(scriptEl.src).origin : null;
-  const isLocalDev =
-    scriptOrigin &&
-    (scriptOrigin === "http://localhost:5173" ||
-      scriptOrigin === "http://127.0.0.1:5173");
-
-  const WIDGET_ORIGIN =
-    isLocalDev && scriptOrigin ? scriptOrigin : "https://chatbot.gistory.me";
+  const WIDGET_ORIGIN = scriptOrigin || "https://chatbot.gistory.me";
   const IFRAME_URL = WIDGET_ORIGIN + "/widget/";
 
   // iframe 내부이거나 위젯 origin 의 /widget/ 경로에서는 실행하지 않음 (무한 루프 방지)
@@ -91,22 +86,13 @@
   const debug = parseBoolean(ds.debug);
   const log = debug ? (...args) => console.log("[ChatbotWidget]", ...args) : () => {};
 
-  // 예전 옵션 값 / 자연스러운 별칭
+  // 이전 로고 설정은 새 기본 디자인으로 연결한다.
   const ICON_ALIASES = {
-    spark: "chat-sparkle",
-    ai: "chat-sparkle",
-    bubble: "chat",
-    dots: "chat",
-    bot: "robot",
-    "magnifying-glass": "search",
-    help: "question",
-    g: "logo",
-    popo: "popo-headset",
-    mascot: "popo-headset",
+    logo: "logo-right",
+    g: "logo-right",
   };
-  const DEFAULT_ICON = "logo";
+  const DEFAULT_ICON = "logo-right";
 
-  // 런처 버튼 아이콘 (ICONS 키 또는 별칭, 기본 logo). 유효성은 런처 생성 시 ICONS 기준으로 보정
   const rawButtonIcon = String(ds.buttonIcon || DEFAULT_ICON).toLowerCase().trim();
   const buttonIcon = ICON_ALIASES[rawButtonIcon] || rawButtonIcon;
 
@@ -129,6 +115,7 @@
     launcherLabel: ds.launcherLabel || "무엇이든 물어보세요",
     hideButton: launcher === "none",
     resizable: parseBoolean(ds.resizable, true),
+    enableImageAttachment: parseBoolean(ds.enableImageAttachment, true),
     theme: ds.theme || "light",
     buttonIcon: buttonIcon,
     // 색상 옵션들
@@ -182,68 +169,30 @@
   }
 
   // ---- 2) 런처 버튼 ----------------------------------------------------------
-  // 런처 아이콘: Phosphor Icons (Fill) 원본 지오메트리. MIT License, https://phosphoricons.com
-  const PH = {
-    "chat-circle":
-      '<path d="M232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Z"/>',
-    "chat-circle-dots":
-      '<path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24ZM84,140a12,12,0,1,1,12-12A12,12,0,0,1,84,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,172,140Z"/>',
-    "chat-circle-text":
-      '<path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/>',
-    "chats-circle":
-      '<path d="M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86Zm-16.25,1.47L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z"/>',
-    "sparkle":
-      '<path d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"/>',
-    "magnifying-glass":
-      '<path d="M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z"/>',
-    "question":
-      '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,168a12,12,0,1,1,12-12A12,12,0,0,1,128,192Zm8-48.72V144a8,8,0,0,1-16,0v-8a8,8,0,0,1,8-8c13.23,0,24-9,24-20s-10.77-20-24-20-24,9-24,20v4a8,8,0,0,1-16,0v-4c0-19.85,17.94-36,40-36s40,16.15,40,36C168,125.38,154.24,139.93,136,143.28Z"/>',
-    "robot":
-      '<path d="M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48ZM172,96a12,12,0,1,1-12,12A12,12,0,0,1,172,96ZM96,184H80a16,16,0,0,1,0-32H96ZM84,120a12,12,0,1,1,12-12A12,12,0,0,1,84,120Zm60,64H112V152h32Zm32,0H160V152h16a16,16,0,0,1,0,32Z"/>',
-    "headset":
-      '<path d="M232,128v80a40,40,0,0,1-40,40H136a8,8,0,0,1,0-16h56a24,24,0,0,0,24-24H192a24,24,0,0,1-24-24V144a24,24,0,0,1,24-24h23.65A88,88,0,0,0,66,65.54,87.29,87.29,0,0,0,40.36,120H64a24,24,0,0,1,24,24v40a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V128A104.11,104.11,0,0,1,201.89,54.66,103.41,103.41,0,0,1,232,128Z"/>',
-  };
-  const PH_VIEWBOX = "0 0 256 256";
-
-  function phSvg(body) {
-    return (
-      '<svg viewBox="' + PH_VIEWBOX + '" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      body +
-      "</svg>"
-    );
-  }
-  // 말풍선 꼬리는 런처가 놓인 쪽 모서리(오른쪽 배치 → 우측 하단)를 향하도록 몸통만 좌우 반전한다
-  const TAIL_OPEN = config.position === "right" ? '<g transform="matrix(-1 0 0 1 256 0)">' : "<g>";
-  function bubble(body, inset) {
-    return phSvg(TAIL_OPEN + body + "</g>" + (inset || ""));
-  }
-  // 말풍선 안에 다른 글리프를 버튼색으로 파 넣는다 (반전하지 않아 기호 방향 유지)
-  function inset(name, x, y, size, cls) {
-    return (
-      '<svg x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" viewBox="' + PH_VIEWBOX + '" fill="var(--c)">' +
-      '<g class="' + (cls || "") + '">' + PH[name] + "</g></svg>"
-    );
+  // Figma 로고/런쳐아이콘: 원본 SVG를 수정하지 않고 100px 디자인 좌표계로 배치한다.
+  // https://www.figma.com/design/N6MtWIop6dzR6BM7TDTYb9?node-id=139-1612
+  // 에셋은 임베드한 호스트가 아니라 loader.js와 같은 배포에서 가져온다.
+  function designIcon(key, x = 0, y = 0) {
+    const background = key.endsWith("-white")
+      ? "#fff"
+      : "linear-gradient(180deg,#ff7a67,#ff3516)";
+    return '<div style="position:absolute;left:0;top:0;width:100px;height:100px;overflow:hidden;border-radius:36.455px;background:' + background + ';transform:scale(var(--launcher-icon-scale,.56));transform-origin:top left">' +
+      '<img src="' + WIDGET_ORIGIN + '/launcher-icons/' + key + '.svg" alt="" aria-hidden="true" draggable="false" style="position:absolute;display:block;max-width:none;left:' + x + 'px;top:' + y + 'px">' +
+      '</div>';
   }
 
+  // Figma 순서: 위에서 아래로, 각 행의 컬러/흰색 배경 쌍.
   const ICONS = {
-    "chat-sparkle": bubble(PH["chat-circle"], inset("sparkle", 62, 58, 132, "cbw-star")),
-    chat: bubble(PH["chat-circle-dots"]),
-    "chat-text": bubble(PH["chat-circle-text"]),
-    chats: bubble(PH["chats-circle"]),
-    "chat-search": bubble(PH["chat-circle"], inset("magnifying-glass", 66, 62, 124)),
-    "chat-question": bubble(PH["chat-circle"], inset("question", 40, 36, 176)),
-    sparkle: phSvg('<g class="cbw-star">' + PH.sparkle + "</g>"),
-    search: phSvg(PH["magnifying-glass"]),
-    question: phSvg(PH.question),
-    robot: phSvg(PH.robot),
-    headset: phSvg(PH.headset),
-    // 팀 마스코트(포포) 변형. 원본 색상 고정(흰 몸통 + #222 선), 선 두께 80%
-    "popo-headset":
-      '<svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M39.8 126.6 A96.6 96.6 0 0 1 216.2 126.6" fill="none" stroke="#222222" stroke-width="16.5" stroke-linecap="round"/><svg x="23" y="30" width="210" height="210" viewBox="150 140 673 700" fill="none"><path d="M478.70 196.14C449.46 196.14 400.73 165.25 368.25 165.25C335.76 165.25 328.81 199.02 322.77 206.44C316.72 213.86 267.54 281.1 261.04 291.39C255.29 300.51 208.80 370.16 184.69 486.04C181.56 501.06 179.42 512.37 176.58 533.38C173.74 554.39 175.50 577.52 175.63 590.10C175.77 602.69 177.76 619.24 179.83 638.93C186.32 700.71 218.81 734.18 218.81 734.18C218.81 734.18 254.55 780.51 329.26 798.53C403.98 816.55 459.21 816.55 459.21 816.55H521.85C521.85 816.55 577.08 816.55 651.80 798.53C726.52 780.51 762.25 734.18 762.25 734.18C762.25 734.18 794.74 700.71 801.24 638.93C803.31 619.24 805.3 602.69 805.43 590.10C805.56 577.52 807.32 554.39 804.48 533.38C801.64 512.37 799.50 501.06 796.38 486.04C772.26 370.16 725.77 300.51 720.02 291.39C713.52 281.1 664.34 213.86 658.29 206.44C652.25 199.02 645.30 165.25 612.81 165.25C580.33 165.25 531.60 196.14 502.36 196.14H478.70Z" fill="#ffffff"/><path d="M504.69 196.14H478.70C449.46 196.14 400.73 165.25 368.25 165.25C335.76 165.25 328.81 199.02 322.77 206.44C316.72 213.86 267.54 281.1 261.04 291.39C255.29 300.51 208.80 370.16 184.69 486.04C181.56 501.06 179.42 512.37 176.58 533.38C173.74 554.39 175.50 577.52 175.63 590.10C175.77 602.69 177.76 619.24 179.83 638.93C186.32 700.71 218.81 734.18 218.81 734.18C218.81 734.18 254.55 780.51 329.26 798.53C403.98 816.55 459.21 816.55 459.21 816.55H524.18M476.37 196.14H502.36C531.60 196.14 580.33 165.25 612.81 165.25C645.30 165.25 652.25 199.02 658.29 206.44C664.34 213.86 713.52 281.1 720.02 291.39C725.77 300.51 772.26 370.16 796.38 486.04C799.50 501.06 801.64 512.37 804.48 533.38C807.32 554.39 805.56 577.52 805.43 590.10C805.3 602.69 803.31 619.24 801.24 638.93C794.74 700.71 762.25 734.18 762.25 734.18C762.25 734.18 726.52 780.51 651.80 798.53C577.08 816.55 521.85 816.55 521.85 816.55H456.88" stroke="#222222" stroke-width="31.10" stroke-linecap="round"/><circle cx="374.25" cy="403.41" r="34.02" fill="#222222"/><circle cx="597.83" cy="403.41" r="34.02" fill="#222222"/><path d="M437.44 456.88C437.44 456.88 461.74 456.88 473.89 438.93C486.04 420.99 486.04 398.55 486.04 398.55" stroke="#222222" stroke-width="15.55" stroke-linecap="round"/><path d="M534.65 456.88C534.65 456.88 510.34 456.88 498.19 438.93C486.04 420.99 486.04 398.55 486.04 398.55" stroke="#222222" stroke-width="15.55" stroke-linecap="round"/></svg><rect x="26.1" y="105.6" width="27.3" height="42.0" rx="10.9" fill="#ffffff" stroke="#222222" stroke-width="9.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="202.6" y="105.6" width="27.3" height="42.0" rx="10.9" fill="#ffffff" stroke="#222222" stroke-width="9.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M216.2 147.6 Q220.4 195.9 191.0 195.9" fill="none" stroke="#222222" stroke-width="9.7" stroke-linecap="round"/><circle cx="184.7" cy="195.9" r="9.6" fill="#ffffff" stroke="#222222" stroke-width="9.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
-    "popo-headset-chat":
-      '<svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.2 143.4 A87.4 87.4 0 0 1 180.8 143.4" fill="none" stroke="#222222" stroke-width="14.9" stroke-linecap="round"/><svg x="6" y="56" width="190" height="190" viewBox="150 140 673 700" fill="none"><path d="M478.70 196.14C449.46 196.14 400.73 165.25 368.25 165.25C335.76 165.25 328.81 199.02 322.77 206.44C316.72 213.86 267.54 281.1 261.04 291.39C255.29 300.51 208.80 370.16 184.69 486.04C181.56 501.06 179.42 512.37 176.58 533.38C173.74 554.39 175.50 577.52 175.63 590.10C175.77 602.69 177.76 619.24 179.83 638.93C186.32 700.71 218.81 734.18 218.81 734.18C218.81 734.18 254.55 780.51 329.26 798.53C403.98 816.55 459.21 816.55 459.21 816.55H521.85C521.85 816.55 577.08 816.55 651.80 798.53C726.52 780.51 762.25 734.18 762.25 734.18C762.25 734.18 794.74 700.71 801.24 638.93C803.31 619.24 805.3 602.69 805.43 590.10C805.56 577.52 807.32 554.39 804.48 533.38C801.64 512.37 799.50 501.06 796.38 486.04C772.26 370.16 725.77 300.51 720.02 291.39C713.52 281.1 664.34 213.86 658.29 206.44C652.25 199.02 645.30 165.25 612.81 165.25C580.33 165.25 531.60 196.14 502.36 196.14H478.70Z" fill="#ffffff"/><path d="M504.69 196.14H478.70C449.46 196.14 400.73 165.25 368.25 165.25C335.76 165.25 328.81 199.02 322.77 206.44C316.72 213.86 267.54 281.1 261.04 291.39C255.29 300.51 208.80 370.16 184.69 486.04C181.56 501.06 179.42 512.37 176.58 533.38C173.74 554.39 175.50 577.52 175.63 590.10C175.77 602.69 177.76 619.24 179.83 638.93C186.32 700.71 218.81 734.18 218.81 734.18C218.81 734.18 254.55 780.51 329.26 798.53C403.98 816.55 459.21 816.55 459.21 816.55H524.18M476.37 196.14H502.36C531.60 196.14 580.33 165.25 612.81 165.25C645.30 165.25 652.25 199.02 658.29 206.44C664.34 213.86 713.52 281.1 720.02 291.39C725.77 300.51 772.26 370.16 796.38 486.04C799.50 501.06 801.64 512.37 804.48 533.38C807.32 554.39 805.56 577.52 805.43 590.10C805.3 602.69 803.31 619.24 801.24 638.93C794.74 700.71 762.25 734.18 762.25 734.18C762.25 734.18 726.52 780.51 651.80 798.53C577.08 816.55 521.85 816.55 521.85 816.55H456.88" stroke="#222222" stroke-width="31.10" stroke-linecap="round"/><circle cx="374.25" cy="403.41" r="34.02" fill="#222222"/><circle cx="597.83" cy="403.41" r="34.02" fill="#222222"/><path d="M437.44 456.88C437.44 456.88 461.74 456.88 473.89 438.93C486.04 420.99 486.04 398.55 486.04 398.55" stroke="#222222" stroke-width="15.55" stroke-linecap="round"/><path d="M534.65 456.88C534.65 456.88 510.34 456.88 498.19 438.93C486.04 420.99 486.04 398.55 486.04 398.55" stroke="#222222" stroke-width="15.55" stroke-linecap="round"/></svg><rect x="8.9" y="124.4" width="24.7" height="38.0" rx="9.9" fill="#ffffff" stroke="#222222" stroke-width="8.8" stroke-linejoin="round" stroke-linecap="round"/><rect x="168.5" y="124.4" width="24.7" height="38.0" rx="9.9" fill="#ffffff" stroke="#222222" stroke-width="8.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M180.8 162.4 Q184.6 206.1 158.0 206.1" fill="none" stroke="#222222" stroke-width="8.8" stroke-linecap="round"/><circle cx="152.3" cy="206.1" r="8.6" fill="#ffffff" stroke="#222222" stroke-width="8.8" stroke-linejoin="round" stroke-linecap="round"/><svg x="146" y="0" width="108" height="108" viewBox="0 0 256 256" fill="none"><g fill="#ffffff" stroke="#222222" stroke-width="20.8" stroke-linejoin="round"><path d="M232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Z"/></g><circle cx="84" cy="128" r="19.4" fill="#222222"/><circle cx="128" cy="128" r="19.4" fill="#222222"/><circle cx="172" cy="128" r="19.4" fill="#222222"/></svg></svg>',
-    logo:
-      '<svg viewBox="0 0 173 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M83.7427 87.1014L109.873 87.108V114.663H78.4867C56.3773 114.663 38.456 96.74 38.456 74.632C38.456 52.524 56.3773 34.6014 78.4867 34.6014H137.464L172.871 4.57764e-05H74.632C33.4147 4.57764e-05 0 33.4134 0 74.632C0 115.849 33.4147 149.264 74.632 149.264H112.308H147.541H147.544V58.7254H147.541H112.779L83.7427 87.1014Z" fill="currentColor"/></svg>',
+    "logo-right": designIcon("logo-right"),
+    "logo-right-white": designIcon("logo-right-white", 18.599609375, 20.474609375),
+    "logo-left": designIcon("logo-left"),
+    "logo-left-white": designIcon("logo-left-white"),
+    graduation: designIcon("graduation", 21, 28),
+    "graduation-white": designIcon("graduation-white", 21, 28),
+    chat: designIcon("chat"),
+    "chat-white": designIcon("chat-white"),
+    question: designIcon("question"),
+    "question-white": designIcon("question-white"),
     close:
       '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6.5 9.5L12 15l5.5-5.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
@@ -259,7 +208,7 @@
       --c: var(--chatbot-button-color, #df3326);
       --fg: var(--chatbot-button-fg, #ffffff);
       --size: ${BTN_SIZE}px;
-      --radius: 22px;
+      --radius: 20.4148px;
       all: unset;
       box-sizing: border-box;
       position: relative;
@@ -269,14 +218,9 @@
       height: var(--size);
       min-width: var(--size);
       border-radius: var(--radius);
-      background: var(--c);
-      color: var(--fg);
-      /* 채우기보다 살짝 밝은 얇은 링(안쪽으로 그려 가장자리와 틈이 없음) + 부드러운 그림자 */
-      box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.14),
-        0 2px 4px rgba(15,23,42,.10),
-        0 10px 24px -8px rgba(15,23,42,.30),
-        0 18px 36px -14px rgba(15,23,42,.28);
+      background: linear-gradient(180deg,#ff7a67,#ff3516);
+      color: #fff;
+      box-shadow: 0 2px 4px rgba(15,23,42,.10), 0 10px 24px -8px rgba(15,23,42,.30);
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
@@ -291,27 +235,8 @@
     }
     /* 열림/닫힘 전환 시 살짝 눌렸다 튀어나오는 펄스 (JS 에서 cbw-pop 클래스를 다시 붙여 재생) */
     .cbw-launcher.cbw-pop { animation: cbw-pop 360ms cubic-bezier(.2,.8,.2,1); }
-    /* 입체감: 위→아래 그라디언트 + 브랜드색이 섞인 근접 그림자 (color-mix 지원 브라우저) */
-    @supports (background: color-mix(in srgb, red 50%, blue)) {
-      .cbw-launcher {
-        /* 중간 정지점 없는 2단계 그라디언트라 띠가 생기지 않는다 */
-        background: linear-gradient(180deg,
-          color-mix(in srgb, var(--c) 82%, #fff) 0%,
-          color-mix(in srgb, var(--c) 93%, #000) 100%);
-        box-shadow:
-          inset 0 0 0 1px color-mix(in srgb, var(--c) 86%, #fff),
-          0 2px 4px rgba(15,23,42,.10),
-          0 10px 24px -8px color-mix(in srgb, var(--c) 45%, transparent),
-          0 18px 36px -14px rgba(15,23,42,.28);
-      }
-      .cbw-launcher:hover {
-        box-shadow:
-          inset 0 0 0 1px color-mix(in srgb, var(--c) 80%, #fff),
-          0 3px 6px rgba(15,23,42,.10),
-          0 14px 30px -8px color-mix(in srgb, var(--c) 50%, transparent),
-          0 24px 44px -14px rgba(15,23,42,.30);
-      }
-    }
+    .cbw-launcher[data-appearance="white"] { background: #fff; color: #ff3516; }
+    .cbw-launcher[aria-expanded="true"] { background: var(--c); color: var(--fg); }
     .cbw-launcher:hover { filter: brightness(1.07); }
     .cbw-launcher:active { transform: translateY(0) scale(.96); }
     .cbw-launcher:focus-visible {
@@ -338,9 +263,7 @@
       justify-content: center;
       transition: opacity 200ms ease, transform 280ms cubic-bezier(.2,.8,.2,1);
     }
-    .cbw-ic svg { display: block; width: 30px; height: 30px; }
-    .cbw-ic[data-key="logo"] svg { width: 28px; height: 28px; }
-    .cbw-ic[data-key^="popo"] svg { width: 33px; height: 33px; }
+    .cbw-ic[data-icon="close"] svg { display: block; width: 30px; height: 30px; }
     .cbw-ic[data-icon="close"] { opacity: 0; transform: translateY(8px) scale(.6); }
     .cbw-launcher[aria-expanded="true"] .cbw-ic[data-icon="open"] { opacity: 0; transform: translateY(-8px) scale(.6); }
     .cbw-launcher[aria-expanded="true"] .cbw-ic[data-icon="close"] { opacity: 1; transform: none; }
@@ -353,13 +276,6 @@
     .cbw-launcher[data-variant="pill"] .cbw-label { display: block; }
     .cbw-launcher[data-variant="pill"][aria-expanded="true"] .cbw-label { display: none; }
 
-    /* 답변 생성 중: 스파클 반짝임 */
-    .cbw-launcher[data-generating="true"] .cbw-star {
-      animation: cbw-twinkle 1.2s ease-in-out infinite;
-      transform-origin: center;
-      transform-box: fill-box;
-    }
-
     @keyframes cbw-in {
       from { opacity: 0; transform: scale(.3); }
       to   { opacity: 1; transform: scale(1); }
@@ -369,20 +285,13 @@
       35%  { transform: scale(.9); }
       100% { transform: scale(1); }
     }
-    @keyframes cbw-twinkle {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50%      { transform: scale(.5); opacity: .4; }
-    }
-
     @media (max-width: 640px) {
-      .cbw-launcher { --size: 50px; --radius: 19px; }
-      .cbw-ic svg { width: 27px; height: 27px; }
-      .cbw-ic[data-key="logo"] svg { width: 25px; height: 25px; }
-      .cbw-ic[data-key^="popo"] svg { width: 29px; height: 29px; }
+      .cbw-launcher { --size: 50px; --radius: 18.2275px; --launcher-icon-scale: .5; }
+      .cbw-ic[data-icon="close"] svg { width: 27px; height: 27px; }
       .cbw-launcher[data-variant="pill"] .cbw-label { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .cbw-wrap, .cbw-launcher, .cbw-launcher.cbw-pop, .cbw-ic, .cbw-star {
+      .cbw-wrap, .cbw-launcher, .cbw-launcher.cbw-pop, .cbw-ic {
         animation: none !important;
         transition: none !important;
       }
@@ -427,6 +336,7 @@
   btn.setAttribute("aria-controls", PANEL_ID);
   btn.setAttribute("data-variant", config.launcher === "pill" ? "pill" : "icon");
   btn.setAttribute("data-generating", "false");
+  btn.setAttribute("data-appearance", config.buttonIcon.endsWith("-white") ? "white" : "color");
   btn.innerHTML =
     '<span class="cbw-slot">' +
     '<span class="cbw-ic" data-icon="open" data-key="' + config.buttonIcon + '">' + ICONS[config.buttonIcon] + "</span>" +
@@ -519,35 +429,83 @@
     s.transform = isOpen ? openTransform() : closedTransform();
     // overflow:hidden 만으로는 iframe 모서리가 잘리지 않는 브라우저가 있어 같은 radius 를 준다
     iframe.style.borderRadius = s.borderRadius;
-    resizeHandle.style.display = !isMobile() && config.resizable ? "block" : "none";
+    const handleDisplay = !isMobile() && config.resizable ? "block" : "none";
+    for (const handle of resizeHandles) handle.style.display = handleDisplay;
   }
 
   const iframe = document.createElement("iframe");
   // pageUrl 을 URL 에 포함시켜 postMessage 타이밍에 의존하지 않고 즉시 사용 가능하게 함
-  iframe.src = IFRAME_URL + "?pageUrl=" + encodeURIComponent(location.href);
+  const iframeQuery =
+    "?pageUrl=" +
+    encodeURIComponent(location.href) +
+    (config.enableImageAttachment ? "" : "&enableImageAttachment=false");
+  iframe.src = IFRAME_URL + iframeQuery;
   iframe.title = "Chatbot";
   iframe.style.cssText = "width:100%; height:100%; border:0; background:transparent;";
-  iframe.allow = "clipboard-read; clipboard-write";
+  iframe.allow = config.enableImageAttachment
+    ? "clipboard-read; clipboard-write; camera"
+    : "clipboard-read; clipboard-write";
   wrap.appendChild(iframe);
 
-  // 데스크톱에서 선택적으로 드래그하여 패널 크기를 조절한다 (data-resizable, 기본 켜짐)
-  const resizeHandle = document.createElement("button");
-  resizeHandle.type = "button";
-  resizeHandle.setAttribute("aria-label", "채팅창 크기 조절");
-  resizeHandle.style.cssText = `
-    position:absolute;
-    top:0;
-    ${config.position === "right" ? "left" : "right"}:0;
-    width:20px;
-    height:20px;
-    padding:0;
-    border:0;
-    background:linear-gradient(${config.position === "right" ? "135deg" : "225deg"}, rgba(100,116,139,.55) 0 2px, transparent 2px 5px, rgba(100,116,139,.35) 5px 7px, transparent 7px);
-    cursor:${config.position === "right" ? "nwse-resize" : "nesw-resize"};
-    touch-action:none;
-    z-index:1;
-  `;
-  wrap.appendChild(resizeHandle);
+  // 데스크톱에서 드래그하여 패널 크기를 조절한다 (data-resizable, 기본 켜짐).
+  // 패널이 화면에 붙어 있지 않은 쪽(빈 공간 쪽)의 변/꼭짓점마다 핸들을 둔다.
+  //   corner 모드: 위쪽 변 + 안쪽(화면 중앙 쪽) 변 + 그 사이 꼭짓점
+  //   center 모드: 네 변 + 네 꼭짓점 (중앙 기준으로 양쪽으로 커진다)
+  // dir.x: -1 왼쪽 변 / 1 오른쪽 변, dir.y: -1 위쪽 변 / 1 아래쪽 변, 0 은 해당 축 고정
+  const RESIZE_CORNER = 20;
+  const RESIZE_EDGE = 6;
+  const freeX = config.position === "right" ? -1 : 1;
+  const resizeDirs = [{ x: freeX, y: -1 }, { x: 0, y: -1 }, { x: freeX, y: 0 }];
+  if (config.mode === "center") {
+    resizeDirs.push(
+      { x: -freeX, y: -1 }, { x: -freeX, y: 0 },
+      { x: -1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 1 }
+    );
+  }
+
+  function createResizeHandle(dir, primary) {
+    // 대표 꼭짓점 핸들만 스크린리더/그립 무늬를 가진 버튼이고, 나머지는 보이지 않는 히트 영역이다
+    const el = document.createElement(primary ? "button" : "div");
+    if (primary) {
+      el.type = "button";
+      el.setAttribute("aria-label", "채팅창 크기 조절");
+    } else {
+      el.setAttribute("aria-hidden", "true");
+    }
+    el.setAttribute("data-chatbot-resize", (dir.y < 0 ? "n" : dir.y > 0 ? "s" : "") + (dir.x < 0 ? "w" : dir.x > 0 ? "e" : ""));
+
+    const isCorner = dir.x !== 0 && dir.y !== 0;
+    const inset = isCorner ? "0" : RESIZE_CORNER + "px";
+    const css = ["position:absolute", "padding:0", "border:0", "touch-action:none", "z-index:1"];
+    if (dir.y === 0) {
+      css.push("top:" + inset, "bottom:" + inset, "width:" + RESIZE_EDGE + "px");
+    } else {
+      css.push((dir.y < 0 ? "top" : "bottom") + ":0");
+      css.push("height:" + (isCorner ? RESIZE_CORNER : RESIZE_EDGE) + "px");
+    }
+    if (dir.x === 0) {
+      css.push("left:" + inset, "right:" + inset);
+    } else {
+      css.push((dir.x < 0 ? "left" : "right") + ":0");
+      if (isCorner) css.push("width:" + RESIZE_CORNER + "px");
+    }
+    css.push(
+      "cursor:" +
+        (dir.x === 0 ? "ns-resize" : dir.y === 0 ? "ew-resize" : dir.x === dir.y ? "nwse-resize" : "nesw-resize")
+    );
+    css.push(
+      "background:" +
+        (primary
+          ? `linear-gradient(${dir.x < 0 ? "135deg" : "225deg"}, rgba(100,116,139,.55) 0 2px, transparent 2px 5px, rgba(100,116,139,.35) 5px 7px, transparent 7px)`
+          : "transparent")
+    );
+    el.style.cssText = css.join(";") + ";";
+    el.addEventListener("pointerdown", (event) => onResizePointerDown(event, el, dir));
+    wrap.appendChild(el);
+    return el;
+  }
+
+  const resizeHandles = resizeDirs.map((dir, index) => createResizeHandle(dir, index === 0));
 
   // ---- 상태 ------------------------------------------------------------------
   let isOpen = false;
@@ -602,6 +560,7 @@
       theme: config.theme,
       position: config.position,
       colors: colorsPayload(),
+      enableImageAttachment: config.enableImageAttachment,
     });
   }
 
@@ -728,11 +687,11 @@
     applyResponsive();
   }
 
-  function onResizePointerDown(event) {
+  function onResizePointerDown(event, handle, dir) {
     if (!config.resizable || isMobile()) return;
 
     event.preventDefault();
-    resizeHandle.setPointerCapture?.(event.pointerId);
+    handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
     const startY = event.clientY;
     const startWidth = config.width;
@@ -743,14 +702,12 @@
       const dy = moveEvent.clientY - startY;
       // center 모드는 양쪽으로 커지므로 이동량을 2배로 반영
       const factor = config.mode === "center" ? 2 : 1;
-      resize(
-        startWidth + (config.position === "right" ? -dx : dx) * factor,
-        startHeight - dy * factor
-      );
+      // 잡은 변이 바깥으로 움직인 만큼 커진다. 잡지 않은 축(dir 0)은 그대로 둔다
+      resize(startWidth + dx * dir.x * factor, startHeight + dy * dir.y * factor);
     };
 
     const onPointerUp = (upEvent) => {
-      resizeHandle.releasePointerCapture?.(upEvent.pointerId);
+      handle.releasePointerCapture?.(upEvent.pointerId);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
@@ -814,7 +771,13 @@
 
     if (data.type === "WM_MESSAGE_SENT") {
       setGenerating(true);
-      const payload = { message: data.message, role: "user" };
+      const payload = {
+        message: data.message,
+        role: "user",
+        ...(typeof data.imageCount === "number"
+          ? { imageCount: data.imageCount }
+          : {}),
+      };
       dispatchEvent("onMessageSent", payload);
       dispatchEvent("onMessage", payload);
     }
@@ -830,7 +793,6 @@
   // ---- 마운트 -----------------------------------------------------------------------------
   btn.addEventListener("click", toggle);
   overlay.addEventListener("click", close);
-  resizeHandle.addEventListener("pointerdown", onResizePointerDown);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("message", onMessage);
   document.addEventListener("click", onDocumentClick);

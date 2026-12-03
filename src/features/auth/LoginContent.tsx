@@ -5,7 +5,7 @@ import {
   handleOAuth2Callback,
   useTokenExchange,
 } from "@/api/auth";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import PageSkeleton from "@/components/PageSkeleton";
 
 export default function LoginContent() {
   const navigate = useNavigate();
@@ -59,16 +59,11 @@ export default function LoginContent() {
           sessionStorage.setItem("oauth2_processing_code", params.code);
 
           tokenExchange.mutate(params.code, {
-            onSuccess: () => {
-              sessionStorage.removeItem("oauth2_processing_code");
-              // history를 없애고 홈으로 이동
-              window.location.replace("/");
-            },
             onError: (err: Error) => {
               sessionStorage.removeItem("oauth2_processing_code");
               isExchangingRef.current = false;
               setError(
-                err.message || "토큰 교환에 실패했습니다. 다시 시도해주세요."
+                err.message || "토큰 교환에 실패했습니다. 다시 시도해주세요.",
               );
               setIsLoading(false);
             },
@@ -94,6 +89,16 @@ export default function LoginContent() {
       return;
     }
 
+    const returnTo = searchParams.get("returnTo");
+    if (
+      returnTo &&
+      /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|users|docs)([/?#]|$)/.test(returnTo)
+    ) {
+      sessionStorage.setItem("console_return_to", returnTo);
+    } else {
+      sessionStorage.removeItem("console_return_to");
+    }
+
     // 콜백이 아닌 경우 OAuth2 Authorization URL로 리다이렉트
     generateAuthorizationUrl()
       .then((url) => {
@@ -112,7 +117,10 @@ export default function LoginContent() {
       localStorage.removeItem("oauth2_state");
       localStorage.removeItem("oauth2_code_verifier");
       localStorage.removeItem("oauth2_nonce");
-      window.location.href = "/login";
+      const returnTo = sessionStorage.getItem("console_return_to");
+      window.location.href = returnTo
+        ? `/login?returnTo=${encodeURIComponent(returnTo)}`
+        : "/login";
     };
 
     const handleGoHome = () => {
@@ -150,5 +158,5 @@ export default function LoginContent() {
     return null;
   }
 
-  return <LoadingSpinner message="로그인 중..." fullScreen />;
+  return <PageSkeleton label="로그인 중" />;
 }

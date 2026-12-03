@@ -65,13 +65,14 @@ export function useLogin() {
   });
 }
 
-export function useVerifyToken(enabled: boolean = true) {
+export function useVerifyToken(enabled: boolean = true, refreshOnMount = false) {
   return useQuery({
     queryKey: ["auth", "verify"],
     queryFn: verifyToken,
     enabled,
     retry: false,
     staleTime: Infinity, // 토큰 검증은 자주 하지 않음
+    refetchOnMount: refreshOnMount ? "always" : true,
     refetchOnWindowFocus: false,
   });
 }
@@ -355,9 +356,13 @@ export function useTokenExchange() {
 
       // 백엔드 토큰 저장
       saveBackendTokens(backendResponse);
-      // 로그인 성공 후 홈으로 이동 (history 제거)
+      // 토큰 교환 직후 이동합니다. StrictMode에서도 호출별 콜백에 의존하지 않습니다.
+      const returnTo = sessionStorage.getItem("console_return_to");
+      sessionStorage.removeItem("console_return_to");
       sessionStorage.removeItem("oauth2_processing_code");
-      window.location.replace("/");
+      const isConsolePath = returnTo &&
+        /^\/(console|dashboard|keys|upload|unanswered|limits|suggested-questions|users|docs)([/?#]|$)/.test(returnTo);
+      window.location.replace(isConsolePath ? returnTo : "/");
 
       return backendResponse;
     },
