@@ -8,6 +8,8 @@ import {
 import { Globe2 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { code } from "@streamdown/code";
+import SourceLink from "../chat/components/SourceLink";
+import { isWidgetResourcePath } from "@/api/widgetResourcePath";
 import LinkPreview from "@/components/LinkPreview";
 import type { ChatMessage } from "./types";
 import {
@@ -57,6 +59,9 @@ function CitationLink({
   node?: { properties?: Record<string, unknown> };
 }) {
   const sources = useContext(CitationContext);
+  if (href && isWidgetResourcePath(href)) {
+    return <SourceLink href={href} preview={false} className="underline">{children}</SourceLink>;
+  }
   const link = externalLinkInfo(href);
   if (!link) return <span>{children}</span>;
   const source = citationSourceFor(href, sources);

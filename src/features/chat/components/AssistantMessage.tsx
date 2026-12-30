@@ -36,7 +36,7 @@ interface AssistantMessageProps {
 }
 
 /** Only links annotated by the full-answer citation parser become inline badges. */
-function AnswerLink(props: (ComponentProps<"a"> | Record<string, unknown>) & { session?: string }) {
+function AnswerLink(props: ComponentProps<"a"> | Record<string, unknown>) {
   const sources = useContext(CitationSourcesContext);
   const href = typeof props.href === "string" ? props.href : undefined;
   const previewTitle = href ? sources.get(sourceKey(href) ?? "")?.title : undefined;
@@ -46,7 +46,6 @@ function AnswerLink(props: (ComponentProps<"a"> | Record<string, unknown>) & { s
     const icon = children === "Ziggle" ? "ziggle" : children === "문서" || children === "이미지" ? "link" : "globe";
     return (
       <SourceLink
-        session={props.session}
         href={href}
         previewTitle={previewTitle}
         target="_blank"
@@ -59,15 +58,14 @@ function AnswerLink(props: (ComponentProps<"a"> | Record<string, unknown>) & { s
       </SourceLink>
     );
   }
-  return <SourceLink session={props.session} href={href} previewTitle={previewTitle || title} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{children}</SourceLink>;
+  return <SourceLink href={href} previewTitle={previewTitle || title} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{children}</SourceLink>;
 }
 
+const components: Components = { a: AnswerLink };
 
 /** 웹 채팅 v2: 답변 카드 안에 본문·출처, 카드 밖에 피드백을 배치합니다. */
 function AssistantMessage({ thread, message, isStreaming, statusText, feedbackBusy, actionsDisabled }: AssistantMessageProps) {
   useLayoutEffect(() => { recordGenerationCommit(message.generation?.generationId); }, [message]);
-  const session = message.generation?.sessionFingerprint;
-  const components = useMemo<Components>(() => ({ a: (props) => <AnswerLink {...props} session={session} /> }), [session]);
   const stopped = message.text === STOPPED_TEXT || message.text.endsWith(STOPPED_SUFFIX);
   const text = stopped
     ? message.text === STOPPED_TEXT ? "" : message.text.slice(0, -STOPPED_SUFFIX.length)

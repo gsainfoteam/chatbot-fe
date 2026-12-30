@@ -12,12 +12,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import {
-  createWidgetSession,
+  ensureSession,
   fetchSuggestedQuestions,
-  getSessionToken,
-  saveSessionToken,
   submitMessageFeedback,
 } from "@/api/widgetChat";
+import { getSessionToken } from "@/api/widgetSession";
 import type { ChatImageUpload, SuggestedQuestionResponse } from "@/api/types";
 import { getWidgetKey, getWidgetPageUrl } from "./widgetKey";
 import { revokeAttachmentUrls, type ChatImageAttachment } from "./imageAttachments";
@@ -415,15 +414,6 @@ function setFeedbackBusy(messageId: string, busy: boolean): void {
   setState({ feedbackBusy: next });
 }
 
-let sessionRequest: Promise<void> | null = null;
-async function ensureSession(widgetKey: string): Promise<void> {
-  if (getSessionToken()) return;
-  sessionRequest ??= createWidgetSession({ widgetKey, pageUrl: getWidgetPageUrl() })
-    .then((session) => saveSessionToken(session.sessionToken, session.expiresIn))
-    .finally(() => { sessionRequest = null; });
-  await sessionRequest;
-}
-
 // ---------------------------------------------------------------------------
 // 공개 액션
 // ---------------------------------------------------------------------------
@@ -518,7 +508,7 @@ export function sendMessage(
     createdAt: Date.now(),
   });
 
-  // Commit attachment bytes before network acceptance so an interrupted upload can be retried.
+  // Commit attachment bytes before network acceptance.
   void connectGeneration(id, assistantId, images, imageSave);
   return id;
 }
@@ -531,7 +521,7 @@ export async function loadSuggestedQuestions(): Promise<SuggestedQuestionRespons
   const widgetKey = getWidgetKey();
   if (!widgetKey || hasActiveStream()) return [];
   try {
-    await ensureSession(widgetKey);
+    await ensureSession(widgetKey, getWidgetPageUrl());
     return await fetchSuggestedQuestions();
   } catch (error) {
     console.error("Failed to load suggested questions:", error);
@@ -614,7 +604,7 @@ async function connectGeneration(
     if (!task.sessionFingerprint) {
       const widgetKey = getWidgetKey();
       if (!widgetKey) throw new GenerationConnectionError("NO_WIDGET_KEY");
-      await ensureSession(widgetKey);
+      await ensureSession(widgetKey, getWidgetPageUrl());
     }
     token = getSessionToken();
     if (!token) throw new GenerationConnectionError("SESSION_EXPIRED");
@@ -704,7 +694,10 @@ export async function submitFeedback(
 
   setFeedbackBusy(messageId, true);
   try {
-    await submitMessageFeedback(message.serverId, rating);
+    const token = getSessionToken();
+    const owner = message.generation?.sessionFingerprint;
+    if (!token || (owner && await generationApi.sessionFingerprint(token) !== owner)) return false;
+    await submitMessageFeedback(message.serverId, rating, token);
     updateMessage(threadId, messageId, (m) => ({ ...m, feedback: rating }));
     return !!getMessage(threadId, messageId);
   } catch (error) {

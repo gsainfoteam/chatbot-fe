@@ -18,7 +18,6 @@ export default function SourceCards({ sources }: { sources: ChatSource[] }) {
         {items.map((source) => (
           <li key={source.url} className="min-w-0 max-w-full">
             <SourceLink
-              session={source.sessionFingerprint}
               href={source.url}
               preview={false}
               onResourceError={(message) => setErrors((previous) => {
