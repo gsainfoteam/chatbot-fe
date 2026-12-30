@@ -1,10 +1,14 @@
 import type { ChatImageUpload, PaginatedWidgetMessagesResponse, WidgetMessageResponse } from "./types";
 import { GenerationHttpError, parseRetryAfter, createGenerationEventParser, type GenerationEvent, type GenerationRequest, type GenerationSnapshot } from "./generationProtocol.ts";
+import { ensureSession } from "./widgetChat.ts";
+import { isWidgetResourcePath } from "./widgetResourcePath.ts";
+import { clearSessionToken, SESSION_EXPIRY_HEADER, syncSessionExpiry } from "./widgetSession.ts";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+const API_BASE = import.meta.env?.VITE_API_BASE_URL || "/api";
 const ROOT = "/v1/widget/generations";
 
-async function check(response: Response): Promise<Response> {
+async function check(response: Response, token: string): Promise<Response> {
+  syncSessionExpiry(token, response.status, response.headers.get(SESSION_EXPIRY_HEADER));
   if (response.ok) return response;
   const details = await response.json().catch(() => ({}));
   throw new GenerationHttpError(response.status, details, parseRetryAfter(response.headers.get("Retry-After")));
@@ -15,7 +19,7 @@ async function request(path: string, token: string, signal: AbortSignal, init: R
     headers: { Authorization: `Bearer ${token}`, ...init.headers },
     signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
   });
-  return (await check(response)).json();
+  return (await check(response, token)).json();
 }
 export function submitGeneration(input: GenerationRequest, images: ChatImageUpload[], token: string, signal: AbortSignal): Promise<GenerationSnapshot> {
   if (images.length) {
@@ -48,7 +52,7 @@ export async function subscribeGeneration(id: string, after: number, token: stri
       headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
       signal: AbortSignal.any([signal, idle.signal]),
     });
-    await check(response);
+    await check(response, token);
     if (!response.headers.get("Content-Type")?.includes("text/event-stream") || !response.body) throw new Error("Expected generation SSE");
     reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -90,15 +94,29 @@ export async function sessionFingerprint(token: string): Promise<string> {
 
 /** Resolve only the exact authenticated resource namespace against the configured API origin. */
 export function widgetResourceUrl(path: string): string | null {
-  if (!path.startsWith("/api/v1/widget/messages/resources/") || /[\\\r\n]/.test(path)) return null;
-  const base = new URL(API_BASE, window.location.origin);
-  const url = new URL(path, base.origin);
-  return url.pathname.startsWith("/api/v1/widget/messages/resources/") ? url.href : null;
+  if (!isWidgetResourcePath(path)) return null;
+  return new URL(API_BASE, window.location.origin).origin + path;
 }
-export async function fetchWidgetResource(path: string, token: string): Promise<Blob> {
+
+/** Only this read can cross sessions. Never replay a generation or feedback request. */
+export async function fetchWidgetResource(path: string, widgetKey: string | null | undefined, pageUrl: string): Promise<Blob> {
   const url = widgetResourceUrl(path);
   if (!url) throw new Error("Invalid resource path");
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(30_000) });
-  await check(response);
-  return response.blob();
+  for (let attempt = 0; ; attempt++) {
+    const token = await ensureSession(widgetKey, pageUrl);
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.status === 401) {
+      clearSessionToken(token);
+      if (attempt === 0) {
+        await response.body?.cancel().catch(() => {});
+        continue;
+      }
+    }
+    await check(response, token);
+    return response.blob();
+  }
 }
