@@ -2,6 +2,7 @@
 
 import axios, { AxiosHeaders, type AxiosResponse } from "axios";
 import { getSessionToken, saveSessionToken, SESSION_EXPIRY_HEADER, syncSessionExpiry } from "./widgetSession.ts";
+import { isWidgetResourcePath, RESOURCE_PREFIX } from "./widgetResourcePath.ts";
 import type {
   ChatImageUpload,
   CreateSessionRequest,
@@ -70,15 +71,17 @@ const RESOURCE_CENTER_BASE = import.meta.env?.VITE_RESOURCE_CENTER_URL?.replace(
 export function mapResources(
   rawResources: RawResource[],
 ): NonNullable<SendChatResponse["sources"]> {
-  return rawResources.map((resource) => ({
-    type: resource.url.toLowerCase().endsWith(".png") ? "image" : "url",
-    title: resource.path,
-    // 서버가 인코딩한 경로를 재인코딩하거나 확장자를 덧붙이지 않는다.
-    url: RESOURCE_CENTER_BASE
-      ? `${RESOURCE_CENTER_BASE}/resource/${resource.url}`
-      : "",
-    ...(!RESOURCE_CENTER_BASE ? { resourcePath: resource.url } : {}),
-  }));
+  return rawResources.map((resource) => {
+    const image = resource.url.toLowerCase().endsWith(".png");
+    let url = resource.url;
+    if (!isWidgetResourcePath(url) && !/^https?:\/\//i.test(url)) {
+      // Public images still render inline. Keep the server's encoded filename intact.
+      url = image && RESOURCE_CENTER_BASE
+        ? `${RESOURCE_CENTER_BASE}/resource/${url}`
+        : RESOURCE_PREFIX + url;
+    }
+    return { type: image ? "image" : "url", title: resource.path, url };
+  });
 }
 
 export function mapWidgetHistory(message: WidgetMessageResponse) {
@@ -98,14 +101,6 @@ export function mapWidgetHistory(message: WidgetMessageResponse) {
     regeneratedAnswer: !!metadata.regeneratedFromMessageId,
     regeneratedFromMessageId: metadata.regeneratedFromMessageId,
   };
-}
-
-export async function openWidgetResource(path: string): Promise<string> {
-  const response = await widgetApiClient.get<Blob>(
-    `/v1/widget/messages/resources/${path}`,
-    { headers: authHeaders(getSessionToken()), responseType: "blob" },
-  );
-  return URL.createObjectURL(response.data);
 }
 
 export interface WidgetChatStreamOptions {

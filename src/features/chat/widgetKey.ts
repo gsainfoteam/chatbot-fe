@@ -1,3 +1,5 @@
+import { createContext } from "react";
+
 // 홈 채팅이 사용할 위젯 키.
 // 우선순위: VITE_WIDGET_KEY 환경 변수 → index.html의 gist-widget-key 메타 태그.
 // 서비스 페이지에는 플로팅 위젯을 붙이지 않고, 채팅 API 식별용 키만 둔다.
@@ -36,3 +38,9 @@ export function getWidgetPageUrl(): string {
   if (host === "localhost" || host === "127.0.0.1") return SERVICE_PAGE_URL;
   return window.location.href;
 }
+
+// Embedded widgets supply their host page and key instead of the home defaults.
+export const WidgetSessionContext = createContext({
+  getWidgetKey,
+  getPageUrl: getWidgetPageUrl,
+});

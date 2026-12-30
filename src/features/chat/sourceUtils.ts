@@ -1,9 +1,6 @@
 import type { ChatSource } from "./types";
-
-export function isWidgetResourcePath(value: string): boolean {
-  if (!value.startsWith("/api/v1/widget/messages/resources/") || /[\\\r\n]/.test(value)) return false;
-  return new URL(value, "https://resource.invalid").pathname.startsWith("/api/v1/widget/messages/resources/");
-}
+import { isWidgetResourcePath } from "../../api/widgetResourcePath.ts";
+export { isWidgetResourcePath };
 
 /** Fragment links into the same page count as one referenced document. */
 export function sourceKey(value: string): string | null {

@@ -31,7 +31,9 @@ import {
   ThumbsUpIcon,
   ThumbsDownIcon,
 } from "@/components/Icons";
-import { openWidgetResource } from "@/api/widgetChat";
+import SourceLink from "../chat/components/SourceLink";
+import { WidgetSessionContext } from "../chat/widgetKey";
+import { isWidgetResourcePath } from "@/api/widgetResourcePath";
 import frequentQuestions from "./frequentQuestions";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
@@ -51,47 +53,11 @@ import {
 
 // 출처 배지 컴포넌트
 function SourceBadge({ source }: { source: Source }) {
-  const [blobUrl, setBlobUrl] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(
-    () => () => {
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-    },
-    [blobUrl],
-  );
-  if (source.resourcePath && !blobUrl) {
+  if (source.type === "url" || isWidgetResourcePath(source.url)) {
     return (
-      <button
-        type="button"
-        disabled={busy}
-        className="px-2 py-1 rounded-md text-xs border"
-        onClick={async () => {
-          setBusy(true);
-          setFailed(false);
-          try {
-            setBlobUrl(await openWidgetResource(source.resourcePath!));
-          } catch {
-            setFailed(true);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy
-          ? "문서 불러오는 중…"
-          : failed
-            ? "문서 불러오기 실패 · 다시 시도"
-            : `${source.title || "참고 문서"} · 불러오기`}
-      </button>
-    );
-  }
-  if (source.type === "url") {
-    return (
-      <a
-        href={blobUrl || source.url}
-        target="_blank"
-        rel="noopener noreferrer"
+      <SourceLink
+        preview={false}
+        href={source.url}
         className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border transition hover:opacity-80 max-w-full min-w-0"
         style={{
           backgroundColor: "var(--color-background, #f8fafc)",
@@ -104,7 +70,7 @@ function SourceBadge({ source }: { source: Source }) {
           {source.title || "참고 문서"}
         </span>
         <ExternalLinkIcon className="w-3 h-3 shrink-0" />
-      </a>
+      </SourceLink>
     );
   }
 
@@ -585,7 +551,12 @@ export default function ChatWidget({
   const canDropImages =
     enableImageAttachment && !isPreviewMode && !limitReached && !loading;
 
-  return (
+  const sessionContext = useMemo(() => ({
+    getWidgetKey: () => ctx.widgetKey ?? null,
+    getPageUrl: getEffectivePageUrl,
+  }), [ctx.widgetKey, getEffectivePageUrl]);
+
+  const widget = (
     <div className={className || "h-screen w-screen bg-transparent p-0"}>
       <div
         className="relative h-full w-full bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)] overflow-hidden flex flex-col"
@@ -885,7 +856,7 @@ export default function ChatWidget({
 
                                 {/* 이미지 출처 표시 */}
                                 {m.sources
-                                  .filter((s) => s.type === "image")
+                                  .filter((s) => s.type === "image" && !isWidgetResourcePath(s.url))
                                   .map((source, idx) => (
                                     <SourceImage
                                       key={`img-${idx}`}
@@ -1320,5 +1291,10 @@ export default function ChatWidget({
         )}
       </div>
     </div>
+  );
+  return (
+    <WidgetSessionContext.Provider value={sessionContext}>
+      {widget}
+    </WidgetSessionContext.Provider>
   );
 }

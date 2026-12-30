@@ -4,17 +4,28 @@ import axios from "axios";
 import {
   getSessionExpiresAt, getSessionToken, saveSessionToken, syncSessionExpiry, watchWidgetSession,
 } from "../src/api/widgetSession.ts";
+import { RESOURCE_PREFIX } from "../src/api/widgetResourcePath.ts";
+import { prepareAnswerCitations } from "../src/features/chat/answerCitations.ts";
+
 // Inject only the transport, exercising the real widget Axios interceptors.
 let adapter;
 axios.defaults.adapter = (config) => adapter(config);
-const { ensureSession, fetchWidgetHistory, sendWidgetChatMessage } = await import("../src/api/widgetChat.ts");
-const { getGeneration, subscribeGeneration } = await import("../src/api/widgetGenerations.ts");
+const { ensureSession, fetchWidgetHistory, mapResources, sendWidgetChatMessage } = await import("../src/api/widgetChat.ts");
+const { fetchWidgetResource, getGeneration, subscribeGeneration, submitGeneration } = await import("../src/api/widgetGenerations.ts");
 
 const start = Date.parse("2026-12-30T03:00:00Z");
 const hour = 3600000;
 const iso = (hours) => new Date(start + hours * hour).toISOString();
 const expiry = (hours) => ({ "x-widget-session-expires-at": iso(hours) });
 const page = "https://host.example/guide";
+const paths = [
+  "2026-Campus Life_최종.pdf",
+  "정보서비스 (Portal zeus 이메일 인터넷 전화 SW License).pdf",
+  "(학사) 수강신청 재수강 절차 .pdf",
+  "A+B%2BC.pdf",
+].map((name) => RESOURCE_PREFIX + encodeURIComponent(name).replaceAll("%2B", "+"));
+const download = (path = paths[0]) => fetchWidgetResource(path, "widget", page);
+const pdf = (hours = 48) => new Response("pdf", { headers: { ...expiry(hours), "Content-Type": "application/pdf" } });
 let issued;
 
 beforeEach((t) => {
@@ -115,6 +126,93 @@ test("JSON, SSE, reconnect and legacy SSE synchronize before consuming the body"
     await pending;
     hours++;
   }
+});
+
+test("old citations and embedded paths use the current token and preserve each server path", async (t) => {
+  saveSessionToken("current", 60);
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(init.redirect, "error");
+    assert.equal(init.headers.Authorization, "Bearer current");
+    seen.push(url);
+    return pdf();
+  });
+  for (const url of paths) {
+    const source = { type: "url", kind: "document", sessionFingerprint: "old", url };
+    const { markdown, sources } = prepareAnswerCitations(`[문서](<${url}>)`, [source]);
+    assert.ok(markdown.includes(`<${url}>`));
+    assert.equal(mapResources([{ url: url.slice(RESOURCE_PREFIX.length), path: "doc" }])[0].url, url);
+    assert.equal(mapResources([{ url, path: "doc" }])[0].url, url);
+    assert.equal((await download(sources[0].url)).type, "application/pdf");
+  }
+  assert.deepEqual(seen, paths.map((path) => window.location.origin + path));
+  assert.equal(issued, 0);
+  assert.equal(getSessionExpiresAt(), start + 48 * hour);
+});
+
+for (const mode of ["missing", "inactive for 24 hours", "401"]) {
+  test(`concurrent PDFs share issuance with ${mode} token`, async (t) => {
+    if (mode !== "missing") saveSessionToken("old", 86400);
+    if (mode.startsWith("inactive")) t.mock.timers.tick(24 * hour);
+    const seen = [];
+    t.mock.method(globalThis, "fetch", async (_, init) => {
+      const auth = init.headers.Authorization;
+      seen.push(auth);
+      return auth === "Bearer old" ? new Response(null, { status: 401 }) : pdf();
+    });
+    await Promise.all(paths.map(download));
+    assert.equal(issued, 1);
+    assert.equal(seen.filter((x) => x === "Bearer old").length, mode === "401" ? paths.length : 0);
+    assert.equal(seen.filter((x) => x === "Bearer new-1").length, paths.length);
+  });
+}
+
+test("a late 401 reuses the replacement token and a late 200 cannot extend it", async (t) => {
+  saveSessionToken("stale", 60);
+  const deferred = [Promise.withResolvers(), Promise.withResolvers()];
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    calls.push(init.headers.Authorization);
+    return deferred[calls.length - 1]?.promise ?? pdf(30);
+  });
+  const first = download();
+  const second = download();
+  await new Promise((resolve) => setImmediate(resolve));
+  saveSessionToken("other", 86400);
+  deferred[1].resolve(new Response(null, { status: 401, headers: expiry(100) }));
+  await second;
+  deferred[0].resolve(pdf(99));
+  await first;
+  assert.equal(issued, 0);
+  assert.deepEqual(calls, ["Bearer stale", "Bearer stale", "Bearer other"]);
+  assert.equal(getSessionExpiresAt(), start + 30 * hour);
+});
+
+for (const status of [401, 403, 404, 429, 504]) {
+  test(`PDF ${status} has bounded retries and never replays a question`, async (t) => {
+    saveSessionToken("current", 60);
+    const fetch = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status, headers: expiry(50) }));
+    await assert.rejects(download(), { status });
+    assert.equal(fetch.mock.callCount(), status === 401 ? 2 : 1);
+    assert.equal(issued, status === 401 ? 1 : 0);
+    assert.equal(getSessionToken(), status === 401 ? null : "current");
+    assert.equal(getSessionExpiresAt(), status === 401 ? null : start + 50 * hour);
+    saveSessionToken("question", 60);
+    const before = fetch.mock.callCount();
+    await assert.rejects(submitGeneration({ question: "질문" }, [], "question", new AbortController().signal), { status });
+    await assert.rejects(sendWidgetChatMessage({ question: "질문" }), { status });
+    assert.equal(fetch.mock.callCount(), before + 2);
+    assert.equal(issued, status === 401 ? 1 : 0);
+  });
+}
+
+test("external and escaping URLs cannot trigger issuance or an authenticated request", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => pdf());
+  for (const path of ["https://example.com/doc", "//example.com", RESOURCE_PREFIX + "%2e%2e/admin", RESOURCE_PREFIX + "\\bad"]) {
+    await assert.rejects(download(path), /Invalid resource path/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(issued, 0);
 });
 
 test("Axios errors extend only the authenticated request's own session", async () => {
