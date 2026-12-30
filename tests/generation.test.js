@@ -198,7 +198,7 @@ test('stop during reconnect backoff interrupts the delay and cancels the accepte
   assert.equal(h.calls.filter(call => call === 'cancel').length, 1);
 });
 
-test('conversation scope survives POST retries without changing request identity', async () => {
+test('a lost POST preserves conversation scope and only retries the lookup, including after reload', async () => {
   const conversationId = '31e5ca10-7a5b-44c7-9601-1ddd8bf7041e';
   const bodies = [];
   const h = harness({
@@ -210,11 +210,32 @@ test('conversation scope survives POST retries without changing request identity
     },
   });
   h.options.saveRequest({ conversationId });
-  await runGenerationConnection(h.options);
-  assert.equal(bodies.length, 2);
-  assert.deepEqual(bodies[0], bodies[1]);
-  assert.equal(bodies[1].conversationId, conversationId);
-  assert.equal(bodies[1].clientRequestId, 'request');
+  await assert.rejects(runGenerationConnection(h.options), { code: 'ACCEPTANCE_UNKNOWN' });
+  await assert.rejects(runGenerationConnection(h.options), { code: 'ACCEPTANCE_UNKNOWN' });
+  assert.equal(bodies.length, 1);
+  assert.equal(bodies[0].conversationId, conversationId);
+  assert.equal(bodies[0].clientRequestId, 'request');
+  h.options.api.findGeneration = async (id) => {
+    assert.equal(id, bodies[0].clientRequestId);
+    return snapshot();
+  };
+  assert.equal((await runGenerationConnection(h.options)).status, 'completed');
+  assert.equal(bodies.length, 1);
+});
+
+test('HTTP errors never cause a second question POST, even if lookup still returns 404', async () => {
+  for (const status of [401, 403, 404, 429, 504]) {
+    let posts = 0;
+    const h = harness({
+      findGeneration: async () => { throw http(404); },
+      submitGeneration: async () => {
+        if (++posts === 1) throw http(status);
+        return snapshot();
+      },
+    });
+    await assert.rejects(runGenerationConnection(h.options));
+    assert.equal(posts, 1);
+  }
 });
 
 test('legacy pending requests keep conversationId absent during submission', async () => {

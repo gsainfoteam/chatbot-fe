@@ -147,6 +147,7 @@ export function generationFailureMessage(code?: string): string {
   switch (code) {
     case "SERVER_INTERRUPTED": return "서버 업데이트 또는 일시적인 중단으로 답변을 끝까지 생성하지 못했어요. 질문을 다시 보내 주세요.";
     case "GENERATION_TIMEOUT": return "답변 생성 시간이 초과됐어요. 받은 내용은 유지했어요. 질문을 다시 보내 주세요.";
+    case "ACCEPTANCE_UNKNOWN": return "질문이 접수됐는지 확인할 수 없어 자동으로 다시 보내지 않았어요. 다시 연결하면 접수 여부를 확인해요.";
     case "SESSION_EXPIRED": return "세션이 만료되어 답변을 다시 연결하지 못했어요. 받은 내용은 유지했어요.";
     case "MISSING_IMAGES": return "원본 첨부 이미지를 찾지 못했어요. 이미지를 다시 첨부해 질문해 주세요.";
     case "IDEMPOTENCY_CONFLICT": return "저장된 요청과 서버 요청이 일치하지 않아 자동 재전송을 중단했어요.";

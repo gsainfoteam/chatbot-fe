@@ -508,7 +508,7 @@ export function sendMessage(
     createdAt: Date.now(),
   });
 
-  // Commit attachment bytes before network acceptance so an interrupted upload can be retried.
+  // Commit attachment bytes before network acceptance.
   void connectGeneration(id, assistantId, images, imageSave);
   return id;
 }

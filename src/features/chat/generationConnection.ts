@@ -70,6 +70,9 @@ export async function runGenerationConnection(options: Options): Promise<Generat
             await wait(1000, signal);
             continue;
           }
+          // A missing lookup after a POST does not prove that the server rejected it.
+          // Reconnects (including reloads) may look up this request, never post it again.
+          if (request.attempted) throw new GenerationConnectionError("ACCEPTANCE_UNKNOWN");
           const images = await options.loadImages();
           signal.throwIfAborted();
           if (options.getRequest().cancelRequested) continue;
