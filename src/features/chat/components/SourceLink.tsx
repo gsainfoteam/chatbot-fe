@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps, type MouseEvent } from "react";
-import { getSessionToken } from "@/api/widgetChat";
+import { getSessionToken } from "@/api/widgetSession";
 import { fetchWidgetResource, sessionFingerprint } from "@/api/widgetGenerations";
 import { GenerationHttpError } from "@/api/generationProtocol";
 import { isWidgetResourcePath } from "../sourceUtils";

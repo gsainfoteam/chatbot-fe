@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
-  clearSessionToken,
-  createWidgetSession,
+  ensureSession,
   fetchWidgetHistory,
-  getSessionToken,
-  getSessionExpiresAt,
   isStagingWidgetApi,
   mapWidgetHistory,
   regenerateWidgetAnswer,
-  saveSessionToken,
   sendWidgetChatMessage,
   submitMessageFeedback,
 } from "@/api/widgetChat";
+import {
+  clearSessionToken,
+  getSessionToken,
+  watchWidgetSession,
+} from "@/api/widgetSession";
 import {
   settleRunningSteps,
   upsertStep,
@@ -75,6 +76,7 @@ export function useWidgetConversation(options: {
   const [loading, setLoading] = useState(false);
   const [feedbackBusyId, setFeedbackBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const active = useRef<{
     controller: AbortController;
@@ -106,8 +108,8 @@ export function useWidgetConversation(options: {
   const syncHistory = useCallback(async (target?: HistoryTarget) => {
     const owner = active.current;
     const token = getSessionToken();
-    if (!token) return [];
-    const history = (await fetchWidgetHistory())
+    if (!token || token !== session.current) return [];
+    const history = (await fetchWidgetHistory(token))
       .reverse()
       .map(mapWidgetHistory);
     if (
@@ -134,7 +136,7 @@ export function useWidgetConversation(options: {
           ? error.response?.status
           : undefined;
     if (status === 401) {
-      clearSessionToken();
+      clearSessionToken(session.current);
       historyReady.current = false;
       setLimitReached(false);
       setMessages((prev) => prev.map((m) => ({ ...m, serverId: undefined })));
@@ -176,25 +178,21 @@ export function useWidgetConversation(options: {
     };
   }, [preview, syncHistory, handleError, revokeOwnedImageUrls]);
 
-  // 실제 토큰 만료만 반영한다. 429의 재시도 시간을 임의로 계산하지 않는다.
+  // PDF downloads can extend or replace the token while the conversation is idle.
   useEffect(() => {
     if (loading || preview) return;
-    const expiresAt = getSessionExpiresAt();
-    if (!expiresAt) return;
-    const timer = setTimeout(
-      () => {
-        clearSessionToken();
-        setLimitReached(false);
-        setMessages((prev) => prev.map((m) => ({ ...m, serverId: undefined })));
-        setNotice(
-          limitReached
-            ? null
-            : "세션이 만료되었습니다. 다음 질문은 새 대화에서 시작합니다.",
-        );
-      },
-      Math.min(Math.max(expiresAt - Date.now(), 0), 2_147_483_647),
-    );
-    return () => clearTimeout(timer);
+    return watchWidgetSession((token, expiry) => {
+      setExpiresAt(expiry);
+      if (!session.current || token === session.current) return;
+      session.current = null;
+      historyReady.current = false;
+      pendingTarget.current = undefined;
+      setLimitReached(false);
+      setMessages((prev) => prev.map((m) => ({ ...m, serverId: undefined })));
+      if (!limitReached) {
+        setNotice((previous) => previous ?? "세션이 만료되었습니다. 다음 질문은 새 대화에서 시작합니다.");
+      }
+    });
   }, [loading, preview, limitReached]);
 
   const run = async (
@@ -272,21 +270,19 @@ export function useWidgetConversation(options: {
     let completed = false;
     let questionSent = false;
     try {
-      let createdSession = false;
-      if (!getSessionToken()) {
-        if (original)
-          throw new WidgetStreamError("http", "Session expired", 401);
-        const response = await createWidgetSession(
-          { widgetKey: widgetKey!, pageUrl: getPageUrl() },
-          request.controller.signal,
-        );
+      let token = getSessionToken();
+      if (original && (!token || token !== session.current))
+        throw new WidgetStreamError("http", "Session expired", 401);
+      if (!token) {
+        token = await ensureSession(widgetKey, getPageUrl());
         if (!isCurrent()) return false;
         request.controller.signal.throwIfAborted();
-        saveSessionToken(response.sessionToken, response.expiresIn);
-        createdSession = true;
-        session.current = response.sessionToken;
+      }
+      if (session.current !== token) {
+        session.current = token;
         pendingTarget.current = undefined;
         revokeOwnedImageUrls();
+        setLimitReached(false);
         setMessages([
           {
             id: uid(),
@@ -294,20 +290,14 @@ export function useWidgetConversation(options: {
             text: "새 대화를 시작합니다. 무엇을 도와드릴까요?",
           },
         ]);
-        setLimitReached(false);
-        historyReady.current = true;
+        historyReady.current = false;
       }
-      if (session.current !== getSessionToken()) {
-        session.current = getSessionToken();
-        pendingTarget.current = undefined;
-        revokeOwnedImageUrls();
-        setLimitReached(false);
-        setMessages([]);
-      }
-      // 새 세션은 기록이 없다. 기존 세션은 실패/취소 후 저장 여부도 확인한다.
-      const history = createdSession ? [] : await syncHistory();
+      // A concurrent PDF or another tab may have issued a session with history.
+      const history = await syncHistory();
       if (!isCurrent()) return false;
       request.controller.signal.throwIfAborted();
+      if (getSessionToken() !== token)
+        throw new WidgetStreamError("http", "Session expired", 401);
       if (!original && history.filter((m) => m.role === "user").length >= 5) {
         throw new WidgetStreamError("http", "Question limit", 429, 5);
       }
@@ -427,6 +417,7 @@ export function useWidgetConversation(options: {
           );
       };
       const streamOptions = {
+        token,
         signal: request.controller.signal,
         ...(original && regenImages.length > 0 ? { images: regenImages } : {}),
         onStep: (step: import("./types").AgentStep) => {
@@ -486,7 +477,7 @@ export function useWidgetConversation(options: {
     } finally {
       if (isCurrent()) {
         request.streaming = false;
-        if (target && getSessionToken()) {
+        if (target && session.current && session.current === getSessionToken()) {
           try {
             await syncHistory(target);
           } catch (error) {
@@ -534,10 +525,12 @@ export function useWidgetConversation(options: {
     feedbackLock.current = true;
     setFeedbackBusyId(msg.id);
     try {
-      if (!getSessionToken())
+      const token = session.current;
+      if (!token || token !== getSessionToken())
         throw new WidgetStreamError("http", "Session expired", 401);
       if (!historyReady.current) await syncHistory();
-      await submitMessageFeedback(msg.serverId, rating);
+      if (token !== getSessionToken()) return;
+      await submitMessageFeedback(msg.serverId, rating, token);
       if (mounted.current)
         setMessages((prev) =>
           prev.map((m) => (m.id === msg.id ? { ...m, feedback: rating } : m)),
@@ -571,7 +564,7 @@ export function useWidgetConversation(options: {
   const restartSession = () => {
     if (!isStagingWidgetApi || preview || active.current || feedbackLock.current)
       return;
-    clearSessionToken();
+    clearSessionToken(getSessionToken());
     session.current = null;
     historyReady.current = false;
     pendingTarget.current = undefined;
@@ -593,6 +586,7 @@ export function useWidgetConversation(options: {
     feedbackBusyId,
     notice,
     limitReached,
+    expiresAt,
     handleFeedback,
     sendQuestion: (text: string, images?: WidgetImageAttachment[]) =>
       feedbackLock.current ? Promise.resolve(false) : run(text, undefined, images),

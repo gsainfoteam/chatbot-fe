@@ -1,6 +1,7 @@
 // 위젯 채팅 관련 API 함수
 
-import axios from "axios";
+import axios, { AxiosHeaders, type AxiosResponse } from "axios";
+import { getSessionToken, saveSessionToken, SESSION_EXPIRY_HEADER, syncSessionExpiry } from "./widgetSession.ts";
 import type {
   ChatImageUpload,
   CreateSessionRequest,
@@ -18,9 +19,9 @@ import {
   parseHistoryMetadata,
   type AgentStep,
   type RawResource,
-} from "./widgetStreamEvents";
+} from "./widgetStreamEvents.ts";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "/api";
 
 // 배포 모드 대신 실제 연결된 API로 staging 테스트 기능을 구분한다.
 export const isStagingWidgetApi = (() => {
@@ -40,21 +41,28 @@ const widgetApiClient = axios.create({
   timeout: 30000,
 });
 
-// 세션 토큰을 헤더에 자동 추가하는 인터셉터
-widgetApiClient.interceptors.request.use(
-  (config) => {
-    const sessionToken = localStorage.getItem("widgetSessionToken");
-    if (sessionToken && config.headers) {
-      config.headers.Authorization = `Bearer ${sessionToken}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  },
-);
+function syncAxiosSession(response: AxiosResponse) {
+  const authorization = response.config.headers.Authorization;
+  if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+    const expiry = response.headers instanceof AxiosHeaders
+      ? response.headers.get(SESSION_EXPIRY_HEADER)
+      : response.headers[SESSION_EXPIRY_HEADER.toLowerCase()];
+    syncSessionExpiry(authorization.slice(7), response.status, expiry);
+  }
+  return response;
+}
 
-const RESOURCE_CENTER_BASE = import.meta.env.VITE_RESOURCE_CENTER_URL?.replace(
+widgetApiClient.interceptors.response.use(syncAxiosSession, (error) => {
+  if (axios.isAxiosError(error) && error.response) syncAxiosSession(error.response);
+  return Promise.reject(error);
+});
+
+// Pin history pagination and feedback to the token selected by the caller.
+function authHeaders(token: string | null) {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+const RESOURCE_CENTER_BASE = import.meta.env?.VITE_RESOURCE_CENTER_URL?.replace(
   /\/$/,
   "",
 );
@@ -95,12 +103,13 @@ export function mapWidgetHistory(message: WidgetMessageResponse) {
 export async function openWidgetResource(path: string): Promise<string> {
   const response = await widgetApiClient.get<Blob>(
     `/v1/widget/messages/resources/${path}`,
-    { responseType: "blob" },
+    { headers: authHeaders(getSessionToken()), responseType: "blob" },
   );
   return URL.createObjectURL(response.data);
 }
 
 export interface WidgetChatStreamOptions {
+  token?: string;
   signal?: AbortSignal; // 중지 시 사용할 AbortSignal (중지 버튼 등)
   onStep?: (step: AgentStep) => void; // 에이전트 진행 단계 (같은 id로 상태가 갱신되어 다시 옴)
   images?: ChatImageUpload[]; // BAD 재생성 시 원래 첨부 이미지 재전송용
@@ -134,7 +143,7 @@ async function streamWidgetChatResponse(
   onComplete?: (response: SendChatResponse) => void,
   options?: WidgetChatStreamOptions,
 ): Promise<void> {
-  const sessionToken = getSessionToken();
+  const sessionToken = options?.token ?? getSessionToken();
   const isMultipart = body instanceof FormData;
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -153,6 +162,8 @@ async function streamWidgetChatResponse(
       : {}),
     signal: options?.signal,
   });
+
+  syncSessionExpiry(sessionToken, response.status, response.headers.get(SESSION_EXPIRY_HEADER));
 
   let fullText = "";
   let resources: SendChatResponse["sources"] = [];
@@ -275,23 +286,25 @@ export async function regenerateWidgetAnswer(
 export async function submitMessageFeedback(
   messageId: string,
   rating: FeedbackRating,
+  token: string,
 ): Promise<MessageFeedbackResponse> {
   const response = await widgetApiClient.put<MessageFeedbackResponse>(
     `/v1/widget/messages/${encodeURIComponent(messageId)}/feedback`,
     { rating },
+    { headers: authHeaders(token) },
   );
   return response.data;
 }
 
 /** 세션 전체를 최신순으로 읽는다. 페이지는 nextCursor로만 이어간다. */
-export async function fetchWidgetHistory(): Promise<WidgetMessageResponse[]> {
+export async function fetchWidgetHistory(token: string): Promise<WidgetMessageResponse[]> {
   const messages: WidgetMessageResponse[] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;
   do {
     const { data } = await widgetApiClient.get<PaginatedWidgetMessagesResponse>(
       "/v1/widget/messages",
-      { params: { limit: 20, ...(cursor ? { cursor } : {}) } },
+      { headers: authHeaders(token), params: { limit: 20, ...(cursor ? { cursor } : {}) } },
     );
     messages.push(...data.messages);
     cursor = data.nextCursor ?? undefined;
@@ -310,7 +323,7 @@ export async function fetchWidgetHistory(): Promise<WidgetMessageResponse[]> {
 export async function fetchLatestAssistantMessage(): Promise<WidgetMessageResponse | null> {
   const response = await widgetApiClient.get<PaginatedWidgetMessagesResponse>(
     "/v1/widget/messages",
-    { params: { limit: 1 } }
+    { headers: authHeaders(getSessionToken()), params: { limit: 1 } }
   );
   const latest = response.data.messages?.[0];
   return latest && latest.role === "assistant" ? latest : null;
@@ -323,7 +336,8 @@ export async function fetchLatestAssistantMessage(): Promise<WidgetMessageRespon
  */
 export async function fetchSuggestedQuestions(): Promise<SuggestedQuestionResponse[]> {
   const response = await widgetApiClient.get<SuggestedQuestionResponse[]>(
-    "/v1/widget/suggested-questions"
+    "/v1/widget/suggested-questions",
+    { headers: authHeaders(getSessionToken()) }
   );
   return Array.isArray(response.data) ? response.data : [];
 }
@@ -344,53 +358,32 @@ export async function createWidgetSession(
   return response.data;
 }
 
-/**
- * 세션 토큰을 로컬 스토리지에 저장
- */
-export function saveSessionToken(token: string, expiresIn: number): void {
-  localStorage.setItem("widgetSessionToken", token);
-  const expiresAt = Date.now() + expiresIn * 1000;
-  localStorage.setItem("widgetSessionTokenExpiresAt", expiresAt.toString());
-}
+const pendingSessions = new Map<string, Promise<string>>();
 
-/**
- * 로컬 스토리지에서 세션 토큰 가져오기
- */
-export function getSessionToken(): string | null {
-  const token = localStorage.getItem("widgetSessionToken");
-  const expiresAt = localStorage.getItem("widgetSessionTokenExpiresAt");
+export async function ensureSession(widgetKey: string | null | undefined, pageUrl: string): Promise<string> {
+  const current = getSessionToken();
+  if (current) return current;
+  if (!widgetKey || !pageUrl.trim()) throw new Error("자료를 조회할 수 있는 세션이 만료되었어요.");
 
-  if (!token || !expiresAt) {
-    return null;
-  }
+  const pending = pendingSessions.get(widgetKey);
+  if (pending) return pending;
+  const issue = async () => {
+    const existing = getSessionToken();
+    if (existing) return existing;
+    const session = await createWidgetSession({ widgetKey, pageUrl });
+    // Another tab may already have obtained a valid session.
+    const newer = getSessionToken();
+    if (newer) return newer;
+    saveSessionToken(session.sessionToken, session.expiresIn);
+    return session.sessionToken;
+  };
 
-  // 만료 시간 확인
-  if (Date.now() > parseInt(expiresAt, 10)) {
-    // 만료된 토큰 삭제
-    localStorage.removeItem("widgetSessionToken");
-    localStorage.removeItem("widgetSessionTokenExpiresAt");
-    return null;
-  }
-
-  return token;
-}
-
-/**
- * 세션 토큰 삭제
- */
-export function clearSessionToken(): void {
-  localStorage.removeItem("widgetSessionToken");
-  localStorage.removeItem("widgetSessionTokenExpiresAt");
-}
-
-/**
- * 세션 만료 시각(ms) 가져오기. 없거나 만료된 경우 null
- */
-export function getSessionExpiresAt(): number | null {
-  const expiresAt = localStorage.getItem("widgetSessionTokenExpiresAt");
-  if (!expiresAt) return null;
-  const ts = parseInt(expiresAt, 10);
-  return Number.isFinite(ts) ? ts : null;
+  const locks = globalThis.navigator?.locks;
+  const request = Promise.resolve(
+    locks ? locks.request(`widget-session:${widgetKey}`, issue) : issue(),
+  ).finally(() => pendingSessions.delete(widgetKey));
+  pendingSessions.set(widgetKey, request);
+  return request;
 }
 
 /**

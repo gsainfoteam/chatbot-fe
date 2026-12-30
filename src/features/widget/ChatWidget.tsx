@@ -31,7 +31,7 @@ import {
   ThumbsUpIcon,
   ThumbsDownIcon,
 } from "@/components/Icons";
-import { getSessionExpiresAt, openWidgetResource } from "@/api/widgetChat";
+import { openWidgetResource } from "@/api/widgetChat";
 import frequentQuestions from "./frequentQuestions";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
@@ -323,6 +323,7 @@ export default function ChatWidget({
     feedbackBusyId,
     notice,
     limitReached,
+    expiresAt,
     sendQuestion,
     regenerateAnswer,
     handleFeedback,
@@ -1080,7 +1081,7 @@ export default function ChatWidget({
         )}
         {limitReached && (
           <QuestionLimitNotice
-            retryAt={getSessionExpiresAt()}
+            retryAt={expiresAt}
             onRestartSession={
               restartSession
                 ? () => {
